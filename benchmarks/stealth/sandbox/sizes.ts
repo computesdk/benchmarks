@@ -209,6 +209,10 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB), sent as exactly that shape.
   groundbox: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   orble: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // Boat sizes via fixed machine `type` (same as dax.bench.ts): small 2/4,
+  // default 4/8, large 8/16 (vCPU/GB). No 1-vCPU type, so market small is
+  // unsupported. Without this entry xlarge ran the 4 vCPU default type.
+  boat: { small: null, medium: { type: 'small' }, large: { type: 'default' }, xlarge: { type: 'large' } },
   // Tangle takes raw cpu (cores) / memory (MB) on create.
   tangle: allTiers((c, m) => ({ cpu: c, memory: m })),
   // Novita sizes at template build (cpuCount/memoryMB, E2B-compatible); tiers
