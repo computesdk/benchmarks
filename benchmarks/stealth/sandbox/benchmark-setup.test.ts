@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { DAYTONA_IMAGE_NAME } from '../../sandbox/daytona-options.js';
 import type { TaskContext } from '@benchsdk/runner';
 import type { ProviderConfig } from './types.js';
 import { getCiSandboxOptions } from './resource-options.js';
@@ -27,7 +28,8 @@ for (const [key, value] of Object.entries(PROVIDER_SIZE_OPTIONS.mosaic.xlarge!))
 // any suite pointing at a v0 snapshot, or let long workloads pause after 5m.
 for (const registry of [publicProviders, stealthProviders, reliabilityProviders]) {
   const options = registry.find((p) => p.name === 'daytona')!.sandboxOptions!;
-  assert.equal(options.image, 'node:22');
+  assert.equal(options.templateId, DAYTONA_IMAGE_NAME);
+  assert.equal('image' in options, false);
   assert.deepEqual(options.resources, { cpu: 8, memory: 16, disk: 20 });
   for (const key of ['snapshotId', 'autoStopInterval', 'autoDeleteInterval', 'autoArchiveInterval']) {
     assert.equal(key in options, false, `Daytona must not inherit v0 ${key}`);
@@ -40,7 +42,8 @@ for (const registry of [publicProviders, stealthProviders, reliabilityProviders]
     const sized = getSandboxOptionsWithResources('daytona', options, tier);
     assert.ok(sized);
     assert.deepEqual(sized.resources, { cpu, memory, disk: 20 });
-    assert.equal(sized.image, 'node:22');
+    assert.equal(sized.templateId, DAYTONA_IMAGE_NAME);
+    assert.equal('image' in sized, false);
   }
 }
 
@@ -71,7 +74,8 @@ const burstContext: TaskContext<ProviderConfig> = {
 };
 await assert.rejects(Promise.resolve(cpuBurstTask(burstContext)), /daytona create fixture/);
 assert.deepEqual(burstOptions!.resources, { cpu: 1, memory: 2, disk: 20 });
-assert.equal(burstOptions!.image, 'node:22');
+assert.equal(burstOptions!.templateId, DAYTONA_IMAGE_NAME);
+assert.equal('image' in burstOptions!, false);
 
 async function pauseFixture(snapshotWorkdir?: string, capabilityPath?: string) {
   const files = new Map<string, string>();

@@ -256,6 +256,11 @@ jobs:
           if [ "${{ matrix.kind }}" = "dax" ]; then
             printf '%s\n' BL_DAX_API_KEY BL_DAX_WORKSPACE GMN_API_HOST GMN_TOKEN >> /tmp/oss-vault-keys
           fi
+      - name: Prepare Daytona Node 22 image
+        if: matrix.provider == 'daytona' && (matrix.kind == 'sandbox' || matrix.kind == 'dax')
+        run: |
+          . benchmarks/scripts/load-vault-secrets.sh "^($(paste -sd'|' /tmp/oss-vault-keys))="
+          pnpm exec tsx benchmarks/scripts/prepare-daytona-image.ts
       - name: Build E2B DAX template
         if: matrix.kind == 'dax' && matrix.provider == 'e2b'
         run: |

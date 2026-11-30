@@ -139,6 +139,14 @@ pnpm bench:stealth benchmarks/stealth/sandbox/cpu.bench.ts --provider e2b --iter
 
 Local diagnostics may be written to ignored `results/` directories. They are not the publication mechanism. CI runs ingest through BenchSDK; legacy result collectors, generated charts and result-committing steps have been removed.
 
+Before running Daytona locally, set `DAYTONA_API_KEY` and run
+`pnpm exec tsx benchmarks/scripts/prepare-daytona-image.ts`. This registers the
+named `csdk-node22-v2` image from `node:22` once per Daytona project and waits until
+it is ready. Subsequent setup runs reuse it. The benchmark creates use its name
+through `templateId`, keeping image import/build work outside the timed creates.
+CI prepares it before the runner starts. The OCI boot suite intentionally uses
+its reference image directly and includes that create-time image path.
+
 ## BenchSDK packages
 
 | Package | Use it to |
