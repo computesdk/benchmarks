@@ -65,7 +65,7 @@ interface CpuBurstSandbox {
  * sizing. The map below follows the DAX benchmark pattern for per-sandbox
  * overrides merged over the shared provider registry definitions.
  * Provider definitions that hardcode DAX-sized defaults (e.g. e2b's 8-vCPU
- * template, daytona's 8-vCPU snapshot, namespace's factory sizing) are
+ * template, daytona's 8-vCPU resources, namespace's factory sizing) are
  * re-pinned to the standard profile here.
  */
 export const CPU_BURST_RESOURCE_PROFILE = {
@@ -119,12 +119,7 @@ const CPU_BURST_RESOURCE_OPTIONS: Record<string, CpuBurstResourceSpec> = {
   beam: standard({ cpu: 1, memory: 2048 }),
   blaxel: standard({ memory: 2048 }),
   createos: standard({ cpus: 1, memoryMb: 2048 }),
-  daytona: providerSpecific(
-    'The shared provider registry pins daytona to an 8-vCPU snapshot (daytona-8cpu-16gb); cpu-burst drops it because daytona exposes no CPU/memory sizing at sandbox create, so provider defaults apply.',
-    { expectedCpu: CPU_BURST_RESOURCE_PROFILE.cpu },
-    { autoStopInterval: 15, autoDeleteInterval: 0, runtime: 'node' },
-    ['snapshotId'],
-  ),
+  daytona: standard({ resources: { cpu: 1, memory: 2, disk: 20 } }),
   e2b: providerSpecific(
     'E2B sizes CPU/memory at template build time. The shared registry pins the 8-vCPU base-8cpu-16gb template; cpu-burst replaces it with the shared base template, so actual allocation is whatever base provides.',
     { expectedCpu: CPU_BURST_RESOURCE_PROFILE.cpu },
@@ -196,8 +191,8 @@ function getCpuBurstResourceSpec(
   }
 
   const merged = { ...baseOptions, ...resourceOpts.sandboxOptions };
-  // Drop base options that pin DAX-sized resources (e.g. daytona's 8-vCPU
-  // snapshot) so cpu-burst's standard profile is not overridden by them.
+  // Drop base options that pin DAX-sized resources so cpu-burst's standard
+  // profile is not overridden by them.
   for (const key of resourceOpts.removeOptions ?? []) {
     delete merged[key];
   }

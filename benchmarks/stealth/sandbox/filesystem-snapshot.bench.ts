@@ -30,6 +30,7 @@ import { formatError } from '../src/util/error.js';
 import { drainLateCleanups, withTimeout } from '../src/util/timeout.js';
 import { SNAPSHOT_MATRIX_SPEC, uploadSnapshotMatrix } from '../src/util/snapshot-matrix.js';
 import {
+  buildRestoreOptions,
   resolveSnapshotDir,
   SNAPSHOT_READY_TIMEOUT_MS,
   snapshotSource,
@@ -305,13 +306,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           );
         }
 
-        // templateId/image select the boot base for a fresh sandbox; the
-        // snapshot replaces them on restore (E2B prefers templateId over
-        // snapshotId when both are present).
-        const restoreOptions: Record<string, any> = { ...p.sandboxOptions, snapshotId: snapshot.id };
-        delete restoreOptions.templateId;
-        delete restoreOptions.image;
-
+        const restoreOptions = buildRestoreOptions(p.sandboxOptions, snapshot.id, p.name);
 
         const restoreStart = performance.now();
         restoredSandbox = await step('snapshot-restore', () =>

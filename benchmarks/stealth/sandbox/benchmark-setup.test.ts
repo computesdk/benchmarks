@@ -4,6 +4,13 @@ import type { ProviderConfig } from './types.js';
 import { getCiSandboxOptions } from './resource-options.js';
 import { PROVIDER_SIZE_OPTIONS } from './sizes.js';
 import { task } from './sandbox-pause-resume.bench.js';
+import { task as cpuBurstTask } from './sandbox-cpu-burst.bench.js';
+import { providers as publicProviders } from '../../sandbox/providers.js';
+import { providers as stealthProviders } from './providers.js';
+import { providers as reliabilityProviders } from './sandbox-reliability.providers.js';
+import { getSandboxOptionsWithResources } from './sizes.js';
+import { OCI_PARTICIPANTS, REFERENCE_IMAGE } from './oci-tti.js';
+import { buildRestoreOptions } from '../src/util/snapshot.js';
 
 const lease = 3_600_000;
 const base = { timeout: 600_000, hardTtl: 900, templateId: 'custom' };
@@ -15,6 +22,56 @@ assert.deepEqual(getCiSandboxOptions('sandbox0', { hardTtl: 900 }, 240_000, 'dea
 assert.equal(getCiSandboxOptions('e2b', { timeout: 600_000 }, lease).timeout, lease);
 const mosaic = getCiSandboxOptions('mosaic', {}, lease);
 for (const [key, value] of Object.entries(PROVIDER_SIZE_OPTIONS.mosaic.xlarge!)) assert.equal(mosaic[key], value);
+
+// Exercise the registered Daytona options: a dependency bump must not leave
+// any suite pointing at a v0 snapshot, or let long workloads pause after 5m.
+for (const registry of [publicProviders, stealthProviders, reliabilityProviders]) {
+  const options = registry.find((p) => p.name === 'daytona')!.sandboxOptions!;
+  assert.equal(options.image, 'node:22');
+  assert.deepEqual(options.resources, { cpu: 8, memory: 16, disk: 20 });
+  for (const key of ['snapshotId', 'autoStopInterval', 'autoDeleteInterval', 'autoArchiveInterval']) {
+    assert.equal(key in options, false, `Daytona must not inherit v0 ${key}`);
+  }
+  assert.equal(options.timeout, lease);
+  const deadline = getCiSandboxOptions('daytona', options, 240_000, 'deadline');
+  assert.equal(deadline.timeout, 240_000);
+  assert.equal(deadline.lifecyclePolicy.onTimeout, 'delete');
+  for (const [tier, cpu, memory] of [['small', 1, 2], ['medium', 2, 4], ['large', 4, 8], ['xlarge', 8, 16]] as const) {
+    const sized = getSandboxOptionsWithResources('daytona', options, tier);
+    assert.ok(sized);
+    assert.deepEqual(sized.resources, { cpu, memory, disk: 20 });
+    assert.equal(sized.image, 'node:22');
+  }
+}
+
+const daytonaOptions = stealthProviders.find((p) => p.name === 'daytona')!.sandboxOptions!;
+const sourceOptions: Record<string, any> = { ...daytonaOptions, envs: { TOKEN: 'captured' }, env: { NATIVE: 'captured' }, volumes: [], persistent: true };
+const restored = buildRestoreOptions(sourceOptions, 'snap-v2', 'daytona');
+assert.deepEqual(restored, { timeout: lease, lifecyclePolicy: daytonaOptions.lifecyclePolicy, snapshotId: 'snap-v2' });
+assert.ok(sourceOptions.resources, 'restoring must not mutate the source options');
+assert.deepEqual(buildRestoreOptions({ resources: { cpu: 2 } }, 'snap-other', 'other'), { resources: { cpu: 2 }, snapshotId: 'snap-other' });
+
+const oci = OCI_PARTICIPANTS.daytona.resolve({ artifacts: {} })!;
+assert.equal(oci.sandboxOptions.image, REFERENCE_IMAGE);
+assert.equal(oci.imageRef, REFERENCE_IMAGE);
+assert.equal('autoStopInterval' in oci.sandboxOptions, false);
+
+let burstOptions: Record<string, any> | undefined;
+const burstContext: TaskContext<ProviderConfig> = {
+  participant: {
+    name: 'daytona', requiredEnvVars: [], sandboxOptions: daytonaOptions,
+    createCompute: () => ({ sandbox: { create: async (options: Record<string, any>) => {
+      burstOptions = options;
+      throw new Error('daytona create fixture');
+    } } }),
+  },
+  taskIndex: 0,
+  step: (async (_name: string, fn: () => unknown) => fn()) as TaskContext<ProviderConfig>['step'],
+  measure: () => {}, log: () => {},
+};
+await assert.rejects(Promise.resolve(cpuBurstTask(burstContext)), /daytona create fixture/);
+assert.deepEqual(burstOptions!.resources, { cpu: 1, memory: 2, disk: 20 });
+assert.equal(burstOptions!.image, 'node:22');
 
 async function pauseFixture(snapshotWorkdir?: string, capabilityPath?: string) {
   const files = new Map<string, string>();
