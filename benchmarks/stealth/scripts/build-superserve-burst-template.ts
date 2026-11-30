@@ -1,10 +1,18 @@
 import '../src/env.js';
-import { Template } from '@superserve/sdk';
+import { ConflictError, Template } from '@superserve/sdk';
 
 // cpu-burst runs Superserve on the standard 1 vCPU / 2 GiB profile with live
 // CPU resizing: sandboxes start at `vcpu` and grow to `vcpuMax` under load.
 // https://docs.superserve.ai/sandbox/live-cpu-resizing
 const NAME = 'csdk-node22-1cpu-2gb-burst4';
+
+const SPEC = {
+  name: NAME,
+  from: 'node:22',
+  vcpu: 1,
+  vcpuMax: 4,
+  memoryMib: 2048,
+} as const;
 
 async function main() {
   const apiKey = process.env.SUPERSERVE_API_KEY;
@@ -13,29 +21,47 @@ async function main() {
   }
 
   try {
-    const template = await Template.create({
-      apiKey,
-      name: NAME,
-      from: 'node:22',
-      vcpu: 1,
-      vcpuMax: 4,
-      memoryMib: 2048,
-    });
+    const template = await Template.create({ apiKey, ...SPEC });
     await template.waitUntilReady();
     console.log(`Superserve template ${NAME} built successfully`);
+    return;
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (
-      message.toLowerCase().includes('already exists') ||
-      message.toLowerCase().includes('already taken') ||
-      message.toLowerCase().includes('duplicate') ||
-      message.includes('409')
-    ) {
-      console.log('Template already exists, skipping');
-      return;
+    if (!(error instanceof ConflictError) && !isDuplicateName(error)) {
+      throw error;
     }
-    throw error;
   }
+
+  // Name is taken: make sure the existing template is usable — a failed
+  // build still holds the name. Template.connect needs the id, not the name.
+  const infos = await Template.list({ apiKey });
+  const match = infos.find((t) => t.name === NAME);
+  if (!match) {
+    throw new Error(`POST /templates returned 409 but no template named ${NAME} exists`);
+  }
+  const existing = await Template.connect(match.id, { apiKey });
+  const info = await existing.getInfo();
+  if (info.status === 'ready') {
+    console.log(`Superserve template ${NAME} already exists and is ready`);
+    return;
+  }
+  if (info.status === 'failed') {
+    console.log(
+      `Superserve template ${NAME} is failed (${info.errorMessage ?? 'no error'}), rebuilding`,
+    );
+    await existing.rebuild();
+  }
+  await existing.waitUntilReady();
+  console.log(`Superserve template ${NAME} is ready`);
+}
+
+function isDuplicateName(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return (
+    message.toLowerCase().includes('already exists') ||
+    message.toLowerCase().includes('already taken') ||
+    message.toLowerCase().includes('duplicate') ||
+    message.includes('409')
+  );
 }
 
 main().catch((error) => {
