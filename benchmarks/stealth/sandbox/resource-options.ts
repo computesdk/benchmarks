@@ -64,6 +64,9 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // Sandbox0 exposes only memory. Overrides the 128 MiB TTI size;
   // getSandboxOptionsWithResources preserves hardTtl from providers.ts.
   sandbox0:     { memory: 16384 },
+  uno:          { vcpus: 8, memoryMiB: 16384 },             // same as dax.bench.ts
+  neevcloud:    { cpu: 8, memory: 16384 },
+  novita:       { ...PROVIDER_SIZE_OPTIONS.novita.xlarge },  // 8 vCPU / 16 GiB template
   sail:         { sizeClass: 'xl' },                         // xl = 8 vCPU / 16 GiB
   freestyle:    { sizeClass: 'xl' },                         // applied by computesdk#1075; older adapters run 4/8
   railway:      { resources: { cpu: 8, memoryGB: 16 } },

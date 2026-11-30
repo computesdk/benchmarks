@@ -110,6 +110,11 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   sfcompute: allTiers((c, m) => ({ vcpus: c, memoryMiB: m })),
   // Sandbox0 exposes only memory — vcpus are reported by the benchmark script.
   sandbox0: allTiers((c, m) => ({ memory: m })),
+  // Uno takes vcpus/memoryMiB on create (adapter maps them to vcpu/ram_mb);
+  // without an entry every tier ran its 2 vCPU / 2 GiB default.
+  uno: allTiers((c, m) => ({ vcpus: c, memoryMiB: m })),
+  // NeevCloud takes cpu (vCPU) / memory (MB) on create.
+  neevcloud: allTiers((c, m) => ({ cpu: c, memory: m })),
   // daytona rejects `resources` combined with a snapshot (incl. the implicit
   // default one) — pass `image` + `resources` so the SDK goes buildInfo ->
   // snapshot-from-image with sized resources; `resources.memory` is GiB.
@@ -145,7 +150,7 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // native shape. xlarge keeps the proven factory shape (providers.ts).
   namespace: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' } },
   // Archil sizes persistent VMs only (workflows set ARCHIL_EXECUTION=persistent).
-  archil: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' } },
+  archil: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // --- named presets / template-locked offerings ---
   // Arker sizes per create (resources.vcpu/memory_mib), bounded by the forked
   // golden. templateId: undefined drops the 1 vCPU 'ubuntu-small' base so the
@@ -171,7 +176,14 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
     large: { size: 'medium' },
     xlarge: { size: 'large' },
   },
-  northflank: { xlarge: { deploymentPlan: process.env.NORTHFLANK_DEPLOYMENT_PLAN || 'nf-compute-50', ephemeralStorageSize: 5120 } }, // 5 GiB ephemeral storage
+  // Northflank sm/md/lg plans are 1/2, 2/4 and 4/8 (vCPU/GB) via sizeClass;
+  // xlarge keeps the plan resolved by find-northflank-plan.ts.
+  northflank: {
+    small: { sizeClass: 'sm' },
+    medium: { sizeClass: 'md' },
+    large: { sizeClass: 'lg' },
+    xlarge: { deploymentPlan: process.env.NORTHFLANK_DEPLOYMENT_PLAN || 'nf-compute-50', ephemeralStorageSize: 5120 }, // 5 GiB ephemeral storage
+  },
   // Superserve sizes at the template (sandboxes can't override it). Medium is
   // the system superserve/node-22 (2 vCPU / 4 GiB); small/large/xlarge are
   // per-account setup (size-templates.ts), provisioned by the computesdk account-setup job.
