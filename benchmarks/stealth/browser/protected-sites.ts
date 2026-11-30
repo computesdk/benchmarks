@@ -45,20 +45,33 @@ export interface ProtectedSite {
 
 export const PROTECTED_SITES: ProtectedSite[] = [
   {
-    slug: 'nowsecure',
-    url: 'https://nowsecure.nl/',
+    slug: 'scrapingcourse',
+    url: 'https://www.scrapingcourse.com/cloudflare-challenge',
     expectedVendor: 'cloudflare',
-    // Cloudflare JSD challenge: the real page ships immediately with the
-    // challenge embedded, so pass requires the signal AND no active challenge.
-    passSignal: { selector: 'h2.content__title' },
+    // Scraper-testing page behind a Cloudflare managed challenge; the success
+    // message only renders once the challenge is cleared.
+    passSignal: { text: 'You bypassed the Cloudflare challenge' },
     challengeSignal: {
-      html: 'challenge-platform',
+      html: '_cf_chl_opt',
       selector: '.cf-chl-widget, [id^="cf-chl-widget"]',
-      text: 'Verify you are human',
       title: 'Just a moment',
     },
     captchaSignal: { selector: '.cf-turnstile iframe, iframe[src*="challenges.cloudflare.com"]' },
     blockSignal: { title: 'Attention Required', text: 'Sorry, you have been blocked' },
+  },
+  {
+    slug: 'glassdoor',
+    url: 'https://www.glassdoor.com/',
+    expectedVendor: 'cloudflare',
+    passSignal: { selector: 'a[href*="/Reviews/index.htm"]', title: 'Relevant Job Matches' },
+    challengeSignal: {
+      html: '_cf_chl_opt',
+      selector: '.cf-chl-widget, [id^="cf-chl-widget"]',
+      title: 'Just a moment',
+      text: 'Performing security verification',
+    },
+    captchaSignal: { selector: '.cf-turnstile iframe, iframe[src*="challenges.cloudflare.com"]' },
+    blockSignal: { title: 'Security | Glassdoor', text: 'Humans only' },
   },
   {
     slug: 'indeed',

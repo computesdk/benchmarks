@@ -9,12 +9,12 @@ on:
         default: ''
         type: string
       sites:
-        description: 'Comma-separated site slugs (nowsecure,indeed,leboncoin,zillow,recaptcha-demo,turnstile-demo)'
+        description: 'Comma-separated site slugs (scrapingcourse,glassdoor,indeed,leboncoin,zillow,recaptcha-demo,turnstile-demo)'
         required: false
         default: ''
         type: string
       smoke:
-        description: 'Smoke test: only nowsecure + turnstile-demo, 1 iteration per site'
+        description: 'Smoke test: only scrapingcourse + turnstile-demo, 1 iteration per site'
         required: false
         default: false
         type: boolean
@@ -131,7 +131,7 @@ jobs:
         env:
           NSC_TOKEN: ${{ secrets.NSC_TOKEN }}
           PROVIDER: ${{ matrix.provider }}
-          SITES: ${{ github.event.inputs.smoke == 'true' && 'nowsecure,turnstile-demo' || github.event.inputs.sites }}
+          SITES: ${{ github.event.inputs.smoke == 'true' && 'scrapingcourse,turnstile-demo' || github.event.inputs.sites }}
           ITERATIONS: ${{ github.event.inputs.smoke == 'true' && '1' || '' }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
           BENCHMARKS_PLATFORM_API_KEY: ${{ secrets.BENCHMARKS_PLATFORM_API_KEY }}
