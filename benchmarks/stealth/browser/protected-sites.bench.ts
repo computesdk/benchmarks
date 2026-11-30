@@ -20,7 +20,7 @@
  *
  *   pnpm bench benchmarks/stealth/browser/protected-sites.bench.ts
  *   pnpm bench benchmarks/stealth/browser/protected-sites.bench.ts --provider kernel --iterations 1
- *   pnpm bench benchmarks/stealth/browser/protected-sites.bench.ts --sites nowsecure,turnstile-demo
+ *   pnpm bench benchmarks/stealth/browser/protected-sites.bench.ts --sites scrapingcourse,turnstile-demo
  *
  * `--sites` (or the SITES env var) restricts the target list for smoke runs.
  * Results land under results/browser_protected_sites/.
