@@ -169,6 +169,11 @@ const CPU_BURST_RESOURCE_OPTIONS: Record<string, CpuBurstResourceSpec> = {
     { expectedCpu: CPU_BURST_RESOURCE_PROFILE.cpu, expectedMemoryMb: CPU_BURST_RESOURCE_PROFILE.memoryMb },
     { memory: 2048 },
   ),
+  // Superserve sizes at the template. This one starts at 1 vCPU / 2 GiB and
+  // grows to 4 vCPU under load (live CPU resizing); built by
+  // benchmarks/stealth/scripts/build-superserve-burst-template.ts.
+  // https://docs.superserve.ai/sandbox/live-cpu-resizing
+  superserve: standard({ templateId: 'csdk-node22-1cpu-2gb-burst4' }),
   luxor: standard({ cpuCores: 1, memoryMb: 2048 }),
   tensorlake: standard({ cpus: 1, memoryMb: 2048 }),
   vercel: providerSpecific(
