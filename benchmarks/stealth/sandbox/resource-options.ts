@@ -76,6 +76,8 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // its server-default lifetime is unpublished, so set the same backstop.
   groundbox:    { sizeClass: 'xl' },
   orble:        { sizeClass: 'xl' },
+  // Pethost sizeClass xl is its LARGE size, 8 vCPU / 16 GiB.
+  pethost:      { sizeClass: 'xl' },
   tangle:       { cpu: 8, memory: 16384, timeout: 900_000 },
   // Boat sizes via fixed machine `type`; `large` is 8 vCPU / 16 GB (as in dax.bench.ts).
   boat:         { type: 'large' },
