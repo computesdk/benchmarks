@@ -78,10 +78,7 @@ import {
 import { SNAPSHOT_MATRIX_SPEC, uploadSnapshotMatrix } from '../src/util/snapshot-matrix.js';
 
 
-/** miosa's default SOMA runtime has no snapshots; firecracker does. */
-const participants: ProviderConfig[] = providers.map((p) =>
-  p.name === 'miosa' ? { ...p, sandboxOptions: { ...p.sandboxOptions, runtime: 'firecracker' } } : p,
-);
+const participants: ProviderConfig[] = providers;
 
 /** Memory-dirty guest programs, tried in order; first available interpreter wins. */
 const MEM_PROGRAMS: Record<string, { file: string; body: string }> = {

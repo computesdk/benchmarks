@@ -63,10 +63,7 @@ import {
 } from '../src/util/snapshot.js';
 
 
-/** miosa's default SOMA runtime has no snapshots; firecracker does. */
-const participants: ProviderConfig[] = providers.map((p) =>
-  p.name === 'miosa' ? { ...p, sandboxOptions: { ...p.sandboxOptions, runtime: 'firecracker' } } : p,
-);
+const participants: ProviderConfig[] = providers;
 
 export const config = defineBenchmarkConfig<ProviderConfig>({
   // CI mints cadence variants by exporting BENCHMARK_SLUG/BENCHMARK_NAME
