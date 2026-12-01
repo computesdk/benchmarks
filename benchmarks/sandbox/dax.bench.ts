@@ -219,6 +219,8 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // its server-default lifetime is unpublished, so set the same backstop.
   groundbox:    { sizeClass: 'xl' },
   orble:        { sizeClass: 'xl' },
+  // Pethost sizeClass xl is its LARGE size, 8 vCPU / 16 GiB.
+  pethost:      { sizeClass: 'xl' },
   tangle:       { cpu: 8, memory: 16384, timeout: 900_000 },
   // Railway sizes via `resources` on create(); matches the 8 vCPU / 16 GiB
   // DAX shape used in the stealth suite.

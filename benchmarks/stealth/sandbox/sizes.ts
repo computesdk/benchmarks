@@ -221,6 +221,9 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB), sent as exactly that shape.
   groundbox: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   orble: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // Pethost sizes SMALL/DEFAULT/LARGE are 2/4, 4/8 and 8/16 (vCPU/GiB), the
+  // adapter's sizeClass md/lg/xl; it has no 1-vCPU size, so market small is unsupported.
+  pethost: { small: null, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // Boat sizes via fixed machine `type` (same as dax.bench.ts): small 2/4,
   // default 4/8, large 8/16 (vCPU/GB). No 1-vCPU type, so market small is
   // unsupported. Without this entry xlarge ran the 4 vCPU default type.

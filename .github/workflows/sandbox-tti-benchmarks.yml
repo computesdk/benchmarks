@@ -132,6 +132,7 @@ jobs:
           - styne
           - groundbox
           - orble
+          - pethost
           - tangle
           - superserve
           - luxor
@@ -265,6 +266,12 @@ jobs:
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "orble" ]; then
             . benchmarks/scripts/load-vault-secrets.sh '^(ORBLE_API_KEY)'
+          fi
+
+          # pethost's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "pethost" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(PETHOST_TOKEN)'
           fi
 
           # tangle's credential is loaded only in its own leg, not through the
