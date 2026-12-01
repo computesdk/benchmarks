@@ -47,3 +47,20 @@ export function withTimeout<T>(
     }),
   ]);
 }
+}
+
+/**
+ * Retries a best-effort cleanup call (e.g. snapshot delete) so a transient
+ * provider error such as an HTTP 502 does not leak billed storage. Rethrows
+ * the last error once `attempts` are exhausted.
+ */
+export async function retryCleanup<T>(fn: () => Promise<T>, attempts = 3, delayMs = 2_000): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (attempt >= attempts) throw err;
+      await new Promise<void>((r) => setTimeout(r, delayMs * attempt));
+    }
+  }
+}

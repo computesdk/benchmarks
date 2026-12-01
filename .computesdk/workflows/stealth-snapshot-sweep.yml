@@ -1,0 +1,78 @@
+name: Stealth — Snapshot Sweep
+
+# computesdk:secrets=NSC_TOKEN
+# computesdk:secrets-env=declared
+
+# Deletes stale provider snapshots (failed benchmark cleanups and superseded
+# image builds) so they stop filling the provider's storage quota. See
+# benchmarks/stealth/scripts/sweep-snapshots.ts for what is kept.
+on:
+  schedule:
+    # Daily, before the snapshot benches (sandbox-snapshot runs at 18:00 UTC).
+    - cron: '0 16 * * *'
+  workflow_dispatch:
+    inputs:
+      older_than_hours:
+        description: 'Only delete snapshots older than this many hours'
+        default: '24'
+      dry_run:
+        description: 'List what would be deleted without deleting'
+        type: boolean
+        default: false
+
+concurrency:
+  group: snapshot-sweep
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    name: Sweep ${{ matrix.provider }}
+    runs-on: namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - provider: promigence
+            secrets: PROMIGENCE_API_KEY
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'pnpm'
+      # Same token seeding as the bench workflows: ComputeSDK runners get no
+      # GitHub OIDC token, so pre-seed the file nscloud-setup checks for.
+      - name: Seed Namespace token file
+        env:
+          NSC_TOKEN: ${{ secrets.NSC_TOKEN }}
+        run: |
+          if [ -n "${NSC_TOKEN:-}" ] && [ ! -f /var/run/nsc/token.json ]; then
+            mkdir -p /var/run/nsc
+            case "$NSC_TOKEN" in
+              \{*) printf '%s\n' "$NSC_TOKEN" > /var/run/nsc/token.json ;;
+              *) printf '{"bearer_token":"%s"}\n' "$NSC_TOKEN" > /var/run/nsc/token.json ;;
+            esac
+            chmod 600 /var/run/nsc/token.json
+            echo "NSC_DOCKER_LOGIN=1" >> "$GITHUB_ENV"
+            echo "NSC_CONTAINER_REGISTRY=nscr.io" >> "$GITHUB_ENV"
+          fi
+      - uses: namespacelabs/nscloud-setup@v0
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Build workspace packages
+        run: pnpm -r --filter './packages/**' run build
+      - name: Sweep snapshots
+        env:
+          NSC_TOKEN: ${{ secrets.NSC_TOKEN }}
+          OLDER_THAN_HOURS: ${{ github.event.inputs.older_than_hours || '24' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
+        run: |
+          . benchmarks/stealth/scripts/load-vault-secrets.sh '^(${{ matrix.secrets }})='
+          pnpm tsx benchmarks/stealth/scripts/sweep-snapshots.ts \
+            --provider '${{ matrix.provider }}' \
+            --older-than-hours "$OLDER_THAN_HOURS" \
+            ${DRY_RUN:+"$DRY_RUN"}
