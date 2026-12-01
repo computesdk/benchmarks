@@ -5,11 +5,10 @@
 # Protocol (parsed by cpu.bench.ts):
 #   BENCH_PHASE <name> <ms> / BENCH_BYTES <name> <bytes> /
 #   BENCH_META <key> <value> / BENCH_DONE / BENCH_ERROR <where> <detail> (stderr)
-# Every line is also appended to $RESULTS inside the sandbox: exec streams on
-# some providers drop mid-stream chunks, and cpu.bench.ts re-reads the file to
-# recover lines the streamed stdout lost.
-# NOTE: some providers cap exec-command size (miosa: 4096 bytes) — keep this
-# script under 4000 bytes. Check `wc -c` after editing.
+# Lines are also appended to $RESULTS: some exec streams drop chunks, and
+# cpu.bench.ts re-reads the file to recover them.
+# NOTE: miosa caps exec commands at 4096 bytes and cpu.bench.ts's heredoc
+# wrapper adds ~150, so keep this script under 3900 bytes (`wc -c`).
 set -euo pipefail
 
 RESULTS=/tmp/cpu-bench-results.txt
@@ -17,7 +16,7 @@ RESULTS=/tmp/cpu-bench-results.txt
 out() { printf "$@" | tee -a "$RESULTS"; }
 err() { printf "$@" | tee -a "$RESULTS" >&2; }
 
-# Prefer OpenSSL: it uses CPU SHA instructions regardless of coreutils build.
+# OpenSSL uses CPU SHA instructions on any coreutils build.
 SHA256=""
 if command -v openssl >/dev/null 2>&1 && openssl dgst -sha256 </dev/null >/dev/null 2>&1; then SHA256="openssl dgst -sha256"
 elif command -v sha256sum >/dev/null 2>&1; then SHA256="sha256sum"
