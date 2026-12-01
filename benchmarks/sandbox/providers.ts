@@ -227,6 +227,7 @@ export const providers: ProviderConfig[] = [
         cloud: process.env.GRAVIXLAYER_CLOUD ?? 'gravix',
         region: process.env.GRAVIXLAYER_REGION ?? 'us-central-1',
       }),
+    sandboxOptions: { templateId: 'base-small' },
   },
   {
     name: 'hopx',

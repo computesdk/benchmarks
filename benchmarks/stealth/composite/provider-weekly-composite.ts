@@ -51,9 +51,9 @@ export function nextDay(day: string): string {
 }
 
 /**
- * The five equally weighted sandbox groups. Every categorized sandbox bench
- * must appear here: `sandboxGroup` throws on an unknown slug so a newly
- * categorized bench can't silently skew (or skip) the composite.
+ * The five equally weighted sandbox groups. `SANDBOX_BENCH_GROUPS` is the
+ * complete list of benches the sandbox composite scores; platform categories
+ * play no part, so a bench counts only once it is added here.
  */
 export const SANDBOX_GROUPS = ['startup', 'compute', 'filesystem', 'state', 'reliability'] as const;
 export type SandboxGroup = (typeof SANDBOX_GROUPS)[number];
@@ -99,6 +99,8 @@ export interface BenchDay {
   ran: boolean;
   /** This provider's average compositeScore that day, or null when it has no scored row. */
   score: number | null;
+  /** The platform excluded this provider's row (participant exclusion window) and it has no real score. */
+  excluded?: boolean;
 }
 
 export interface AggregateOptions {
@@ -129,6 +131,11 @@ export interface WeeklyAggregate {
   weeklyComposite: number | null;
   dailyComposites: number[];
   daysWithData: number;
+  /**
+   * Days with no real score where at least one bench row was excluded by a
+   * participant exclusion. They don't count against MIN_DAYS_TO_RANK.
+   */
+  daysExcluded: number;
   /** Per-group weekly score: average of the group's daily average across counted days. */
   groupScores: Record<string, number>;
   benchmarks: BenchWeekScore[];
@@ -145,8 +152,13 @@ export function aggregateWeek(days: BenchDay[][], options: AggregateOptions): We
   const groupDaily = new Map<string, number[]>();
   const benchValues = new Map<string, { group: string; values: number[]; real: number; filled: number }>();
 
+  let daysExcluded = 0;
+
   for (const day of days) {
-    if (!day.some((bench) => bench.score !== null)) continue;
+    if (!day.some((bench) => bench.score !== null)) {
+      if (day.some((bench) => bench.excluded)) daysExcluded++;
+      continue;
+    }
     const groupValues = new Map<string, number[]>();
     for (const bench of day) {
       const group = options.groupOf(bench.slug);
@@ -183,6 +195,7 @@ export function aggregateWeek(days: BenchDay[][], options: AggregateOptions): We
     weeklyComposite: dailyComposites.length ? average(dailyComposites) : null,
     dailyComposites,
     daysWithData: dailyComposites.length,
+    daysExcluded,
     groupScores,
     benchmarks: [...benchValues]
       .sort(([a], [b]) => a.localeCompare(b))
@@ -215,6 +228,8 @@ export interface ListedBenchmark {
   slug: string;
   organizationSlug: string;
   category: string | null;
+  /** `public` or `stealth`; null when the platform doesn't return it. */
+  tier: string | null;
   /** Display name when the list endpoint returns one. */
   name: string | null;
 }
@@ -224,6 +239,8 @@ export interface ScoredRun {
   scores: ReadonlyMap<string, number>;
   /** Providers whose aggregate row has no finite score; excluded, never 0-filled. */
   incomplete?: ReadonlySet<string>;
+  /** Incomplete providers the platform flagged `excluded: true` (participant exclusion window). */
+  excluded?: ReadonlySet<string>;
 }
 
 /**
@@ -235,10 +252,12 @@ export interface ScoredRun {
 export function resolveBenchDay(slug: string, runs: ScoredRun[], provider: string): BenchDay {
   const scores = runs.map((run) => run.scores.get(provider)).filter((score): score is number => score !== undefined);
   const incomplete = runs.some((run) => run.incomplete?.has(provider));
+  const excluded = scores.length === 0 && runs.some((run) => run.excluded?.has(provider));
   return {
     slug,
     ran: scores.length > 0 || (!incomplete && runs.some((run) => !run.cut && run.scores.size > 0)),
     score: scores.length ? average(scores) : null,
+    ...(excluded ? { excluded: true } : {}),
   };
 }
 
@@ -277,16 +296,20 @@ export interface MatrixDataset {
 
 /**
  * Assemble the matrix dataset from run participants. Only participants with
- * at least MIN_DAYS_TO_RANK days of data are columns; every benchmark a shown
+ * at least MIN_DAYS_TO_RANK days of data (days fully excluded by a participant
+ * exclusion count toward it) are columns; every benchmark a shown
  * participant scored in is a row, sorted by slug. Cells a participant has no
  * score for are `state: 'missing'` (rendered '—').
  */
 export function buildMatrixDataset(
   allProviders: { name: string; data: Record<string, unknown> | undefined }[],
 ): MatrixDataset {
-  const providers = allProviders.filter(
-    (provider) => typeof provider.data?.daysWithData === 'number' && provider.data.daysWithData >= MIN_DAYS_TO_RANK,
-  );
+  const providers = allProviders.filter((provider) => {
+    const daysWithData = provider.data?.daysWithData;
+    if (typeof daysWithData !== 'number' || daysWithData === 0) return false;
+    const daysExcluded = typeof provider.data?.daysExcluded === 'number' ? provider.data.daysExcluded : 0;
+    return daysWithData + daysExcluded >= MIN_DAYS_TO_RANK;
+  });
   const perProvider = providers.map((provider) => {
     const raw = provider.data?.benchmarkScores;
     const scores = (Array.isArray(raw) ? raw : []).filter((s): s is BenchmarkScoreCell => {
@@ -335,12 +358,14 @@ export function buildMatrixDataset(
     const data = provider.data ?? {};
     const weeklyComposite = typeof data.weeklyComposite === 'number' ? data.weeklyComposite : null;
     const daysWithData = typeof data.daysWithData === 'number' ? data.daysWithData : 0;
+    const daysExcluded = typeof data.daysExcluded === 'number' ? data.daysExcluded : 0;
     const benchmarksContributing =
       typeof data.benchmarksContributing === 'number' ? data.benchmarksContributing : 0;
     cards[provider.name] = {
       ...(weeklyComposite === null ? {} : { headline: { label: 'Weekly composite', value: weeklyComposite } }),
       facts: [
         { label: 'Days with data', value: `${daysWithData}/7` },
+        ...(daysExcluded > 0 ? [{ label: 'Days excluded', value: String(daysExcluded) }] : []),
         { label: 'Benchmarks contributing', value: String(benchmarksContributing) },
         ...(typeof data.benchmarksZeroFilled === 'number' && data.benchmarksZeroFilled > 0
           ? [{ label: 'Benchmarks counted as 0', value: String(data.benchmarksZeroFilled) }]
@@ -429,6 +454,7 @@ export class PlatformApi {
           organizationSlug: String(item.organizationSlug ?? ''),
           // `category` ships via a companion PR; a missing field reads as null.
           category: typeof item.category === 'string' ? item.category : null,
+          tier: typeof item.tier === 'string' ? item.tier : null,
           name: typeof item.name === 'string' ? item.name : null,
         });
       }
@@ -436,7 +462,26 @@ export class PlatformApi {
     }
   }
 
-  /** Benchmarks in one category. `public` is a visibility flag, not a domain. */
+  /**
+   * The benches in `SANDBOX_BENCH_GROUPS`, whatever their platform category.
+   * `missing` lists mapped slugs the API key can't see (renamed or deleted).
+   */
+  async sandboxBenchmarks(): Promise<{ benchmarks: ListedBenchmark[]; missing: string[] }> {
+    const bySlug = new Map<string, ListedBenchmark>();
+    for (const item of await this.listBenchmarks()) {
+      if (item.slug in SANDBOX_BENCH_GROUPS && !bySlug.has(item.slug)) bySlug.set(item.slug, item);
+    }
+    const slugs = Object.keys(SANDBOX_BENCH_GROUPS);
+    return {
+      benchmarks: slugs.flatMap((slug) => bySlug.get(slug) ?? []),
+      missing: slugs.filter((slug) => !bySlug.has(slug)),
+    };
+  }
+
+  /**
+   * Stealth benchmarks in one category. Public benchmarks share the category
+   * slug but carry `tier: 'public'`; the composite scores stealth runs only.
+   */
   async categorizedBenchmarks(category: string): Promise<ListedBenchmark[]> {
     const items = await this.listBenchmarks();
     return items.filter(
@@ -444,6 +489,7 @@ export class PlatformApi {
         item.category !== null &&
         item.category !== 'public' &&
         item.category === category &&
+        item.tier !== 'public' &&
         // Never read our own runs: if a composite slug gets assigned a
         // category it would fold its own scores back into the average.
         !item.slug.startsWith('provider-weekly-composite'),
@@ -553,9 +599,11 @@ function runCut(item: ResultsItem): boolean {
 function scoresFromSummary(summary: ResultsItem['run']['summary']): {
   scores: Map<string, number>;
   incomplete: Set<string>;
+  excluded: Set<string>;
 } {
   const scores = new Map<string, number>();
   const incomplete = new Set<string>();
+  const excluded = new Set<string>();
   // Platform rule (lib/benchmarks/stealth/org-benchmarks.ts): a grouped run emits one
   // row per groupBy dimension value plus a run-wide aggregate that omits it.
   // Run-config dimensions (tasks, file_sizes, iterations, …) are stamped on
@@ -568,12 +616,16 @@ function scoresFromSummary(summary: ResultsItem['run']['summary']): {
     const provider = Object.hasOwn(PROVIDER_ID_ALIASES, reported) ? PROVIDER_ID_ALIASES[reported] : reported;
     if (typeof row.compositeScore !== 'number' || !Number.isFinite(row.compositeScore)) {
       incomplete.add(provider);
+      if (row.excluded === true) excluded.add(provider);
       continue;
     }
     if (!scores.has(provider)) scores.set(provider, row.compositeScore);
   }
-  for (const provider of scores.keys()) incomplete.delete(provider);
-  return { scores, incomplete };
+  for (const provider of scores.keys()) {
+    incomplete.delete(provider);
+    excluded.delete(provider);
+  }
+  return { scores, incomplete, excluded };
 }
 
 /**
