@@ -199,14 +199,14 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // Freestyle VMs boot at 4 vCPU / 8 GiB and resize grow-only; sizeClass
   // lg/xl is applied by computesdk#1075 (older adapters ignore it and run 4/8).
   freestyle: { small: null, medium: null, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
-  // Promigence's base snapshot is 2 vCPU / 4 GiB (market medium). Larger
-  // sizes apply when a sandbox is created from an image: sizeClass lg / xl
-  // are its medium (4 vCPU / 16 GiB) and large (8 vCPU / 32 GiB) tiers, the
-  // adapter's PROMIGENCE_SIZE_TIERS. There is no 1 vCPU / 2 GiB shape, so
-  // market small is unsupported.
+  // Promigence sizes a sandbox created from an image: sizeClass md / lg / xl
+  // are its small (2 vCPU / 4 GiB), medium (4 vCPU / 16 GiB) and large
+  // (8 vCPU / 32 GiB) tiers, the adapter's PROMIGENCE_SIZE_TIERS. All three
+  // use the same image so the sizes are measured on one userland. There is
+  // no 1 vCPU / 2 GiB shape, so market small is unsupported.
   promigence: {
     small: null,
-    medium: {},
+    medium: { image: 'ubuntu:24.04', sizeClass: 'md' },
     large: { image: 'ubuntu:24.04', sizeClass: 'lg' },
     xlarge: { image: 'ubuntu:24.04', sizeClass: 'xl' },
   },
