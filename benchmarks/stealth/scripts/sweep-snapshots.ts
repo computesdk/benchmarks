@@ -100,7 +100,7 @@ const imageKey = (s: SnapshotEntry) => {
 const newestImage = new Map<string, SnapshotEntry>();
 for (const s of listed) {
   const key = imageKey(s);
-  if (key === undefined || str(s.metadata?.alias)) continue;
+  if (key === undefined || str(s.metadata?.alias) || Number.isNaN(createdMs(s))) continue;
   const cur = newestImage.get(key);
   if (!cur || createdMs(s) > createdMs(cur)) newestImage.set(key, s);
 }
