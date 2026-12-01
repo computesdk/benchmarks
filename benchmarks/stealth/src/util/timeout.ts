@@ -47,7 +47,6 @@ export function withTimeout<T>(
     }),
   ]);
 }
-}
 
 /**
  * Retries a best-effort cleanup call (e.g. snapshot delete) so a transient
