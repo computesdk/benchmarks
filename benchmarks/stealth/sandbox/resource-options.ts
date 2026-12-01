@@ -70,6 +70,9 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   sail:         { sizeClass: 'xl' },                         // xl = 8 vCPU / 16 GiB
   freestyle:    { sizeClass: 'xl' },                         // applied by computesdk#1075; older adapters run 4/8
   railway:      { resources: { cpu: 8, memoryGB: 16 } },
+  // Promigence sizes a sandbox created from an image (see sizes.ts): xl is
+  // its large tier, 8 vCPU / 32 GiB. The deadline sandbox keeps the base.
+  promigence:   { image: 'node:22', sizeClass: 'xl' },
   // Styne `large` is 8 vCPU / 16 GiB; raise the default 300s lifetime.
   styne:        { size: 'large', timeout: 900_000 },
   // Groundbox/Orble xl is 8 vCPU / 16 GiB. Tangle takes raw cpu/memory (MB);
