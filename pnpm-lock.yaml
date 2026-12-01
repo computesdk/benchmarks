@@ -214,8 +214,8 @@ importers:
         specifier: ^1.1.1
         version: 1.1.1(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(bare-buffer@3.7.2)
       '@computesdk/tenki':
-        specifier: ^0.1.28
-        version: 0.1.28(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+        specifier: ^0.1.31
+        version: 0.1.31(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@computesdk/tensorlake':
         specifier: ^0.1.40
         version: 0.1.40(bufferutil@4.2.0)(utf-8-validate@6.0.6)
@@ -256,8 +256,8 @@ importers:
         specifier: ^0.13.0
         version: 0.13.0
       '@tenkicloud/sandbox':
-        specifier: ^1.5.3
-        version: 1.5.3(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+        specifier: ^1.7.0
+        version: 1.7.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@tigrisdata/storage':
         specifier: ^3.25.0
         version: 3.25.0
@@ -992,6 +992,9 @@ packages:
   '@computesdk/provider@2.1.30':
     resolution: {integrity: sha512-j7wd+T1iIA4l5eHLsBUIU2inXLAPg84vlDXa/tzUx1FQDGC7rikZTIGmnG3q+y7CUkLVczDZq+bxYHzXrja2TA==}
 
+  '@computesdk/provider@2.1.31':
+    resolution: {integrity: sha512-BRXOseC96Nadg0EIdn4thv5bQ4m/AtBcTiE+sRNVguUIdhGW4Hrh1FpZiBZ9LwIaSJCJR7A/Z7labvoFqAhAMA==}
+
   '@computesdk/quilt@1.0.26':
     resolution: {integrity: sha512-cYzZim0ntXJ+bUcartX6ZdY2A/onxZ/xov0/Xm51YSvQ7Cq5Tp9ODlCnTN3aRsEpDmhxYsFa442BFldP8Nt1ew==}
     engines: {node: '>=22'}
@@ -1033,8 +1036,8 @@ packages:
     resolution: {integrity: sha512-TcOpmZLz5K6yKz0edKCzY+vHC8/3TDiZPkfj074M1nLbR01B2jYppG18O0QZnCZV0aWoaPpRerrAgXB84MrSLw==}
     engines: {node: '>=20.19.0'}
 
-  '@computesdk/tenki@0.1.28':
-    resolution: {integrity: sha512-Btw4qI0l1R6sn7MVaQ1mmxtDhRDLpVhSf6pP0Ss1zqTb4Q0bmSSeSj1vJzb4q0UC2NqgnLiHDznhKTw2tw1CXw==}
+  '@computesdk/tenki@0.1.31':
+    resolution: {integrity: sha512-Tn/BTokWa4KF52UBwVEARWkkSou2NbufgqKIHKCk1D9fxSLox1BIiEitmr35VJgx/3u9fG0MWfbXZLlSqVawbA==}
     engines: {node: '>=20'}
 
   '@computesdk/tensorlake@0.1.40':
@@ -1792,9 +1795,9 @@ packages:
     resolution: {integrity: sha512-9I2Zn6+NJLfaGoz9jN3lpwDgAYvfGeNYdbAIjJOqzs4Tpc+VU3Jqq4IofSUBKajiDS8k9fZIg18/z13mpk1bsA==}
     engines: {node: '>=8'}
 
-  '@luxorai/sandbox@1.5.3':
-    resolution: {integrity: sha512-XeHXcfjkXGNb5Gj1yablmILgF7zjN7rnj43WToWFbRMCL1e3qO06YIpSQltjemhbKcuRRy277p0x0pY/EyyWJA==}
-    engines: {node: '>=18'}
+  '@luxorai/sandbox@1.7.0':
+    resolution: {integrity: sha512-1BVDy69qHsyO0HCQs0kqi2eehwPbRD/WMuSw+/LXbmnC0RT3OkMeqR+sFwRMOF+wf53KDx06vDDus8zz6DXC6Q==}
+    engines: {node: '>=22'}
 
   '@manypkg/find-root@1.1.0':
     resolution: {integrity: sha512-mki5uBvhHzO8kYYix/WRy2WX8S3B5wdVSc9D6KcU5lQNglP2yt58/VfLuAK49glRXChosY8ap2oJ1qgma3GUVA==}
@@ -2895,9 +2898,9 @@ packages:
       viem:
         optional: true
 
-  '@tenkicloud/sandbox@1.5.3':
-    resolution: {integrity: sha512-R7V9FdM4/UwzZTfEBdmbgKao+aYMH3w6qAc4FZa+h6eQRF3bnMbxC2EBHMFhMQpurP+Jl5cgZYBFukSR2eNV6Q==}
-    engines: {node: '>=18'}
+  '@tenkicloud/sandbox@1.7.0':
+    resolution: {integrity: sha512-jbb/5+OCeqNLcdgMJ6zxaCA991MAziDugi1n0F4U7Z3UXEEg2g0htVTcsepE/S2x+IHkTGqc0+2MApe9IyKfwQ==}
+    engines: {node: '>=22'}
 
   '@tensorlakeai/native-darwin-arm64@0.5.165':
     resolution: {integrity: sha512-XeOmn0uCc0lJYWpndMMsHp9T5zxGnbJOdKX9Q67oDDyq1APII7u83dQKl6Qmkkn0qYkmSCP/qS72vdvT1crjOg==}
@@ -3587,6 +3590,9 @@ packages:
 
   computesdk@4.1.24:
     resolution: {integrity: sha512-/GUWQdJgjnpquHWTfIs1Ebu0L1+x+e6An8E4k4EF72qqKl4aifLdFFmtK54/cvynVJF8uajBpHNDHDKdl3E7Ww==}
+
+  computesdk@4.1.25:
+    resolution: {integrity: sha512-PlWYRZRWhmo0TCI2/gJeksiNHzntQVP+Hl3DmNZD8BetTbvfKAeArM9ad9Cd7xTb69aDIeT3r60MtdWcUl5V7g==}
 
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
@@ -7359,6 +7365,12 @@ snapshots:
       computesdk: 4.1.24
       daemond: 0.1.10
 
+  '@computesdk/provider@2.1.31':
+    dependencies:
+      '@computesdk/cmd': 0.4.2
+      computesdk: 4.1.25
+      daemond: 0.1.10
+
   '@computesdk/quilt@1.0.26':
     dependencies:
       '@computesdk/provider': 2.1.28
@@ -7448,11 +7460,11 @@ snapshots:
       - react-native-b4a
       - viem
 
-  '@computesdk/tenki@0.1.28(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+  '@computesdk/tenki@0.1.31(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
-      '@computesdk/provider': 2.1.28
-      '@luxorai/sandbox': 1.5.3(bufferutil@4.2.0)(utf-8-validate@6.0.6)
-      computesdk: 4.1.22
+      '@computesdk/provider': 2.1.31
+      '@luxorai/sandbox': 1.7.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+      computesdk: 4.1.25
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -8124,7 +8136,7 @@ snapshots:
 
   '@lukeed/ms@2.0.2': {}
 
-  '@luxorai/sandbox@1.5.3(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+  '@luxorai/sandbox@1.7.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
       '@bufbuild/protobuf': 2.12.1
       '@connectrpc/connect': 2.1.2(@bufbuild/protobuf@2.12.1)
@@ -9370,7 +9382,7 @@ snapshots:
       - bare-buffer
       - react-native-b4a
 
-  '@tenkicloud/sandbox@1.5.3(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+  '@tenkicloud/sandbox@1.7.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
       '@bufbuild/protobuf': 2.12.1
       '@connectrpc/connect': 2.1.2(@bufbuild/protobuf@2.12.1)
@@ -10179,6 +10191,12 @@ snapshots:
       daemond: 0.1.10
 
   computesdk@4.1.24:
+    dependencies:
+      '@benchsdk/cli': 0.9.5
+      '@computesdk/cmd': 0.4.2
+      daemond: 0.1.10
+
+  computesdk@4.1.25:
     dependencies:
       '@benchsdk/cli': 0.9.5
       '@computesdk/cmd': 0.4.2
