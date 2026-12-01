@@ -174,6 +174,9 @@ importers:
       '@computesdk/outcrawl':
         specifier: ^0.1.2
         version: 0.1.2
+      '@computesdk/pethost':
+        specifier: ^1.0.1
+        version: 1.0.1
       '@computesdk/promigence':
         specifier: ^1.0.19
         version: 1.0.19
@@ -735,6 +738,9 @@ packages:
   '@bufbuild/protobuf@2.12.1':
     resolution: {integrity: sha512-BvAMfS6LrgZiryOAZ4pBYucu4wG/Ei/9o9DZ9akbREnMLbPJiom2i8b9C8IsKErQoiKqVhrerzt3kOT/RrzLHg==}
 
+  '@bufbuild/protobuf@2.16.0':
+    resolution: {integrity: sha512-FWa0sPlqYGJgpTs6OxBRcL/AW4JT0OIO+W1ajerluoTVh8CV0B7XM1qsNCRgnkSCkRCgOICKHRQlY17jrsm0+Q==}
+
   '@bufbuild/protobuf@2.17.0':
     resolution: {integrity: sha512-hcPkSz6D7MiTU/5VBBhK+kxaYDoOdQ6yJRFJ3kS8Nydp+VZXfg1vrpABKPNod8bXMufsVCmiUJVIKFzCzta4uw==}
 
@@ -976,6 +982,10 @@ packages:
   '@computesdk/outcrawl@0.1.2':
     resolution: {integrity: sha512-MkXmdfXcqqmdD5m0M1aJPHIcJuK53X1jCmp8PO9601R6H1Tu+8jW2sv0XBr1HeHOqkhhqI0w5fehlJTwByaUYA==}
 
+  '@computesdk/pethost@1.0.1':
+    resolution: {integrity: sha512-bAo61WBezZf1N/iM9fRhPRKObAkd66jym3p3vXi5WvnHw+7xYmfj8AXfHxCUkeCVE7cTXWm05P56C2Z9SCgtKA==}
+    engines: {node: '>=22.12.0'}
+
   '@computesdk/promigence@1.0.19':
     resolution: {integrity: sha512-JV5qiglfUgmdJduV+k4+oV8t7RnApplW8fKCmL+eDMIu8dQp7poIiXjB6prUrqrHfsUL2ff8Sap5YBkihQIbmQ==}
     engines: {node: '>=20'}
@@ -1056,6 +1066,12 @@ packages:
       '@bufbuild/protobuf': ^2.2.0
       '@connectrpc/connect': 2.0.0-rc.3
 
+  '@connectrpc/connect-web@2.2.0':
+    resolution: {integrity: sha512-uuBUcBTYfb/r1o98LzCCZk1H90yx0vmZ5m21dpw/q4EUwsKwkCDGI8H0aEdjcZld+Q2jJ5A5ADvPqfb6lzQ/sg==}
+    peerDependencies:
+      '@bufbuild/protobuf': ^2.7.0
+      '@connectrpc/connect': 2.2.0
+
   '@connectrpc/connect-web@2.3.0':
     resolution: {integrity: sha512-JPXOiWaVsj+ZwaXOQjwvhc0ORnkl0a1w36Qyl3j1WTuak6/VYyuWGl1Aq8I60gQfQRjsjLLFGr64tO0sjwstcg==}
     peerDependencies:
@@ -1069,6 +1085,11 @@ packages:
 
   '@connectrpc/connect@2.1.2':
     resolution: {integrity: sha512-MXkBijtcX09R10Eb6sFeIetc6w6746eio6xtfuyVOH7oQAacT1X0GzMIQFux6Qy8cq3W/T5qX5Bei8YbFtmRGA==}
+    peerDependencies:
+      '@bufbuild/protobuf': ^2.7.0
+
+  '@connectrpc/connect@2.2.0':
+    resolution: {integrity: sha512-M63OQ1ZFcPUm85CuewJ9G9CMV8LjzGR9935xOnXNQGSazAbwMb3x2W7vXBYM1zqrP7XFD8uxp/dUAhirclgwnQ==}
     peerDependencies:
       '@bufbuild/protobuf': ^2.7.0
 
@@ -4884,6 +4905,10 @@ packages:
   perfect-debounce@2.1.0:
     resolution: {integrity: sha512-LjgdTytVFXeUgtHZr9WYViYSM/g8MkcTPYDlPa3cDqMirHjKiSZPYd6DoL7pK8AJQr+uWkQvCjHNdiMqsrJs+g==}
 
+  pethost@0.10.3:
+    resolution: {integrity: sha512-6Ll7Qte4vyzp25+cQrQ+ZC0EXRYIWKS4w12uRxYBpt2OaxLFvMDObDG8yEbrzn1PFUf4RymqFUvn2B/PBHMSGQ==}
+    engines: {node: '>=22'}
+
   pg-cloudflare@1.4.1:
     resolution: {integrity: sha512-6PQbsFWZcp9EmJEwy5cGQ2La+AMWpP46lgbb8X+U/XsHIUweYDNCpeuKck5RxL2MdVFi7krbbEi5nX4Zh7JhrQ==}
 
@@ -6481,6 +6506,8 @@ snapshots:
 
   '@bufbuild/protobuf@2.12.1': {}
 
+  '@bufbuild/protobuf@2.16.0': {}
+
   '@bufbuild/protobuf@2.17.0': {}
 
   '@cbor-extract/cbor-extract-darwin-arm64@2.2.3':
@@ -7017,6 +7044,12 @@ snapshots:
       '@computesdk/provider': 2.1.31
       computesdk: 4.1.25
 
+  '@computesdk/pethost@1.0.1':
+    dependencies:
+      '@computesdk/provider': 2.1.31
+      computesdk: 4.1.25
+      pethost: 0.10.3
+
   '@computesdk/promigence@1.0.19':
     dependencies:
       '@computesdk/provider': 2.1.31
@@ -7176,6 +7209,11 @@ snapshots:
       '@bufbuild/protobuf': 2.17.0
       '@connectrpc/connect': 2.0.0-rc.3(@bufbuild/protobuf@2.17.0)
 
+  '@connectrpc/connect-web@2.2.0(@bufbuild/protobuf@2.16.0)(@connectrpc/connect@2.2.0(@bufbuild/protobuf@2.16.0))':
+    dependencies:
+      '@bufbuild/protobuf': 2.16.0
+      '@connectrpc/connect': 2.2.0(@bufbuild/protobuf@2.16.0)
+
   '@connectrpc/connect-web@2.3.0(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.3.0(@bufbuild/protobuf@2.17.0))':
     dependencies:
       '@bufbuild/protobuf': 2.17.0
@@ -7188,6 +7226,10 @@ snapshots:
   '@connectrpc/connect@2.1.2(@bufbuild/protobuf@2.12.1)':
     dependencies:
       '@bufbuild/protobuf': 2.12.1
+
+  '@connectrpc/connect@2.2.0(@bufbuild/protobuf@2.16.0)':
+    dependencies:
+      '@bufbuild/protobuf': 2.16.0
 
   '@connectrpc/connect@2.3.0(@bufbuild/protobuf@2.17.0)':
     dependencies:
@@ -11148,6 +11190,12 @@ snapshots:
   pathval@1.1.1: {}
 
   perfect-debounce@2.1.0: {}
+
+  pethost@0.10.3:
+    dependencies:
+      '@bufbuild/protobuf': 2.16.0
+      '@connectrpc/connect': 2.2.0(@bufbuild/protobuf@2.16.0)
+      '@connectrpc/connect-web': 2.2.0(@bufbuild/protobuf@2.16.0)(@connectrpc/connect@2.2.0(@bufbuild/protobuf@2.16.0))
 
   pg-cloudflare@1.4.1:
     optional: true

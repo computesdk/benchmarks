@@ -41,6 +41,7 @@ import { sprites } from '@computesdk/sprites';
 import { styne } from '@computesdk/styne';
 import { groundbox } from '@computesdk/groundbox';
 import { orble } from '@computesdk/orble';
+import { pethost } from '@computesdk/pethost';
 import { tangle } from '@computesdk/tangle';
 import { superserve } from '@computesdk/superserve';
 import { tenki } from '@computesdk/tenki';
@@ -356,6 +357,11 @@ export const providers: ProviderConfig[] = [
     name: 'orble',
     requiredEnvVars: ['ORBLE_API_KEY'],
     createCompute: () => orble({ apiKey: process.env.ORBLE_API_KEY! }),
+  },
+  {
+    name: 'pethost',
+    requiredEnvVars: ['PETHOST_TOKEN'],
+    createCompute: () => pethost({ token: process.env.PETHOST_TOKEN! }),
   },
   {
     name: 'tangle',
