@@ -81,8 +81,12 @@ if (typeof snapshots?.list !== 'function' || typeof snapshots?.delete !== 'funct
 
 const listed = (await snapshots.list()) as SnapshotEntry[];
 const cutoff = Date.now() - olderThanHours * 3_600_000;
-// Some adapters return ISO strings; an unknown time yields NaN and is never swept.
-const createdMs = (s: SnapshotEntry) => (s.createdAt === undefined ? NaN : new Date(s.createdAt).getTime());
+// Some adapters return ISO strings; the Promigence adapter maps a missing
+// `created_at` to the Unix epoch. An unknown time yields NaN and is never swept.
+const createdMs = (s: SnapshotEntry) => {
+  const ms = s.createdAt === undefined ? NaN : new Date(s.createdAt).getTime();
+  return ms > 0 ? ms : NaN;
+};
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
 // `repo` is `image:<name>@sha256:<digest>` for image builds; a new upstream
