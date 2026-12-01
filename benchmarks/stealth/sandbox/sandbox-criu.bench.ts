@@ -62,6 +62,8 @@ const PRE_DUMP_WAIT_S = 4;
 const POST_RESTORE_WAIT_S = 1;
 /** Raw bytes per transfer chunk; base64 (~131 KB) stays under MAX_ARG_STRLEN. */
 const TRANSFER_CHUNK_BYTES = 96 * 1024;
+/** Pethost keeps only the newest 64 KiB of a command's output for a late reader; base64 of 32 KiB (~44 KB) fits. */
+const PETHOST_TRANSFER_CHUNK_BYTES = 32 * 1024;
 
 const CAP_SYS_PTRACE = 19n;
 const CAP_SYS_ADMIN = 21n;
@@ -445,9 +447,10 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           throw new Error(`second box criu install: ${formatError(err)}`);
         });
         mustExit(await exec(secondBox, `rm -rf ${WORK_DIR} && mkdir -p ${WORK_DIR} && : > ${WORK_DIR}/img.b64`), 'second box workdir');
-        for (let offset = 0; offset < size; offset += TRANSFER_CHUNK_BYTES) {
+        const chunkBytes = provider === 'pethost' ? PETHOST_TRANSFER_CHUNK_BYTES : TRANSFER_CHUNK_BYTES;
+        for (let offset = 0; offset < size; offset += chunkBytes) {
           const chunk = mustExit(
-            await exec(sandbox!, `dd if=${IMG_TAR} bs=${TRANSFER_CHUNK_BYTES} skip=${offset / TRANSFER_CHUNK_BYTES} count=1 2>/dev/null | base64 -w0`),
+            await exec(sandbox!, `dd if=${IMG_TAR} bs=${chunkBytes} skip=${offset / chunkBytes} count=1 2>/dev/null | base64 -w0`),
             'read image chunk',
           ).stdout.trim();
           mustExit(await exec(secondBox, `printf '%s\\n' '${chunk}' >> ${WORK_DIR}/img.b64`), 'write image chunk');
