@@ -27,7 +27,7 @@ import type { ProviderConfig } from './types.js';
 import { FILESYSTEM_SNAPSHOT_CEILINGS_MS, SUITE_CONFIG } from './filesystem-snapshot.js';
 import { writeFilesystemSnapshotLegacyResults } from './filesystem-snapshot-legacy-results.js';
 import { formatError } from '../src/util/error.js';
-import { drainLateCleanups, withTimeout } from '../src/util/timeout.js';
+import { drainLateCleanups, retryCleanup, withTimeout } from '../src/util/timeout.js';
 import { SNAPSHOT_MATRIX_SPEC, uploadSnapshotMatrix } from '../src/util/snapshot-matrix.js';
 import {
   resolveSnapshotDir,
@@ -391,7 +391,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     if (snapshotId && compute.snapshot) {
       await step(
         'snapshot-delete',
-        () => withTimeout(compute.snapshot!.delete(snapshotId!), cleanupTimeout, 'Snapshot delete timeout'),
+        () => retryCleanup(() => withTimeout(compute.snapshot!.delete(snapshotId!), cleanupTimeout, 'Snapshot delete timeout')),
         { reportConcurrency: false },
       ).catch((err: unknown) =>
         log('snapshot delete failed', { level: 'warn', meta: { error: formatError(err) } }),

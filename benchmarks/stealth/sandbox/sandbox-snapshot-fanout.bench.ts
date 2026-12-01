@@ -39,7 +39,7 @@ import {
   writeSnapshotFanoutLegacyResults,
 } from './sandbox-snapshot-fanout.js';
 import { formatError } from '../src/util/error.js';
-import { drainLateCleanups, withTimeout } from '../src/util/timeout.js';
+import { drainLateCleanups, retryCleanup, withTimeout } from '../src/util/timeout.js';
 import {
   CREATE_TIMEOUT_MS,
   DESTROY_TIMEOUT_MS,
@@ -396,11 +396,9 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           );
         }
         if (snapshotId && compute.snapshot && !snapshotIsBoxIdentity) {
-          await withTimeout(
-            compute.snapshot.delete(snapshotId),
-            cleanupTimeout,
-            'Snapshot delete timeout',
-          ).catch((err: unknown) =>
+          const snapshot = compute.snapshot;
+          const id = snapshotId;
+          await retryCleanup(() => withTimeout(snapshot.delete(id), cleanupTimeout, 'Snapshot delete timeout')).catch((err: unknown) =>
             log('snapshot delete failed', { level: 'warn', meta: { error: formatError(err) } }),
           );
         }
