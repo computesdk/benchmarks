@@ -184,9 +184,9 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
     large: { sizeClass: 'lg' },
     xlarge: { deploymentPlan: process.env.NORTHFLANK_DEPLOYMENT_PLAN || 'nf-compute-50', ephemeralStorageSize: 5120 }, // 5 GiB ephemeral storage
   },
-  // Superserve sizes at the template (sandboxes can't override it). Medium is
-  // the system superserve/node-22 (2 vCPU / 4 GiB); small/large/xlarge are
-  // per-account setup (size-templates.ts), provisioned by the computesdk account-setup job.
+  // Superserve sizes at the template (sandboxes can't override it). All four
+  // tiers are per-account setup (size-templates.ts), provisioned by the
+  // computesdk account-setup job with the OpenSSL coreutils build baked in.
   // https://docs.superserve.ai/llms-full.txt
   superserve: templateTiers('superserve'),
   // Gravix built-ins: base-small 2/1G, base-medium 2/4G, base-large 4/8G
