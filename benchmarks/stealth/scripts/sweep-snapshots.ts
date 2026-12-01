@@ -91,6 +91,8 @@ const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
 // `repo` is `image:<name>@sha256:<digest>` for image builds; a new upstream
 // digest makes a new build, so keep only the newest build per name and tier.
+// Named templates are excluded so a newer template (which may add setup
+// steps) never displaces the plain build a benchmark boots from.
 const imageKey = (s: SnapshotEntry) => {
   const repo = str(s.metadata?.repo);
   return repo.startsWith('image:') ? `${repo.split('@')[0]}|${str(s.metadata?.tier)}` : undefined;
@@ -98,7 +100,7 @@ const imageKey = (s: SnapshotEntry) => {
 const newestImage = new Map<string, SnapshotEntry>();
 for (const s of listed) {
   const key = imageKey(s);
-  if (key === undefined) continue;
+  if (key === undefined || str(s.metadata?.alias)) continue;
   const cur = newestImage.get(key);
   if (!cur || createdMs(s) > createdMs(cur)) newestImage.set(key, s);
 }
