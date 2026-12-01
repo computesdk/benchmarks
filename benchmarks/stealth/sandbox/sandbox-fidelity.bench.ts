@@ -382,7 +382,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           );
         }
 
-        const restoreOptions = buildRestoreOptions(p.sandboxOptions, snapshot.id);
+        const restoreOptions = buildRestoreOptions(p.sandboxOptions, snapshot.id, p.name);
 
         const restoreStart = performance.now();
         restoredSandbox = await step('snapshot-restore', () =>

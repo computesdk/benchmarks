@@ -123,8 +123,8 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
     }),
   },
   createos: { mechanism: 'image', resolve: image() },
-  // daytona passes image through providerOptions into createParams.
-  daytona: { mechanism: 'image', resolve: image({ autoStopInterval: 15, autoDeleteInterval: 0 }) },
+  // The Daytona v2 adapter builds and boots the requested registry image.
+  daytona: { mechanism: 'image', resolve: image() },
   // givemeanode requires a digest-pinned ref — resolved by the materialize script.
   sfcompute: { mechanism: 'image', resolve: artifact('sfcompute', (ref) => ({ image: ref })) },
   // buddy maps image → its `os` field; only the two Ubuntu refs are valid,
