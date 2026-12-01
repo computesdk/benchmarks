@@ -74,6 +74,10 @@ interface CpuTimingResult {
   cpuModel?: string;
   architecture?: string;
   kernel?: string;
+  /** Hash command used: openssl, sha256sum or shasum. */
+  hashTool?: string;
+  /** Whether /proc/cpuinfo lists SHA instructions (x86 sha_ni, ARM sha2). */
+  shaExtensions?: string;
   memoryKiB?: number;
   done?: boolean;
   error?: string;
@@ -364,6 +368,8 @@ async function runCpuBenchmark(
     cpuModel: meta.cpu_model,
     architecture: meta.architecture,
     kernel: meta.kernel,
+    hashTool: meta.hash_tool,
+    shaExtensions: meta.sha_extensions,
     memoryKiB,
     done: done && !benchError,
     ...(benchError ? { error: benchError } : {}),
@@ -527,6 +533,8 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
       ...(timing.scalingFactor !== undefined ? { scalingFactor: timing.scalingFactor } : {}),
       ...(timing.cpuModel ? { cpuModel: timing.cpuModel } : {}),
       ...(timing.architecture ? { architecture: timing.architecture } : {}),
+      ...(timing.hashTool ? { hashTool: timing.hashTool } : {}),
+      ...(timing.shaExtensions ? { shaExtensions: timing.shaExtensions } : {}),
     },
   });
   // latencyMs = the scored work only (in-sandbox hashing), excluding the
