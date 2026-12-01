@@ -32,14 +32,20 @@ async function main() {
   }
 
   // Name is taken: make sure the existing template is usable — a failed
-  // build still holds the name. Template.connect needs the id, not the name.
-  const infos = await Template.list({ apiKey });
+  // build still holds the name.
+  const infos = await Template.list({ apiKey, namePrefix: NAME });
   const match = infos.find((t) => t.name === NAME);
   if (!match) {
     throw new Error(`POST /templates returned 409 but no template named ${NAME} exists`);
   }
   const existing = await Template.connect(match.id, { apiKey });
   const info = await existing.getInfo();
+  // TemplateInfo doesn't report vcpuMax, so only the floor and memory are checked.
+  if (info.vcpu !== SPEC.vcpu || info.memoryMib !== SPEC.memoryMib) {
+    throw new Error(
+      `Superserve template ${NAME} has vcpu=${info.vcpu} memoryMib=${info.memoryMib}; expected ${SPEC.vcpu}/${SPEC.memoryMib}`,
+    );
+  }
   if (info.status === 'ready') {
     console.log(`Superserve template ${NAME} already exists and is ready`);
     return;
