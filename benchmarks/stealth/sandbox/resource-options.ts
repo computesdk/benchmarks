@@ -77,6 +77,8 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   groundbox:    { sizeClass: 'xl' },
   orble:        { sizeClass: 'xl' },
   tangle:       { cpu: 8, memory: 16384, timeout: 900_000 },
+  // Boat sizes via fixed machine `type`; `large` is 8 vCPU / 16 GB (as in dax.bench.ts).
+  boat:         { type: 'large' },
 };
 
 export function getSandboxOptionsWithResources(providerName: string, baseOptions?: Record<string, any>): Record<string, any> {

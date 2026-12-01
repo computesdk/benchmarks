@@ -60,16 +60,38 @@ test('propagates lookup and import failures instead of masking them', async () =
   }), (error) => error === failure);
 });
 
-test('fails setup when an existing or imported image is not ready', async () => {
+test('retries a failed named import on the next setup run', async () => {
+  for (const status of ['failed', 'error'] as const) {
+    let imports = 0;
+    const image = await prepareDaytonaImage({
+      get: async () => ({ ...ready, status }),
+      pull: async (ref, options) => {
+        imports++;
+        assert.equal(ref, 'node:22');
+        assert.deepEqual(options, { name: DAYTONA_IMAGE_NAME, wait: true, timeoutSeconds: 600 });
+        return ready;
+      },
+    });
+    assert.equal(imports, 1);
+    assert.equal(image, ready);
+  }
+});
+
+test('fails setup if the new import or retry still is not ready', async () => {
   for (const status of ['building', 'failed', 'error'] as const) {
     for (const exists of [true, false]) {
+      let imports = 0;
       await assert.rejects(prepareDaytonaImage({
         get: async () => {
           if (!exists) throw new NotFoundError('missing');
           return { ...ready, status };
         },
-        pull: async () => ({ ...ready, status }),
+        pull: async () => {
+          imports++;
+          return { ...ready, status };
+        },
       }), new RegExp(`is ${status}; expected ready`));
+      assert.equal(imports, 1, 'retry once per setup run, without an unbounded retry loop');
     }
   }
 });

@@ -136,11 +136,6 @@ jobs:
         run: |
           . ./benchmarks/stealth/scripts/load-vault-secrets.sh '^(E2B_API_KEY)'
           npx tsx benchmarks/stealth/scripts/build-e2b-template.ts
-      - name: Build Superserve template with 8 vCPU / 16 GiB
-        if: env.SHOULD_RUN == 'true' && matrix.provider == 'superserve'
-        run: |
-          . ./benchmarks/stealth/scripts/load-vault-secrets.sh '^(SUPERSERVE_API_KEY)'
-          npx tsx benchmarks/stealth/scripts/build-superserve-template.ts
       - name: Build Mosaic environment with 8 vCPU / 16 GiB
         if: env.SHOULD_RUN == 'true' && matrix.provider == 'mosaic'
         run: |

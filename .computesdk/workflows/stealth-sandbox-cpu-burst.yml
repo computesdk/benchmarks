@@ -128,6 +128,11 @@ jobs:
       - name: Build workspace packages
         if: env.SHOULD_RUN == 'true'
         run: pnpm -r --filter './packages/**' run build
+      - name: Build Superserve burst template with 1-4 vCPU / 2 GiB
+        if: env.SHOULD_RUN == 'true' && matrix.provider == 'superserve'
+        run: |
+          . ./benchmarks/stealth/scripts/load-vault-secrets.sh '^(SUPERSERVE_API_KEY)'
+          npx tsx benchmarks/stealth/scripts/build-superserve-burst-template.ts
       - name: Run Sandbox CPU Burst benchmark
         if: env.SHOULD_RUN == 'true'
         id: run-bench

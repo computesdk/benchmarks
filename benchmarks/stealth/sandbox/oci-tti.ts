@@ -122,6 +122,7 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
       imageRef: REFERENCE_IMAGE,
     }),
   },
+  createos: { mechanism: 'image', resolve: image() },
   // The Daytona v2 adapter builds and boots the requested registry image.
   daytona: { mechanism: 'image', resolve: image() },
   // givemeanode requires a digest-pinned ref — resolved by the materialize script.

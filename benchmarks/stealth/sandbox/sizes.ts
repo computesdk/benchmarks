@@ -116,7 +116,7 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // NeevCloud takes cpu (vCPU) / memory (MB) on create.
   neevcloud: allTiers((c, m) => ({ cpu: c, memory: m })),
   // Daytona v2 accepts resources on image creates; memory is GiB. The base
-  // participant supplies node:22, so each tier only overrides its resources.
+  // participant supplies the prepared Node 22 image, so tiers only size resources.
   daytona: allTiers((c, m) => ({ resources: { cpu: c, memory: m / 1024, disk: 20 } })),
   // createos resolves cpus/memoryMb through its live shape catalog to the
   // smallest fitting shape; xlarge stays pinned to the proven explicit shape.
@@ -183,9 +183,9 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
     large: { sizeClass: 'lg' },
     xlarge: { deploymentPlan: process.env.NORTHFLANK_DEPLOYMENT_PLAN || 'nf-compute-50', ephemeralStorageSize: 5120 }, // 5 GiB ephemeral storage
   },
-  // Superserve sizes at the template (sandboxes can't override it). Medium is
-  // the system superserve/node-22 (2 vCPU / 4 GiB); small/large/xlarge are
-  // per-account setup (size-templates.ts), provisioned by the computesdk account-setup job.
+  // Superserve sizes at the template (sandboxes can't override it). All four
+  // tiers are per-account setup (size-templates.ts), provisioned by the
+  // computesdk account-setup job with the OpenSSL coreutils build baked in.
   // https://docs.superserve.ai/llms-full.txt
   superserve: templateTiers('superserve'),
   // Gravix built-ins: base-small 2/1G, base-medium 2/4G, base-large 4/8G
@@ -220,6 +220,10 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB), sent as exactly that shape.
   groundbox: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   orble: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // Boat sizes via fixed machine `type` (same as dax.bench.ts): small 2/4,
+  // default 4/8, large 8/16 (vCPU/GB). No 1-vCPU type, so market small is
+  // unsupported. Without this entry xlarge ran the 4 vCPU default type.
+  boat: { small: null, medium: { type: 'small' }, large: { type: 'default' }, xlarge: { type: 'large' } },
   // Tangle takes raw cpu (cores) / memory (MB) on create.
   tangle: allTiers((c, m) => ({ cpu: c, memory: m })),
   // Novita sizes at template build (cpuCount/memoryMB, E2B-compatible); tiers

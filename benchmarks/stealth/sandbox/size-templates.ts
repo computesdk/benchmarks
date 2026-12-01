@@ -10,8 +10,6 @@ export interface SizeTemplate {
   name: string;
   vcpu: number;
   memoryMib: number;
-  /** Provider system template; never built or modified by the setup script. */
-  builtIn?: boolean;
 }
 
 export type SizeTemplateProvider = 'superserve' | 'novita';
@@ -23,19 +21,20 @@ const tier = (vcpu: number, memoryMib: number): SizeTemplate => ({
   memoryMib,
 });
 
-// xlarge keeps the name the per-run pre-steps still build (Superserve
-// build-superserve-template.ts; Novita out-of-band) until the account-setup
-// job provisions csdk-node22-8cpu-16gb and those pre-steps are removed.
+// Novita xlarge keeps the legacy name (built out-of-band) until the
+// account-setup job provisions csdk-node22-8cpu-16gb there.
 const LEGACY_XLARGE: SizeTemplate = { name: 'node22-8cpu-16gb', vcpu: 8, memoryMib: 16384 };
 
 export const SIZE_TEMPLATES: Record<SizeTemplateProvider, Record<MarketSize, SizeTemplate>> = {
   // https://docs.superserve.ai/llms-full.txt (templates/overview, build-spec):
-  // superserve/node-22 is already 2 vCPU / 4096 MiB, so medium uses it.
+  // every tier is our own template, built by the account-setup job with the
+  // OpenSSL coreutils build baked in (the built-in superserve/node-22 can't
+  // carry it).
   superserve: {
     small: tier(1, 2048),
-    medium: { name: 'superserve/node-22', vcpu: 2, memoryMib: 4096, builtIn: true },
+    medium: tier(2, 4096),
     large: tier(4, 8192),
-    xlarge: LEGACY_XLARGE,
+    xlarge: tier(8, 16384),
   },
   // https://novita.ai/docs/guides/sandbox-template-build-operations.md —
   // cpuCount/memoryMB are set at template build (E2B-compatible API).
@@ -47,14 +46,14 @@ export const SIZE_TEMPLATES: Record<SizeTemplateProvider, Record<MarketSize, Siz
   },
 };
 
-/** The setup-provisioned (non-built-in) template behind `templateId`, if any. */
+/** The setup-provisioned template behind `templateId`, if any. */
 export function provisionedSizeTemplate(
   provider: string,
   templateId: unknown,
 ): SizeTemplate | undefined {
   const tiers = SIZE_TEMPLATES[provider as SizeTemplateProvider];
   if (!tiers || typeof templateId !== 'string') return undefined;
-  return Object.values(tiers).find((t) => t.name === templateId && !t.builtIn);
+  return Object.values(tiers).find((t) => t.name === templateId);
 }
 
 function looksLikeMissingTemplate(err: unknown): boolean {

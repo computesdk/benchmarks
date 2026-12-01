@@ -7,15 +7,18 @@ type ImageRegistry = {
   [K in 'get' | 'pull']: (...args: Parameters<ImagesService[K]>) => Promise<PreparedImage>;
 };
 
-/** Reuse the named image; only a missing image requires an import. */
+/** Reuse a ready named image; import a missing image or retry a failed import. */
 export async function prepareDaytonaImage(images: ImageRegistry): Promise<PreparedImage> {
   const wait = { wait: 'ready', timeoutSeconds: 600 } as const;
-  let image: PreparedImage;
+  let image: PreparedImage | undefined;
   try {
     image = await images.get(DAYTONA_IMAGE_NAME, wait);
   } catch (error) {
     // Authentication, capacity and readiness errors must fail setup.
     if (!(error instanceof NotFoundError)) throw error;
+  }
+  // Identical named imports reuse the image, or re-import it after a failure.
+  if (image?.status !== 'ready') {
     try {
       image = await images.pull('node:22', { name: DAYTONA_IMAGE_NAME, wait: true, timeoutSeconds: 600 });
     } catch (error) {
