@@ -200,10 +200,17 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // Freestyle VMs boot at 4 vCPU / 8 GiB and resize grow-only; sizeClass
   // lg/xl is applied by computesdk#1075 (older adapters ignore it and run 4/8).
   freestyle: { small: null, medium: null, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
-  // Promigence's base snapshot is 2 vCPU / 4 GiB; `tier` only sizes
-  // image-built sandboxes and its shapes are not published, so only the
-  // base (market medium) is claimed.
-  promigence: { small: null, medium: {}, large: null, xlarge: null },
+  // Promigence's base snapshot is 2 vCPU / 4 GiB (market medium). Larger
+  // sizes apply when a sandbox is created from an image: sizeClass lg / xl
+  // are its medium (4 vCPU / 16 GiB) and large (8 vCPU / 32 GiB) tiers, the
+  // adapter's PROMIGENCE_SIZE_TIERS. There is no 1 vCPU / 2 GiB shape, so
+  // market small is unsupported.
+  promigence: {
+    small: null,
+    medium: {},
+    large: { image: 'ubuntu:24.04', sizeClass: 'lg' },
+    xlarge: { image: 'ubuntu:24.04', sizeClass: 'xl' },
+  },
   // Railway sizes per create via resources {cpu, memoryGB} (railway >=3.16).
   railway: allTiers((c, m) => ({ resources: { cpu: c, memoryGB: m / 1024 } })),
   // Sail's standard sizes sm/md/lg/xl are 1/2/4/8 vCPU, each with 16 GiB
