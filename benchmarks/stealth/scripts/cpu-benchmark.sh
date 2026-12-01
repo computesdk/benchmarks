@@ -17,8 +17,10 @@ RESULTS=/tmp/cpu-bench-results.txt
 out() { printf "$@" | tee -a "$RESULTS"; }
 err() { printf "$@" | tee -a "$RESULTS" >&2; }
 
+# Prefer OpenSSL: it uses CPU SHA instructions regardless of coreutils build.
 SHA256=""
-if command -v sha256sum >/dev/null 2>&1; then SHA256="sha256sum"
+if command -v openssl >/dev/null 2>&1 && openssl dgst -sha256 </dev/null >/dev/null 2>&1; then SHA256="openssl dgst -sha256"
+elif command -v sha256sum >/dev/null 2>&1; then SHA256="sha256sum"
 elif command -v shasum >/dev/null 2>&1; then SHA256="shasum -a 256"
 else err 'BENCH_ERROR\tprepare\tno_sha256_tool\n'; exit 1; fi
 command -v dd >/dev/null 2>&1 || { err 'BENCH_ERROR\tprepare\tno_dd\n'; exit 1; }
@@ -58,6 +60,8 @@ out 'BENCH_META\tcpu_model\t%s\n' "$model"
 out 'BENCH_META\tarchitecture\t%s\n' "$(uname -m)"
 out 'BENCH_META\tkernel\t%s\n' "$(uname -sr)"
 out 'BENCH_META\tlogical_cpus\t%s\n' "$NPROC"
+out 'BENCH_META\thash_tool\t%s\n' "${SHA256%% *}"
+out 'BENCH_META\tsha_extensions\t%s\n' "$(grep -qwE 'sha_ni|sha2' /proc/cpuinfo 2>/dev/null && echo yes || echo no)"
 out 'BENCH_META\tmemory_kib\t%s\n' "$(grep -m1 '^MemTotal:' /proc/meminfo 2>/dev/null | awk '{print $2}' || echo 0)"
 
 t0=$(now_us)
