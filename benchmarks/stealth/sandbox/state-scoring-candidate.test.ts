@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { TaskContext } from '@benchsdk/runner';
+import { task } from './volumes.bench.js';
+import type { ProviderConfig } from './types.js';
 import {
   STATE_SCORING_CANDIDATES,
   evaluateStateCandidate,
@@ -11,8 +15,8 @@ import {
   stateVolumeRateFields,
 } from './state-volume-metrics.js';
 
-// Pure fixtures only. No provider imports, credentials, platform or filesystem writes.
-// Execution is intentionally left to the reconciliation stage after PR creation.
+// Pure scoring fixtures and the real Volume task with a keyless mocked provider.
+// No live provider requests or platform/filesystem writes.
 const specs = Object.values(STATE_SCORING_CANDIDATES);
 assert.equal(specs.length, 6);
 for (const spec of specs) {
@@ -126,3 +130,96 @@ const legacyVolumeFields = {
 };
 assert.deepEqual(stateVolumeMeasurements(legacyVolumeFields), { latencyMs: 0, ...legacyVolumeFields });
 console.log('state candidate and volume precision fixtures passed');
+
+function volumeTaskFixture(failWrite = false) {
+  const dataSteps = ['seq-write', 'seq-read', 'small-files', 'verify'];
+  const requests: Array<{ step: string; timeout?: number }> = [];
+  const created: string[] = [];
+  const destroyed: string[] = [];
+  const deletedVolumes: string[] = [];
+  const manifest = 'a'.repeat(64);
+  let activeStep = '';
+  let marker = '';
+  let measurements: Parameters<TaskContext<ProviderConfig>['measure']>[0] | undefined;
+  const compute = {
+    volume: {
+      create: async ({ name }: { name: string }) => ({ id: 'fixture-volume', name }),
+      delete: async (id: string) => { deletedVolumes.push(id); },
+    },
+    sandbox: {
+      create: async () => {
+        const sandboxId = `fixture-sandbox-${created.length}`;
+        created.push(sandboxId);
+        return {
+          sandboxId,
+          runCommand: async (command: string, options?: { timeout?: number }) => {
+            if (command.startsWith('rm -rf ')) return { exitCode: 0, stdout: '', stderr: '' };
+            if (dataSteps.includes(activeStep)) {
+              requests.push({ step: activeStep, timeout: options?.timeout });
+              // Model a provider whose default deadline cannot finish a 40s operation.
+              if ((options?.timeout ?? 30_000) < 40_000) {
+                return { exitCode: 124, stdout: '', stderr: 'command deadline exceeded' };
+              }
+              if (activeStep === 'seq-write' && failWrite) {
+                return { exitCode: 1, stdout: '', stderr: 'write rejected' };
+              }
+              return {
+                exitCode: 0,
+                stdout: activeStep === 'verify'
+                  ? `${marker}x\n${manifest}\n100\n268435456\n`
+                  : 'NS=40000000000\n',
+                stderr: '',
+              };
+            }
+            if (activeStep === 'mount-verify') {
+              const written = command.match(/echo -n (bench-[a-z0-9]+) >/);
+              if (written) marker = written[1];
+              return { exitCode: 0, stdout: written ? marker : '', stderr: '' };
+            }
+            if (activeStep === 'posix-probes') {
+              const probe = command.match(/echo "(append|rename|symlink|chmod|flock)=1"/);
+              return { exitCode: 0, stdout: probe ? `${probe[1]}=1` : manifest, stderr: '' };
+            }
+            return { exitCode: 0, stdout: marker, stderr: '' };
+          },
+          destroy: async () => { destroyed.push(sandboxId); },
+        };
+      },
+    },
+  };
+  const ctx: TaskContext<ProviderConfig> = {
+    participant: { name: 'daytona', requiredEnvVars: [], createCompute: () => compute },
+    taskIndex: 0,
+    step: (async (name: string, fn: () => unknown) => {
+      activeStep = name;
+      return fn();
+    }) as TaskContext<ProviderConfig>['step'],
+    measure: (values) => { measurements = values; },
+    log: () => {},
+  };
+  return { ctx, requests, created, destroyed, deletedVolumes, measurements: () => measurements };
+}
+
+test('volume data commands can exceed provider defaults without changing measured throughput', async () => {
+  const fixture = volumeTaskFixture();
+  const result = await task(fixture.ctx);
+  assert.deepEqual(fixture.requests.map(({ step }) => step), ['seq-write', 'seq-read', 'small-files', 'verify']);
+  for (const request of fixture.requests) {
+    assert.ok(request.timeout && request.timeout >= 40_000, `${request.step} needs a command budget`);
+    assert.ok(request.timeout + 5_000 < 300_000, `${request.step} must leave transport time inside the step budget`);
+  }
+  assert.equal(result?.data?.verifyPassed, 1);
+  assert.equal(result?.data?.seqWriteRawMBps, 6.4);
+  assert.equal(fixture.measurements()?.seqWriteMBps, 6.4);
+  assert.equal(fixture.created.length, 3);
+  assert.deepEqual([...fixture.destroyed].sort(), [...fixture.created].sort());
+  assert.deepEqual(fixture.deletedVolumes, ['fixture-volume']);
+});
+
+test('a volume write failure still rejects and cleans up after receiving its command budget', async () => {
+  const fixture = volumeTaskFixture(true);
+  await assert.rejects(async () => task(fixture.ctx), /seq write failed: write rejected/);
+  assert.equal(fixture.measurements(), undefined);
+  assert.deepEqual(fixture.destroyed, fixture.created);
+  assert.deepEqual(fixture.deletedVolumes, ['fixture-volume']);
+});
