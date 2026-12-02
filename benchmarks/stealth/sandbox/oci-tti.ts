@@ -132,6 +132,7 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   buddy: { mechanism: 'image', resolve: image() },
   isorun: { mechanism: 'image', resolve: image() },
   microsandbox: { mechanism: 'image', resolve: image() },
+  miosa: { mechanism: 'image', resolve: image() },
   // modal resolves templateId → images.fromRegistry (built + cached server-side).
   modal: {
     mechanism: 'image',
