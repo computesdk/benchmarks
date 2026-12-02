@@ -142,8 +142,8 @@ importers:
         specifier: ^0.1.36
         version: 0.1.36
       '@computesdk/miosa':
-        specifier: ^1.2.16
-        version: 1.2.16(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+        specifier: ^1.2.18
+        version: 1.2.18(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@computesdk/modal':
         specifier: ^1.9.39
         version: 1.9.39
@@ -948,8 +948,8 @@ packages:
     resolution: {integrity: sha512-8jeSyjSQnyqIcZXpq2teTP8QbiBAAkEIPfg7v/7y0qBXptAlsj95CS5Q7YVmH7Xj8DN5nR3YCt9pzRF8H3ysiw==}
     engines: {node: '>=22'}
 
-  '@computesdk/miosa@1.2.16':
-    resolution: {integrity: sha512-95mqzXgjqjd5azhdfNj9PI/+ixOx8UauqU2cJObIm+BOqikj+k2SyG0BI2ptKEiA27dfrdCkunA4HpsmiOfwhA==}
+  '@computesdk/miosa@1.2.18':
+    resolution: {integrity: sha512-NqzZYlr9dTc4r/7SX9x6VJQ/pGaPm283A8PoZu6fcFcFiTPn/43GuC0VAcVTVfAAWKLHLcSWoMolkRCaJCqZrA==}
 
   '@computesdk/modal@1.9.39':
     resolution: {integrity: sha512-5MtPx7IYlI3sLEnYfTJAb4NpJHtszTIKPvQkUUIP6W2jJiq07YQbZLQFSGboEU4PvdKVb4RHcaqsQ83qZbM/UA==}
@@ -992,6 +992,9 @@ packages:
 
   '@computesdk/provider@2.1.31':
     resolution: {integrity: sha512-BRXOseC96Nadg0EIdn4thv5bQ4m/AtBcTiE+sRNVguUIdhGW4Hrh1FpZiBZ9LwIaSJCJR7A/Z7labvoFqAhAMA==}
+
+  '@computesdk/provider@2.1.33':
+    resolution: {integrity: sha512-PcFK4twckR3RQjB5NlopLlVfPfTwaybFReaxv4DDGxZjNh97+XoOwMqDIZFm4j5qh0ovQzuSRu82afhSlpJU0A==}
 
   '@computesdk/quilt@1.0.29':
     resolution: {integrity: sha512-yFyhHpISLGVeBDkavyaqUON/rhbtf6wCrQAHQJAbpdh3zvEeBbLtAAtiRlw813LpFGXDFOJNbVvqJlLHi7rsoQ==}
@@ -3336,6 +3339,9 @@ packages:
 
   computesdk@4.1.25:
     resolution: {integrity: sha512-PlWYRZRWhmo0TCI2/gJeksiNHzntQVP+Hl3DmNZD8BetTbvfKAeArM9ad9Cd7xTb69aDIeT3r60MtdWcUl5V7g==}
+
+  computesdk@4.1.27:
+    resolution: {integrity: sha512-wF1Jp4b02wqPg47raRrRrUqNr/eAwHWc1bRWQPhmyFDIaiZVvQPE/+wK+x2UL4SvtlKAqwrKgwWoegJQWp2xjQ==}
 
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
@@ -6969,11 +6975,11 @@ snapshots:
       computesdk: 4.1.25
       microsandbox: 0.7.16
 
-  '@computesdk/miosa@1.2.16(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+  '@computesdk/miosa@1.2.18(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
-      '@computesdk/provider': 2.1.31
+      '@computesdk/provider': 2.1.33
       '@miosa/sdk': 3.9.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
-      computesdk: 4.1.25
+      computesdk: 4.1.27
     transitivePeerDependencies:
       - '@anthropic-ai/sdk'
       - bufferutil
@@ -7060,6 +7066,12 @@ snapshots:
     dependencies:
       '@computesdk/cmd': 0.4.2
       computesdk: 4.1.25
+      daemond: 0.1.10
+
+  '@computesdk/provider@2.1.33':
+    dependencies:
+      '@computesdk/cmd': 0.4.2
+      computesdk: 4.1.27
       daemond: 0.1.10
 
   '@computesdk/quilt@1.0.29':
@@ -9520,6 +9532,12 @@ snapshots:
       readable-stream: 4.8.0
 
   computesdk@4.1.25:
+    dependencies:
+      '@benchsdk/cli': 0.9.5
+      '@computesdk/cmd': 0.4.2
+      daemond: 0.1.10
+
+  computesdk@4.1.27:
     dependencies:
       '@benchsdk/cli': 0.9.5
       '@computesdk/cmd': 0.4.2
