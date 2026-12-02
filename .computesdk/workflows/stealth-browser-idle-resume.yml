@@ -51,6 +51,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  # Notte's US East API endpoint.
+  NOTTE_API_URL: https://us-east.notte.cc
   BENCHMARK_NAME: ${{ github.event.inputs.benchmark_name || (github.event_name == 'schedule' && 'Browser Idle Resume - Stealth') || 'Browser Idle Resume' }}
   BENCHMARK_SLUG: ${{ github.event.inputs.benchmark_slug || (github.event_name == 'schedule' && 'browser-idle-resume-stealth') || 'browser-idle-resume' }}
 

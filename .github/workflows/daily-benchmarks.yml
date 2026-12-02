@@ -95,6 +95,10 @@ on:
         required: false
         default: ''
 
+env:
+  # Notte's US East API endpoint.
+  NOTTE_API_URL: https://us-east.notte.cc
+
 concurrency:
   group: daily-benchmarks
   cancel-in-progress: false

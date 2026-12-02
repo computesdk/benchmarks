@@ -36,6 +36,8 @@ concurrency:
 permissions: {}
 
 env:
+  # Notte's US East API endpoint.
+  NOTTE_API_URL: https://us-east.notte.cc
   BENCHMARK_SLUG: ${{ github.event.inputs.slug || '' }}
   BENCHMARK_NAME: ${{ github.event.inputs.name || '' }}
 

@@ -52,6 +52,8 @@ permissions:
   id-token: write
 
 env:
+  # Notte's US East API endpoint.
+  NOTTE_API_URL: https://us-east.notte.cc
   BENCHMARK_SLUG: ${{ github.event.inputs.slug || '' }}
   BENCH_TRIGGER_SOURCE: ${{ github.event.inputs.trigger_source || '' }}
   BENCH_TRIGGER_REQUESTED_BY: ${{ github.event.inputs.trigger_requested_by || '' }}
