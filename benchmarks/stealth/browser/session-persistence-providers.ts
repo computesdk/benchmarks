@@ -95,6 +95,7 @@ export const sessionPersistenceProviders: SessionPersistenceProviderConfig[] = [
     requiredEnvVars: ['NOTTE_API_KEY'],
     createBrowserProvider: () => notte({
       apiKey: process.env.NOTTE_API_KEY!,
+      region: 'us-east',
     }),
     sessionCreateOptions: {
       stealth: false,
