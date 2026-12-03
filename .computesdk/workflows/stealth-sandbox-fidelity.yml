@@ -164,6 +164,10 @@ jobs:
           BENCH_DOWNTIME_MS: ${{ github.event.inputs.downtime_ms || '60000' }}
         run: |
           . benchmarks/stealth/scripts/load-vault-secrets.sh "$(benchmarks/stealth/scripts/vault-keys.sh benchmarks/stealth/sandbox/providers.ts --provider "${{ matrix.provider }}" BENCHMARKS_PLATFORM_API_KEY)"
+          # Register/reuse the image before the runner starts its timers.
+          if [ "${{ matrix.provider }}" = "daytona" ]; then
+            pnpm exec tsx benchmarks/scripts/prepare-daytona-image.ts
+          fi
 
           # Empty platform env vars must not survive: @benchsdk/runner >=0.3.0
           # resolves the platform URL with ?? so an empty string overrides the

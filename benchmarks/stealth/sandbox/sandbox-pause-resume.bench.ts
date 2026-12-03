@@ -455,7 +455,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
                 }
                 if (!resumed && prePauseSandboxId) {
                   resumed = await compute.sandbox.create(
-                    buildRestoreOptions(p.sandboxOptions, prePauseSandboxId),
+                    buildRestoreOptions(p.sandboxOptions, prePauseSandboxId, p.name),
                   );
                 }
               }

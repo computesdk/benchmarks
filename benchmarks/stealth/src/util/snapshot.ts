@@ -163,10 +163,18 @@ export async function verifyFiles(
 export function buildRestoreOptions(
   sandboxOptions: Record<string, any> | undefined,
   snapshotId: string,
+  providerName?: string,
 ): Record<string, any> {
   const restoreOptions: Record<string, any> = { ...sandboxOptions, snapshotId };
   delete restoreOptions.templateId;
   delete restoreOptions.image;
+  if (providerName === 'daytona') {
+    // v2 restores the captured resources, environment and mounts. Passing
+    // the source's create-only options causes SNAPSHOT_CREATE_KEYS to reject.
+    for (const key of ['resources', 'envs', 'env', 'volumes', 'persistent']) {
+      delete restoreOptions[key];
+    }
+  }
   return restoreOptions;
 }
 
