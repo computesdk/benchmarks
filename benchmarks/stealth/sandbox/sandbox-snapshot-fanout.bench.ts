@@ -288,7 +288,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         // that fails to launch is recorded with its elapsed time + error
         // rather than rejecting the batch — the fanout question is about
         // the whole group, including partial failures.
-        const restoreOptions = buildRestoreOptions(p.sandboxOptions, snapshot.id, p.name);
+        const restoreOptions = buildRestoreOptions(p.sandboxOptions, snapshot.id);
 
         const fanoutStart = performance.now();
         const restores = await step('fanout_restore', async () => {

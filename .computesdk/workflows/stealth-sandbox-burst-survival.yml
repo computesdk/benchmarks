@@ -216,10 +216,6 @@ jobs:
             KEYS="^(${COMMON_KEYS})="
           fi
           . ./benchmarks/stealth/scripts/load-vault-secrets.sh "$KEYS"
-          # Register/reuse the image before the runner starts its timers.
-          if [ "${{ matrix.provider }}" = "daytona" ]; then
-            pnpm exec tsx benchmarks/scripts/prepare-daytona-image.ts
-          fi
           if [ -n "${ARCHIL_DISK_ID_SANDBOX:-}" ]; then export ARCHIL_DISK_ID="$ARCHIL_DISK_ID_SANDBOX"; fi
 
           set -o pipefail
