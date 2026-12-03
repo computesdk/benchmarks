@@ -160,8 +160,8 @@ importers:
         specifier: ^1.1.31
         version: 1.1.31
       '@computesdk/notte':
-        specifier: ^0.3.33
-        version: 0.3.33(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+        specifier: ^0.3.37
+        version: 0.3.37(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@computesdk/novita':
         specifier: ^0.0.26
         version: 0.0.26
@@ -966,8 +966,8 @@ packages:
   '@computesdk/northflank@1.1.31':
     resolution: {integrity: sha512-ejFcGbFsP1m68xH3S0vrBWDsAhY3IZoSWvfOKiZBtir9IRMMysCPn2gLkovNYbbtIIg2x5WC6Ydxly2bZLTS2Q==}
 
-  '@computesdk/notte@0.3.33':
-    resolution: {integrity: sha512-v86fTQTEdMV5FWqOIiCzO6gX5eyClSEIEwe2sXgyv1Oe3aJvS3jjk1eN1HyvrYYrgyZl4blZsUKLMDYNmmnzaw==}
+  '@computesdk/notte@0.3.37':
+    resolution: {integrity: sha512-6wr4fBu1InBzcWm4epyYGaTMYO7gNTu/wIsHBqG3z3NpC5C+MNSBYtV4O7kjWg7jKiCO1v4PCWLB/rfPCPbfPw==}
 
   '@computesdk/novita@0.0.26':
     resolution: {integrity: sha512-9kcP7PBcK/iWIQY19K/5pIYcHLuNu+t6geszvZu6G41X8fsiedyVGMK8LNVKTzUCCiSSFYpNFbNtN9Z9VMEUqA==}
@@ -995,6 +995,9 @@ packages:
 
   '@computesdk/provider@2.1.33':
     resolution: {integrity: sha512-PcFK4twckR3RQjB5NlopLlVfPfTwaybFReaxv4DDGxZjNh97+XoOwMqDIZFm4j5qh0ovQzuSRu82afhSlpJU0A==}
+
+  '@computesdk/provider@2.1.34':
+    resolution: {integrity: sha512-Z2PlCcjjVWjQmhXRoKVUgGXD6h+0ggkRb4gUFnJwVRCKGNUlX/9sMLEKjnN/ZBn53J8QJWsmYVeyRT1vQRMniA==}
 
   '@computesdk/quilt@1.0.29':
     resolution: {integrity: sha512-yFyhHpISLGVeBDkavyaqUON/rhbtf6wCrQAHQJAbpdh3zvEeBbLtAAtiRlw813LpFGXDFOJNbVvqJlLHi7rsoQ==}
@@ -3342,6 +3345,9 @@ packages:
 
   computesdk@4.1.27:
     resolution: {integrity: sha512-wF1Jp4b02wqPg47raRrRrUqNr/eAwHWc1bRWQPhmyFDIaiZVvQPE/+wK+x2UL4SvtlKAqwrKgwWoegJQWp2xjQ==}
+
+  computesdk@4.1.28:
+    resolution: {integrity: sha512-RuODnmErL+WBY3hDO8vNSc3y/pVs4MUuwPGmBRwfixpPx+FTfSOHJCWB2BDTEob7j5USIa3dRsFzsw1W3ZwL9A==}
 
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
@@ -7029,10 +7035,10 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  '@computesdk/notte@0.3.33(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+  '@computesdk/notte@0.3.37(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
-      '@computesdk/provider': 2.1.31
-      computesdk: 4.1.25
+      '@computesdk/provider': 2.1.34
+      computesdk: 4.1.28
       dotenv: 16.6.1
       notte-sdk: 0.0.3(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       playwright-core: 1.65.1
@@ -7084,6 +7090,12 @@ snapshots:
     dependencies:
       '@computesdk/cmd': 0.4.2
       computesdk: 4.1.27
+      daemond: 0.1.10
+
+  '@computesdk/provider@2.1.34':
+    dependencies:
+      '@computesdk/cmd': 0.4.2
+      computesdk: 4.1.28
       daemond: 0.1.10
 
   '@computesdk/quilt@1.0.29':
@@ -9555,6 +9567,12 @@ snapshots:
       '@computesdk/cmd': 0.4.2
       daemond: 0.1.10
 
+  computesdk@4.1.28:
+    dependencies:
+      '@benchsdk/cli': 0.9.5
+      '@computesdk/cmd': 0.4.2
+      daemond: 0.1.10
+
   concat-map@0.0.1: {}
 
   confbox@0.1.8: {}
@@ -11020,7 +11038,7 @@ snapshots:
 
   notte-sdk@0.0.3(bufferutil@4.2.0)(utf-8-validate@6.0.6):
     dependencies:
-      ws: 8.23.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+      ws: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       zod: 4.6.7
     transitivePeerDependencies:
       - bufferutil

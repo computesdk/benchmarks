@@ -106,6 +106,7 @@ export const protectedSitesProviders: ConcurrentProviderConfig[] = [
     requiredEnvVars: ['NOTTE_API_KEY'],
     createBrowserProvider: () => notte({
       apiKey: process.env.NOTTE_API_KEY!,
+      region: 'us-east',
     }),
     sessionCreateOptions: {
       stealth: true, // warned/dropped: notte has no per-session stealth flag

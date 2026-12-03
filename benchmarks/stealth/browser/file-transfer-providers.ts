@@ -140,8 +140,8 @@ async function browseruseFetchSessionDownloads(sessionId: string): Promise<Retri
 
 // ── notte: session files API (provider-api mechanism) ───────────────────────
 async function notteFetchSessionDownloads(sessionId: string): Promise<RetrievedFile[]> {
-  // Same base URL resolution as @computesdk/notte.
-  const base = (process.env.NOTTE_API_URL || 'https://api.notte.cc').replace(/\/+$/, '');
+  // Same host as the notte({ region: 'us-east' }) provider below.
+  const base = 'https://us-east.notte.cc';
   const headers = { Authorization: `Bearer ${process.env.NOTTE_API_KEY}` };
   const json = await httpJson(`${base}/sessions/${sessionId}/files?source=session_download`, headers);
   const files = (json?.files ?? []) as { id?: string; filename?: string }[];
@@ -237,6 +237,7 @@ export const fileTransferProviders: FileTransferProviderConfig[] = [
     requiredEnvVars: ['NOTTE_API_KEY'],
     createBrowserProvider: () => notte({
       apiKey: process.env.NOTTE_API_KEY!,
+      region: 'us-east',
     }),
     sessionCreateOptions: {
       stealth: false,
