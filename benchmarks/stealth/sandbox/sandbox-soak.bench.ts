@@ -352,6 +352,8 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
       (s) => s.destroy(),
     );
     state.sandboxId = sandbox.sandboxId;
+    // The 24h check and rollover age the box, not the epoch it replaced into.
+    state.epochStartedAt = new Date().toISOString();
     const workdir = await resolveWorkdir(sandbox, createTimeout);
     state.workdir = workdir;
     await uploadWriter(sandbox, workdir);
