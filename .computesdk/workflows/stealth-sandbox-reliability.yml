@@ -71,8 +71,10 @@ jobs:
             if [ -n "${ARCHIL_DISK_ID_SANDBOX:-}" ]; then export ARCHIL_DISK_ID="$ARCHIL_DISK_ID_SANDBOX"; fi
           fi
           # This job runs all configured providers; prepare Daytona when enabled.
+          # A failed prepare must not cost the other providers their slot.
           if [ -n "${DAYTONA_API_KEY:-}" ]; then
-            pnpm exec tsx benchmarks/scripts/prepare-daytona-image.ts
+            pnpm exec tsx benchmarks/scripts/prepare-daytona-image.ts \
+              || echo "::warning::Daytona image prepare failed; Daytona probes in this slot may fail"
           fi
           SCHEDULED_FOR="${COMPUTESDK_SCHEDULED_FOR:-}"
           CMD=(pnpm bench:stealth benchmarks/stealth/sandbox/sandbox-reliability.bench.ts --run-key "${COMPUTESDK_RUN_ID:-$GITHUB_RUN_ID}")

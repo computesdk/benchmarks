@@ -259,8 +259,8 @@ importers:
         specifier: ^0.13.0
         version: 0.13.0
       '@tenkicloud/sandbox':
-        specifier: ^1.7.0
-        version: 1.7.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+        specifier: ^1.9.0
+        version: 1.9.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@tigrisdata/storage':
         specifier: ^3.26.0
         version: 3.26.0
@@ -1795,8 +1795,8 @@ packages:
     resolution: {integrity: sha512-9I2Zn6+NJLfaGoz9jN3lpwDgAYvfGeNYdbAIjJOqzs4Tpc+VU3Jqq4IofSUBKajiDS8k9fZIg18/z13mpk1bsA==}
     engines: {node: '>=8'}
 
-  '@luxorai/sandbox@1.7.0':
-    resolution: {integrity: sha512-1BVDy69qHsyO0HCQs0kqi2eehwPbRD/WMuSw+/LXbmnC0RT3OkMeqR+sFwRMOF+wf53KDx06vDDus8zz6DXC6Q==}
+  '@luxorai/sandbox@1.9.0':
+    resolution: {integrity: sha512-w3juvUOFi1UVbxzI+mNqr637Xla+hfUvRL7vvpKP264CxYTFXqpYTSZu7XVfW3gEYPvKoLuOkm/QVe/O/6bKzA==}
     engines: {node: '>=22'}
 
   '@manypkg/find-root@1.1.0':
@@ -2653,8 +2653,8 @@ packages:
       viem:
         optional: true
 
-  '@tenkicloud/sandbox@1.7.0':
-    resolution: {integrity: sha512-jbb/5+OCeqNLcdgMJ6zxaCA991MAziDugi1n0F4U7Z3UXEEg2g0htVTcsepE/S2x+IHkTGqc0+2MApe9IyKfwQ==}
+  '@tenkicloud/sandbox@1.9.0':
+    resolution: {integrity: sha512-TMNwPL9hgqps+RJpZ6gdpBz9j3E4WrD/9FJ1BQYdPX1St8tniKTr8dywkJv9FMZbYp+KOEcyBTWY9H6macpS7A==}
     engines: {node: '>=22'}
 
   '@tensorlakeai/native-darwin-arm64@0.5.165':
@@ -5964,6 +5964,18 @@ packages:
       utf-8-validate:
         optional: true
 
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
   wsl-utils@0.3.1:
     resolution: {integrity: sha512-g/eziiSUNBSsdDJtCLB8bdYEUMj4jR7AGeUo96p/3dTafgjHhpF4RiCFPiRILwjQoDXx5MqkBr4fwWtR3Ky4Wg==}
     engines: {node: '>=20'}
@@ -7166,7 +7178,7 @@ snapshots:
   '@computesdk/tenki@0.1.32(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
       '@computesdk/provider': 2.1.31
-      '@luxorai/sandbox': 1.7.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+      '@luxorai/sandbox': 1.9.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       computesdk: 4.1.25
     transitivePeerDependencies:
       - bufferutil
@@ -7793,12 +7805,12 @@ snapshots:
 
   '@lukeed/ms@2.0.2': {}
 
-  '@luxorai/sandbox@1.7.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+  '@luxorai/sandbox@1.9.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
       '@bufbuild/protobuf': 2.12.1
       '@connectrpc/connect': 2.1.2(@bufbuild/protobuf@2.12.1)
       '@connectrpc/connect-node': 2.1.2(@bufbuild/protobuf@2.12.1)(@connectrpc/connect@2.1.2(@bufbuild/protobuf@2.12.1))
-      ws: 8.21.3(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+      ws: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.0.6)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -8735,12 +8747,12 @@ snapshots:
       - bare-buffer
       - react-native-b4a
 
-  '@tenkicloud/sandbox@1.7.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+  '@tenkicloud/sandbox@1.9.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
       '@bufbuild/protobuf': 2.12.1
       '@connectrpc/connect': 2.1.2(@bufbuild/protobuf@2.12.1)
       '@connectrpc/connect-node': 2.1.2(@bufbuild/protobuf@2.12.1)(@connectrpc/connect@2.1.2(@bufbuild/protobuf@2.12.1))
-      ws: 8.21.3(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+      ws: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.0.6)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -10497,7 +10509,7 @@ snapshots:
       type-fest: 5.10.0
       widest-line: 6.0.0
       wrap-ansi: 10.0.2
-      ws: 8.23.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+      ws: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       yoga-layout: 3.2.1
     transitivePeerDependencies:
       - bufferutil
@@ -12319,6 +12331,11 @@ snapshots:
       utf-8-validate: 6.0.6
 
   ws@8.23.0(bufferutil@4.2.0)(utf-8-validate@6.0.6):
+    optionalDependencies:
+      bufferutil: 4.2.0
+      utf-8-validate: 6.0.6
+
+  ws@8.23.1(bufferutil@4.2.0)(utf-8-validate@6.0.6):
     optionalDependencies:
       bufferutil: 4.2.0
       utf-8-validate: 6.0.6
