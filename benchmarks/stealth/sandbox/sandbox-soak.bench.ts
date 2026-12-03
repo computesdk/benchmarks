@@ -49,6 +49,7 @@ import {
   CHAIN_FILE,
   SOAK_CHECK_INTERVAL_MS,
   SOAK_EPOCH_MS,
+  SOAK_ROLLOVER_CREATE_DELAY_MS,
   SOAK_ROLLOVER_SLACK_MS,
   SOAK_SHIFT_MS,
   SUITE_CONFIG,
@@ -458,9 +459,11 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           // Carry still-pending orphans across the epoch reset — otherwise
           // freshState drops them and the leak becomes invisible again.
           const carriedOrphans = [...orphanIds()];
+          const retired = state.sandboxId !== null;
           state = freshState(state.epochIndex + 1);
           state.orphanedSandboxIds = carriedOrphans;
           writeState(stateFile, state);
+          if (retired) await sleep(SOAK_ROLLOVER_CREATE_DELAY_MS);
         },
         { reportConcurrency: false },
       );
@@ -519,6 +522,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           (s) => s.destroy(),
         );
         state.sandboxId = sandbox.sandboxId;
+        state.epochStartedAt = new Date().toISOString();
         state.workdir = await resolveWorkdir(sandbox, createTimeout);
         state.verifiedLines = 0;
         state.headHash = '';
