@@ -4,13 +4,14 @@
  * (H_n = sha256(H_{n-1})) to `<workdir>/soak-chain.log` at ~1 line/sec, and an
  * EXTERNAL checker (this bench) re-reads the new tail every CHECK_INTERVAL_MS
  * to confirm the VM stayed alive and the chain stayed consistent. Scheduled
- * workflow runs are daily ~6h "shifts"; each shift reattaches via
- * `compute.sandbox.getById`, verifies the chain incrementally (including the
- * lines written between shifts), and leaves the sandbox running. A 24-hour
- * (daily) epoch rolls the test over to a fresh sandbox. The soak is bound
- * to a single sandbox: `getById` returning a
- * different sandboxId than persisted (e.g. the provider quietly recreated
- * the box from a snapshot) is a recorded failure, not a continuation.
+ * workflow runs are daily ~6h "shifts". Each box is created for a 24-hour
+ * epoch: the shift that creates it checks its first ~6h, and the next day's
+ * shift first reattaches via `compute.sandbox.getById` and verifies every
+ * line written since (the 24h check) before the box is retired and a fresh
+ * one starts the next epoch. A box that is gone, unreachable, recreated
+ * (`getById` returning a different sandboxId), stalled or corrupt at the 24h
+ * check fails that day's soak; it is never silently replaced and scored on
+ * the replacement alone.
  */
 
 import { createHash } from 'node:crypto';
@@ -36,6 +37,9 @@ export const DEFAULT_CHECK_INTERVAL_MS = 60_000;
 export const TICK_TIMEOUT_MS = 30_000;
 /** Cap on new chain lines consumed per tick (a tick normally sees ~60). */
 export const TICK_MAX_LINES = 10_000;
+/** The 24h check retires a box this close to the epoch, so daily cron start
+ *  jitter can't decide whether a ~24h-old box rolls over. */
+export const SOAK_ROLLOVER_SLACK_MS = 60 * 60_000;
 
 /** Writer line rate used for coverage credit (the writer appends ~1 line/sec). */
 export const LINE_RATE_SECONDS = 1;
@@ -63,7 +67,7 @@ export const TICK_LAG_S = Math.ceil((2 * SOAK_CHECK_INTERVAL_MS) / 1000);
 /**
  * Longest sandbox lifetime each TTL-bound provider accepts at create, in ms.
  * Without a `timeout` these boxes end at the provider/adapter default (5–15
- * min), so a ~6h shift measures the default TTL instead of durability.
+ * min), so the soak measures the default TTL instead of durability.
  * Sources: provider docs and live create probes (vercel 24h on Pro, modal
  * 24h, e2b 24h on Pro, isorun timeoutSec <= 86400).
  */
@@ -76,12 +80,12 @@ export const SOAK_MAX_LIFETIME_MS: Record<string, number> = {
   isorun: 24 * 3_600_000,
   beam: 24 * 3_600_000,
   // Provider-reported cap (Superserve team, Nov 2026): create accepts
-  // timeoutSeconds <= 21600 — requesting the shift + headroom (22,200s)
-  // would be rejected.
+  // timeoutSeconds <= 21600, so its box is requested at 6h and cannot reach
+  // the 24h check.
   superserve: 6 * 3_600_000,
 };
 
-/** Attach + writer-check run before the shift window opens. */
+/** Covers cron start jitter plus the next day's 24h check. */
 export const SOAK_LIFETIME_HEADROOM_MS = 15 * 60_000;
 
 /** `compute.sandbox.lifetime` as declared by the SDK (read defensively). */
@@ -100,14 +104,14 @@ const posMs = (v: unknown): number | undefined =>
   typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined;
 
 export interface SoakLifetime {
-  /** Lifetime requested at create: min(provider max, shift + headroom). */
+  /** Lifetime requested at create: min(provider max, epoch + headroom). */
   lifetimeMs: number;
   /** Null when neither the SDK nor the bench table knows the provider's cap. */
   maxLifetimeMs: number | null;
-  /** The provider's maximum cannot cover the shift: late ticks fail by design. */
-  maxShorterThanShift: boolean;
+  /** The provider's maximum cannot cover the epoch: the 24h check fails by design. */
+  maxShorterThanEpoch: boolean;
   /** Where the maximum came from: the SDK's declared lifetime, the bench
-   *  table, or none known (the shift is requested as-is). */
+   *  table, or none known (the epoch is requested as-is). */
   source: 'sdk' | 'table' | 'requested';
   defaultLifetimeMs: number | null;
   extendable: boolean | null;
@@ -115,23 +119,25 @@ export interface SoakLifetime {
 
 /**
  * Prefers the SDK's declared `lifetime.maxMs`, falling back to the bench
- * table. With no known maximum the shift + headroom is still requested:
+ * table. The box must outlive the epoch (it is checked ~24h after create),
+ * so the epoch + headroom is requested, not the shift. With no known
+ * maximum it is still requested:
  * omitting `timeout` leaves the box on the adapter default (tenki 30 min,
  * namespace 1h, tensorlake 5 min), which measures that default instead of
  * durability. A provider that rejects the request fails create visibly.
  */
 export function soakLifetime(
   provider: string,
-  shiftMs: number = SOAK_SHIFT_MS,
+  epochMs: number = SOAK_EPOCH_MS,
   declared?: DeclaredLifetime,
 ): SoakLifetime {
   const sdkMax = posMs(declared?.maxMs);
   const maxLifetimeMs = sdkMax ?? SOAK_MAX_LIFETIME_MS[provider] ?? null;
-  const wanted = shiftMs + SOAK_LIFETIME_HEADROOM_MS;
+  const wanted = epochMs + SOAK_LIFETIME_HEADROOM_MS;
   return {
     lifetimeMs: maxLifetimeMs === null ? wanted : Math.min(maxLifetimeMs, wanted),
     maxLifetimeMs,
-    maxShorterThanShift: maxLifetimeMs !== null && maxLifetimeMs < shiftMs,
+    maxShorterThanEpoch: maxLifetimeMs !== null && maxLifetimeMs < epochMs,
     source: sdkMax !== undefined ? 'sdk' : maxLifetimeMs !== null ? 'table' : 'requested',
     defaultLifetimeMs: posMs(declared?.defaultMs) ?? null,
     extendable: typeof declared?.extendable === 'boolean' ? declared.extendable : null,
