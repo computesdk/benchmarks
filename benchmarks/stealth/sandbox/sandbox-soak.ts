@@ -42,7 +42,11 @@ export const TICK_MAX_LINES = 10_000;
 export const SOAK_ROLLOVER_SLACK_MS = 60 * 60_000;
 /** Wait after rollover before creating the next box, so tomorrow's 24h check
  *  lands ~5 min before a 24h provider cap even with cron start jitter. */
-export const SOAK_ROLLOVER_CREATE_DELAY_MS = envMs('SOAK_ROLLOVER_CREATE_DELAY_MS', 5 * 60_000);
+export const SOAK_ROLLOVER_CREATE_DELAY_MS = (() => {
+  const parsed = Number(process.env.SOAK_ROLLOVER_CREATE_DELAY_MS ?? NaN);
+  // 0 is allowed so manual/local runs can skip the wait.
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 5 * 60_000;
+})();
 
 /** Writer line rate used for coverage credit (the writer appends ~1 line/sec). */
 export const LINE_RATE_SECONDS = 1;
