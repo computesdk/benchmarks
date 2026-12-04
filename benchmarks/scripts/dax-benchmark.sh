@@ -284,6 +284,33 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
+# The workload is sized for 8 vCPUs. A sandbox that can use more would get an
+# unfair speedup, so it fails before any timed phase. Usable CPUs are the online
+# CPUs, lowered by a cgroup CPU quota when one is set (containers that see the
+# host's CPUs but are throttled to fewer).
+usable_cpus() {
+  local cpus quota period
+  cpus="$(getconf _NPROCESSORS_ONLN)"
+  if [[ -r /sys/fs/cgroup/cpu.max ]]; then
+    read -r quota period < /sys/fs/cgroup/cpu.max || true
+  elif [[ -r /sys/fs/cgroup/cpu/cpu.cfs_quota_us && -r /sys/fs/cgroup/cpu/cpu.cfs_period_us ]]; then
+    quota="$(cat /sys/fs/cgroup/cpu/cpu.cfs_quota_us)"
+    period="$(cat /sys/fs/cgroup/cpu/cpu.cfs_period_us)"
+  fi
+  if [[ "${quota:-max}" =~ ^[0-9]+$ && "${period:-0}" =~ ^[0-9]+$ && "$period" -gt 0 ]]; then
+    local limit=$(( (quota + period - 1) / period ))
+    if [[ "$limit" -lt "$cpus" ]]; then cpus="$limit"; fi
+  fi
+  printf '%s' "$cpus"
+}
+MAX_CPUS="${BENCH_MAX_CPUS:-8}"
+USABLE_CPUS="$(usable_cpus)"
+printf 'BENCH_META\tusable_cpus\t%s\n' "$USABLE_CPUS"
+if [[ "$USABLE_CPUS" -gt "$MAX_CPUS" ]]; then
+  printf 'BENCH_ERROR\tcpu_check\t%s usable CPUs exceeds the %s CPU maximum\n' "$USABLE_CPUS" "$MAX_CPUS" >&2
+  exit 1
+fi
+
 total_start="$(timestamp)"
 if ! phase prepare prepare; then
   render_table "❌ prepare"
