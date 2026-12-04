@@ -32,6 +32,7 @@ export interface DaxTimingResult {
   architecture?: string;
   kernel?: string;
   logicalCpus?: string;
+  usableCpus?: string;
   cpuModel?: string;
   memoryKib?: string;
   error?: string;
@@ -105,6 +106,7 @@ export async function writeDaxResultsJson(results: DaxBenchmarkResult[], outPath
       ...(i.architecture ? { architecture: i.architecture } : {}),
       ...(i.kernel ? { kernel: i.kernel } : {}),
       ...(i.logicalCpus ? { logicalCpus: i.logicalCpus } : {}),
+      ...(i.usableCpus ? { usableCpus: i.usableCpus } : {}),
       ...(i.cpuModel ? { cpuModel: i.cpuModel } : {}),
       ...(i.memoryKib ? { memoryKib: i.memoryKib } : {}),
       ...(i.error ? { error: i.error } : {}),
