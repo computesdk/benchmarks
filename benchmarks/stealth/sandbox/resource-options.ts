@@ -81,6 +81,8 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   orble:        { sizeClass: 'xl' },
   // Pethost sizeClass xl is its LARGE size, 8 vCPU / 16 GiB.
   pethost:      { sizeClass: 'xl' },
+  // Heaven sizeClass xl is 8 vCPU / 16 GiB.
+  heaven:       { sizeClass: 'xl' },
   // Kubi has one size (4 vCPU / 8 GiB, no 8/16 shape); its default 5-minute
   // lifetime is below the 10-min build deadline, so raise it (same backstop as blaxel/novita).
   kubi:         { timeout: 900_000 },

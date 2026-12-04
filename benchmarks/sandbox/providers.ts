@@ -42,6 +42,7 @@ import { styne } from '@computesdk/styne';
 import { groundbox } from '@computesdk/groundbox';
 import { orble } from '@computesdk/orble';
 import { pethost } from '@computesdk/pethost';
+import { heaven } from '@computesdk/heaven';
 import { kubi } from '@computesdk/kubi';
 import { tangle } from '@computesdk/tangle';
 import { superserve } from '@computesdk/superserve';
@@ -389,6 +390,11 @@ export const providers: ProviderConfig[] = [
     name: 'pethost',
     requiredEnvVars: ['PETHOST_TOKEN'],
     createCompute: () => pethost({ token: process.env.PETHOST_TOKEN! }),
+  },
+  {
+    name: 'heaven',
+    requiredEnvVars: ['HEAVEN_API_KEY'],
+    createCompute: () => heaven({ apiKey: process.env.HEAVEN_API_KEY! }),
   },
   {
     name: 'kubi',

@@ -231,6 +231,8 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // Pethost sizes SMALL/DEFAULT/LARGE are 2/4, 4/8 and 8/16 (vCPU/GiB), the
   // adapter's sizeClass md/lg/xl; it has no 1-vCPU size, so market small is unsupported.
   pethost: { small: null, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // Heaven sizeClass sm/md/lg/xl are exactly 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  heaven: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // Kubi has one size, 4 vCPU / 8 GiB (market large, the adapter's default);
   // every other tier is unsupported.
   kubi: { small: null, medium: null, large: {}, xlarge: null },
