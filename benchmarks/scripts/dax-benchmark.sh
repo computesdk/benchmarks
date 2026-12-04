@@ -346,7 +346,6 @@ export TURBO_TELEMETRY_DISABLED=1
 printf 'BENCH_META\tcommit\t%s\n' "$COMMIT"
 printf 'BENCH_META\tarchitecture\t%s\n' "$(uname -m)"
 printf 'BENCH_META\tkernel\t%s\n' "$(uname -sr)"
-printf 'BENCH_META\tlogical_cpus\t%s\n' "$(getconf _NPROCESSORS_ONLN)"
 printf 'BENCH_META\tcpu_model\t%s\n' "$(awk -F: '/model name/{gsub(/^[ \t]+/, "", $2); print $2; exit}' /proc/cpuinfo)"
 printf 'BENCH_META\tmemory_kib\t%s\n' "$(awk '/MemTotal/{print $2}' /proc/meminfo)"
 

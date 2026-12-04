@@ -370,7 +370,7 @@ async function runDaxBuild(
     nodeVersion: meta.node_version,
     architecture: meta.architecture,
     kernel: meta.kernel,
-    logicalCpus: meta.logical_cpus,
+    usableCpus: meta.usable_cpus,
     cpuModel: meta.cpu_model,
     memoryKib: meta.memory_kib,
     ...(benchError ? { error: benchError } : {}),
