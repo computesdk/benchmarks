@@ -221,6 +221,8 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   orble:        { sizeClass: 'xl' },
   // Pethost sizeClass xl is its LARGE size, 8 vCPU / 16 GiB.
   pethost:      { sizeClass: 'xl' },
+  // Heaven sizeClass xl is 8 vCPU / 16 GiB.
+  heaven:       { sizeClass: 'xl' },
   tangle:       { cpu: 8, memory: 16384, timeout: 900_000 },
   // Railway sizes via `resources` on create(); matches the 8 vCPU / 16 GiB
   // DAX shape used in the stealth suite.

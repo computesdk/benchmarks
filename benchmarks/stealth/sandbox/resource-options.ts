@@ -81,6 +81,8 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   orble:        { sizeClass: 'xl' },
   // Pethost sizeClass xl is its LARGE size, 8 vCPU / 16 GiB.
   pethost:      { sizeClass: 'xl' },
+  // Heaven sizeClass xl is 8 vCPU / 16 GiB.
+  heaven:       { sizeClass: 'xl' },
   tangle:       { cpu: 8, memory: 16384, timeout: 900_000 },
   // Boat sizes via fixed machine `type`; `large` is 8 vCPU / 16 GB (as in dax.bench.ts).
   boat:         { type: 'large' },
