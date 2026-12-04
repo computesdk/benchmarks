@@ -133,6 +133,7 @@ jobs:
           - groundbox
           - orble
           - pethost
+          - heaven
           - tangle
           - superserve
           - luxor
@@ -276,6 +277,12 @@ jobs:
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "pethost" ]; then
             . benchmarks/scripts/load-vault-secrets.sh '^(PETHOST_TOKEN)'
+          fi
+
+          # heaven's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "heaven" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(HEAVEN_API_KEY)'
           fi
 
           # tangle's credential is loaded only in its own leg, not through the
