@@ -132,6 +132,9 @@ importers:
       '@computesdk/kosa8':
         specifier: ^1.0.11
         version: 1.0.11
+      '@computesdk/kubi':
+        specifier: ^1.0.4
+        version: 1.0.4
       '@computesdk/lelantos':
         specifier: ^0.2.30
         version: 0.2.30
@@ -937,6 +940,9 @@ packages:
 
   '@computesdk/kosa8@1.0.11':
     resolution: {integrity: sha512-AAPihJ77xcg44kZl7Jvy/qajC26DIikJtcLVMgRPviev08HsHQTdydjJw5VFkqiTAf4KDy40VhXBm+xLEcFPOA==}
+
+  '@computesdk/kubi@1.0.4':
+    resolution: {integrity: sha512-uPHEIbkg2QTqNMRoe7amJZBXjtvKr23i69VLOljnd+wCHhrZdd0F4kpSFmYoBFXq6c5rTyYX0EaD5qMmnWc1BQ==}
 
   '@computesdk/lelantos@0.2.30':
     resolution: {integrity: sha512-LiDoJ9DHUsleC2ice6Sk0a9NSdDbWk+ZF6l5Avpwpc8YijZb2cVOuCrjYmnDF3KNCe5Vox4L0PZqppTKoj06wg==}
@@ -6971,6 +6977,11 @@ snapshots:
     dependencies:
       '@computesdk/provider': 2.1.31
       computesdk: 4.1.25
+
+  '@computesdk/kubi@1.0.4':
+    dependencies:
+      '@computesdk/provider': 2.1.34
+      computesdk: 4.1.28
 
   '@computesdk/lelantos@0.2.30':
     dependencies:

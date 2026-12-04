@@ -54,6 +54,7 @@ const SANDBOX_PROVIDERS = [
   'groundbox',
   'orble',
   'pethost',
+  'kubi',
   'tangle',
   'superserve',
   'luxor',
