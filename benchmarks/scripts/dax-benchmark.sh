@@ -285,12 +285,13 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 # The workload is sized for 8 vCPUs. A sandbox that can use more would get an
-# unfair speedup, so it fails before any timed phase. Usable CPUs are the online
-# CPUs, lowered by a cgroup CPU quota when one is set (containers that see the
-# host's CPUs but are throttled to fewer).
+# unfair speedup, so it fails before any timed phase. Usable CPUs are the CPUs
+# this process may run on (nproc honors CPU affinity), lowered by a cgroup CPU
+# quota when one is set (containers that see the host's CPUs but are throttled
+# to fewer).
 usable_cpus() {
   local cpus quota period
-  cpus="$(getconf _NPROCESSORS_ONLN)"
+  cpus="$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN)"
   if [[ -r /sys/fs/cgroup/cpu.max ]]; then
     read -r quota period < /sys/fs/cgroup/cpu.max || true
   elif [[ -r /sys/fs/cgroup/cpu/cpu.cfs_quota_us && -r /sys/fs/cgroup/cpu/cpu.cfs_period_us ]]; then
