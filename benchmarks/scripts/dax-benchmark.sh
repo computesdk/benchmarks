@@ -290,17 +290,18 @@ trap cleanup EXIT INT TERM
 # quota when one is set (containers that see the host's CPUs but are throttled
 # to fewer).
 usable_cpus() {
-  local cpus quota period limit rel dir
+  local cpus quota period limit rel dir root
   cpus="$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN)"
   # Every level from this process's cgroup up to the mount root can set a quota;
   # the lowest one applies. The process's cgroup is often below the mount root.
   if [[ -r /sys/fs/cgroup/cgroup.controllers ]]; then
-    rel="$(awk -F: '$1 == "0" {print $3; exit}' /proc/self/cgroup 2>/dev/null)"
-    dir="/sys/fs/cgroup${rel%/}"
+    root=/sys/fs/cgroup
+    rel="$(awk -F: '$1 == "0" {sub(/^[^:]*:[^:]*:/, ""); print; exit}' /proc/self/cgroup 2>/dev/null)"
   else
-    rel="$(awk -F: '$2 ~ /(^|,)cpu(,|$)/ {print $3; exit}' /proc/self/cgroup 2>/dev/null)"
-    dir="/sys/fs/cgroup/cpu${rel%/}"
+    root=/sys/fs/cgroup/cpu
+    rel="$(awk -F: '$2 ~ /(^|,)cpu(,|$)/ {sub(/^[^:]*:[^:]*:/, ""); print; exit}' /proc/self/cgroup 2>/dev/null)"
   fi
+  dir="$root${rel%/}"
   while :; do
     quota="" period=""
     if [[ -r "$dir/cpu.max" ]]; then
@@ -313,7 +314,7 @@ usable_cpus() {
       limit=$(( (quota + period - 1) / period ))
       if [[ "$limit" -lt "$cpus" ]]; then cpus="$limit"; fi
     fi
-    [[ "$dir" == /sys/fs/cgroup || "$dir" == /sys/fs/cgroup/cpu || "$dir" != /sys/fs/cgroup/* ]] && break
+    [[ "$dir" == "$root" || "$dir" != "$root"/* ]] && break
     dir="${dir%/*}"
   done
   printf '%s' "$cpus"
