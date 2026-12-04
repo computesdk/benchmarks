@@ -43,7 +43,8 @@ export const SOAK_ROLLOVER_SLACK_MS = 60 * 60_000;
 /** Wait after rollover before creating the next box, so tomorrow's 24h check
  *  lands ~5 min before a 24h provider cap even with cron start jitter. */
 export const SOAK_ROLLOVER_CREATE_DELAY_MS = (() => {
-  const parsed = Number(process.env.SOAK_ROLLOVER_CREATE_DELAY_MS ?? NaN);
+  const raw = process.env.SOAK_ROLLOVER_CREATE_DELAY_MS?.trim();
+  const parsed = raw ? Number(raw) : NaN;
   // 0 is allowed so manual/local runs can skip the wait.
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 5 * 60_000;
 })();
