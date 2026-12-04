@@ -55,7 +55,7 @@ function recordToDaxTiming(r: TaskResultRecord): DaxTimingResult {
     ] as (keyof DaxTimingResult)[]
   ).forEach(copyNum);
 
-  (['commit', 'bunVersion', 'nodeVersion', 'architecture', 'kernel', 'logicalCpus', 'usableCpus', 'cpuModel', 'memoryKib'] as (keyof DaxTimingResult)[]).forEach(
+  (['commit', 'bunVersion', 'nodeVersion', 'architecture', 'kernel', 'usableCpus', 'cpuModel', 'memoryKib'] as (keyof DaxTimingResult)[]).forEach(
     copyStr,
   );
 
