@@ -22,7 +22,10 @@ export async function writeSoakLegacyResults(
 
   for (const [index, r] of results.entries()) {
     if (!opts.scoring) r.compositeScore = soakLegacyScore(participants[index].records);
-    r.tier = r.iterations.some((i) => i.ok) ? 'pass' : 'fail';
+    // A completed shift whose previous box failed the 24h check is not a pass.
+    r.tier = participants[index].records.some((rec) => rec.status === 'success' && rec.data?.durabilityFailed !== true)
+      ? 'pass'
+      : 'fail';
   }
 
   mkdirSync(opts.resultsDir, { recursive: true });
