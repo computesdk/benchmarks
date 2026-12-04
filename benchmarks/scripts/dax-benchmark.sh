@@ -284,6 +284,49 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
+# The workload is sized for 8 vCPUs. A sandbox that can use more would get an
+# unfair speedup, so it fails before any timed phase. Usable CPUs are the CPUs
+# this process may run on (nproc honors CPU affinity), lowered by a cgroup CPU
+# quota when one is set (containers that see the host's CPUs but are throttled
+# to fewer).
+usable_cpus() {
+  local cpus quota period limit rel dir root
+  cpus="$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN)"
+  # Every level from this process's cgroup up to the mount root can set a quota;
+  # the lowest one applies. The process's cgroup is often below the mount root.
+  if [[ -r /sys/fs/cgroup/cgroup.controllers ]]; then
+    root=/sys/fs/cgroup
+    rel="$(awk -F: '$1 == "0" {sub(/^[^:]*:[^:]*:/, ""); print; exit}' /proc/self/cgroup 2>/dev/null)"
+  else
+    root=/sys/fs/cgroup/cpu
+    rel="$(awk -F: '$2 ~ /(^|,)cpu(,|$)/ {sub(/^[^:]*:[^:]*:/, ""); print; exit}' /proc/self/cgroup 2>/dev/null)"
+  fi
+  dir="$root${rel%/}"
+  while :; do
+    quota="" period=""
+    if [[ -r "$dir/cpu.max" ]]; then
+      read -r quota period < "$dir/cpu.max" || true
+    elif [[ -r "$dir/cpu.cfs_quota_us" && -r "$dir/cpu.cfs_period_us" ]]; then
+      quota="$(cat "$dir/cpu.cfs_quota_us")"
+      period="$(cat "$dir/cpu.cfs_period_us")"
+    fi
+    if [[ "$quota" =~ ^[0-9]+$ && "$period" =~ ^[0-9]+$ && "$period" -gt 0 ]]; then
+      limit=$(( (quota + period - 1) / period ))
+      if [[ "$limit" -lt "$cpus" ]]; then cpus="$limit"; fi
+    fi
+    [[ "$dir" == "$root" || "$dir" != "$root"/* ]] && break
+    dir="${dir%/*}"
+  done
+  printf '%s' "$cpus"
+}
+MAX_CPUS="${BENCH_MAX_CPUS:-8}"
+USABLE_CPUS="$(usable_cpus)"
+printf 'BENCH_META\tusable_cpus\t%s\n' "$USABLE_CPUS"
+if [[ "$USABLE_CPUS" -gt "$MAX_CPUS" ]]; then
+  printf 'BENCH_ERROR\tcpu_check\t%s usable CPUs exceeds the %s CPU maximum\n' "$USABLE_CPUS" "$MAX_CPUS" >&2
+  exit 1
+fi
+
 total_start="$(timestamp)"
 if ! phase prepare prepare; then
   render_table "❌ prepare"

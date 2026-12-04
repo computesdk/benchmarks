@@ -119,7 +119,8 @@ const CPU_BURST_RESOURCE_OPTIONS: Record<string, CpuBurstResourceSpec> = {
   beam: standard({ cpu: 1, memory: 2048 }),
   blaxel: standard({ memory: 2048 }),
   createos: standard({ cpus: 1, memoryMb: 2048 }),
-  daytona: standard({ resources: { cpu: 1, memory: 2, disk: 20 } }),
+  // Daytona v2 cpu is cores (2 vCPUs each); cpuMax caps the vCPUs it boots.
+  daytona: standard({ resources: { cpu: 0.5, cpuMax: 0.5, memory: 2, memoryMax: 2, disk: 20, diskMax: 20 } }),
   e2b: providerSpecific(
     'E2B sizes CPU/memory at template build time. The shared registry pins the 8-vCPU base-8cpu-16gb template; cpu-burst replaces it with the shared base template, so actual allocation is whatever base provides.',
     { expectedCpu: CPU_BURST_RESOURCE_PROFILE.cpu },

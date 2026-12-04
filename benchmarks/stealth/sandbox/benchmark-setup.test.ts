@@ -30,7 +30,7 @@ for (const registry of [publicProviders, stealthProviders, reliabilityProviders]
   const options = registry.find((p) => p.name === 'daytona')!.sandboxOptions!;
   assert.equal(options.templateId, DAYTONA_IMAGE_NAME);
   assert.equal('image' in options, false);
-  assert.deepEqual(options.resources, { cpu: 8, memory: 16, disk: 20 });
+  assert.deepEqual(options.resources, { cpu: 4, cpuMax: 4, memory: 16, memoryMax: 16, disk: 20, diskMax: 20 });
   for (const key of ['snapshotId', 'autoStopInterval', 'autoDeleteInterval', 'autoArchiveInterval']) {
     assert.equal(key in options, false, `Daytona must not inherit v0 ${key}`);
   }
@@ -41,7 +41,7 @@ for (const registry of [publicProviders, stealthProviders, reliabilityProviders]
   for (const [tier, cpu, memory] of [['small', 1, 2], ['medium', 2, 4], ['large', 4, 8], ['xlarge', 8, 16]] as const) {
     const sized = getSandboxOptionsWithResources('daytona', options, tier);
     assert.ok(sized);
-    assert.deepEqual(sized.resources, { cpu, memory, disk: 20 });
+    assert.deepEqual(sized.resources, { cpu: cpu / 2, cpuMax: cpu / 2, memory, memoryMax: memory, disk: 20, diskMax: 20 });
     assert.equal(sized.templateId, DAYTONA_IMAGE_NAME);
     assert.equal('image' in sized, false);
   }
@@ -73,7 +73,7 @@ const burstContext: TaskContext<ProviderConfig> = {
   measure: () => {}, log: () => {},
 };
 await assert.rejects(Promise.resolve(cpuBurstTask(burstContext)), /daytona create fixture/);
-assert.deepEqual(burstOptions!.resources, { cpu: 1, memory: 2, disk: 20 });
+assert.deepEqual(burstOptions!.resources, { cpu: 0.5, cpuMax: 0.5, memory: 2, memoryMax: 2, disk: 20, diskMax: 20 });
 assert.equal(burstOptions!.templateId, DAYTONA_IMAGE_NAME);
 assert.equal('image' in burstOptions!, false);
 

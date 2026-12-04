@@ -116,9 +116,13 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   uno: allTiers((c, m) => ({ vcpus: c, memoryMiB: m })),
   // NeevCloud takes cpu (vCPU) / memory (MB) on create.
   neevcloud: allTiers((c, m) => ({ cpu: c, memory: m })),
-  // Daytona v2 accepts resources on image creates; memory is GiB. The base
-  // participant supplies the prepared Node 22 image, so tiers only size resources.
-  daytona: allTiers((c, m) => ({ resources: { cpu: c, memory: m / 1024, disk: 20 } })),
+  // Daytona v2 accepts resources on image creates; cpu is cores (2 vCPUs each)
+  // and memory is GiB. Limits equal requests so the sandbox can't boot more
+  // vCPUs than the tier. The base participant supplies the prepared Node 22
+  // image, so tiers only size resources.
+  daytona: allTiers((c, m) => ({
+    resources: { cpu: c / 2, cpuMax: c / 2, memory: m / 1024, memoryMax: m / 1024, disk: 20, diskMax: 20 },
+  })),
   // createos resolves cpus/memoryMb through its live shape catalog to the
   // smallest fitting shape; xlarge stays pinned to the proven explicit shape.
   createos: {
