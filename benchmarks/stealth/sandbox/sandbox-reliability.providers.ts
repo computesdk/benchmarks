@@ -38,6 +38,7 @@ import { groundbox } from '@computesdk/groundbox';
 import { orble } from '@computesdk/orble';
 import { pethost } from '@computesdk/pethost';
 import { heaven } from '@computesdk/heaven';
+import { kubi } from '@computesdk/kubi';
 import { tangle } from '@computesdk/tangle';
 import { superserve } from '@computesdk/superserve';
 import { tenki } from '@computesdk/tenki';
@@ -333,6 +334,11 @@ export const providers: ProviderConfig[] = [
     name: 'heaven',
     requiredEnvVars: ['HEAVEN_API_KEY'],
     createCompute: () => heaven({ apiKey: process.env.HEAVEN_API_KEY! }),
+  },
+  {
+    name: 'kubi',
+    requiredEnvVars: ['KUBI_API_KEY'],
+    createCompute: () => kubi({ apiKey: process.env.KUBI_API_KEY! }),
   },
   {
     name: 'tangle',

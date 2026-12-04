@@ -233,6 +233,9 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   pethost: { small: null, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // Heaven sizeClass sm/md/lg/xl are exactly 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
   heaven: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // Kubi has one size, 4 vCPU / 8 GiB (market large, the adapter's default);
+  // every other tier is unsupported.
+  kubi: { small: null, medium: null, large: {}, xlarge: null },
   // Boat sizes via fixed machine `type` (same as dax.bench.ts): small 2/4,
   // default 4/8, large 8/16 (vCPU/GB). No 1-vCPU type, so market small is
   // unsupported. Without this entry xlarge ran the 4 vCPU default type.
