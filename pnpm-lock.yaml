@@ -109,8 +109,8 @@ importers:
         specifier: ^1.2.25
         version: 1.2.25
       '@computesdk/gravixlayer':
-        specifier: ^1.0.27
-        version: 1.0.27(@opentelemetry/api@1.10.0)
+        specifier: ^1.0.32
+        version: 1.0.32(@opentelemetry/api@1.10.0)
       '@computesdk/groundbox':
         specifier: ^1.1.1
         version: 1.1.1
@@ -292,8 +292,8 @@ importers:
         specifier: ^0.8.3
         version: 0.8.3
       gravixlayer:
-        specifier: ^0.1.55
-        version: 0.1.55(@opentelemetry/api@1.10.0)
+        specifier: ^0.1.62
+        version: 0.1.62(@opentelemetry/api@1.10.0)
       microsandbox:
         specifier: ^0.7.16
         version: 0.7.16
@@ -915,8 +915,8 @@ packages:
   '@computesdk/givemeanode@1.2.25':
     resolution: {integrity: sha512-VlILvKfG++cyFi4N71JLbyCrROf0ueAJ4eiREwk5ZAEwZQATeY5PaNsR4BlcZnlZTYPthUJLYIjjZPEe4me7ZA==}
 
-  '@computesdk/gravixlayer@1.0.27':
-    resolution: {integrity: sha512-bnj+Fe7yefed1FmJ7G5ZuXNdnAw3O8SixTJ7JTmrbyttail8IplAb9z1L8OTB1T14CssdOi+BnC9X2rSSCBfJQ==}
+  '@computesdk/gravixlayer@1.0.32':
+    resolution: {integrity: sha512-qa49xeJinCgxMP0DJ2ofUam786/Ots0phhl10z8Je1laqYGdakq4gAMUlKTj9mPnC8HgMWfKffIics+H0pEWIA==}
     engines: {node: '>=20.0.0'}
 
   '@computesdk/groundbox@1.1.1':
@@ -1011,6 +1011,9 @@ packages:
 
   '@computesdk/provider@2.1.34':
     resolution: {integrity: sha512-Z2PlCcjjVWjQmhXRoKVUgGXD6h+0ggkRb4gUFnJwVRCKGNUlX/9sMLEKjnN/ZBn53J8QJWsmYVeyRT1vQRMniA==}
+
+  '@computesdk/provider@2.1.36':
+    resolution: {integrity: sha512-NL9HnT5h/gRVZ0p5UwPYeXHVbfajBNnZyOv4Ng5UbELhLf9c2SN89Y/BoFZ1e3y5/7gw02QcvfxB8VxdpZznaQ==}
 
   '@computesdk/quilt@1.0.29':
     resolution: {integrity: sha512-yFyhHpISLGVeBDkavyaqUON/rhbtf6wCrQAHQJAbpdh3zvEeBbLtAAtiRlw813LpFGXDFOJNbVvqJlLHi7rsoQ==}
@@ -3362,6 +3365,9 @@ packages:
   computesdk@4.1.28:
     resolution: {integrity: sha512-RuODnmErL+WBY3hDO8vNSc3y/pVs4MUuwPGmBRwfixpPx+FTfSOHJCWB2BDTEob7j5USIa3dRsFzsw1W3ZwL9A==}
 
+  computesdk@4.1.30:
+    resolution: {integrity: sha512-X5WuF4hOOK3M2iqTFrTPUBQ99Sbn9nvXXxQ5TRlq/JDw6XjbNFfC+A+9w99O7IY5pDt8HknZHxO4DxXgGcuonQ==}
+
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
 
@@ -3424,6 +3430,11 @@ packages:
 
   daemond@0.1.10:
     resolution: {integrity: sha512-nFzBIv3yDCRLg62nnQZLGkmS65ts6U9debem4CmWqa2GErRu7WsFHQ11XddTR/tHBOiYzuOgVjqSAZcFGr3HgA==}
+    engines: {node: '>=22.0.0'}
+    os: [linux, darwin]
+
+  daemond@0.1.11:
+    resolution: {integrity: sha512-e4G5KUi3cKLRU++IOf8bWIMUuXMHWlWDV4rUxemh28AadPOOoR+6ORiKMV5bY6xKu+1yNhnkbHR6s6jGU/5xnA==}
     engines: {node: '>=22.0.0'}
     os: [linux, darwin]
 
@@ -4023,8 +4034,17 @@ packages:
     resolution: {integrity: sha512-32kz9FecohDiC/tgcViwnRXM7HFBVTPiW7pHO+DikKOI5KjhU/jNULOReXsrFqt2WAYbE9xFXsTffJw6iTO8qw==}
     engines: {node: ^12.22.0 || ^14.16.0 || ^16.0.0 || >=17.0.0}
 
-  gravixlayer@0.1.55:
-    resolution: {integrity: sha512-As4rDPFZxMFXAaD67/9kWOy62A5G+F5Ad1VVA0oPu0WSpAskiK1lE876jHCzViElt3aRmj9C0beBqbTMRp4kQw==}
+  gravixlayer@0.1.59:
+    resolution: {integrity: sha512-gDtv0Oqh10G5EYe3QW7x7vwAOM8eeGqEfNi66RPQKJa5jSZryieoBi8ahdK+D0QZ+36FRAd3r8XfMHyyoE1Ktg==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      '@opentelemetry/api': ^1.0.0
+    peerDependenciesMeta:
+      '@opentelemetry/api':
+        optional: true
+
+  gravixlayer@0.1.62:
+    resolution: {integrity: sha512-S8g0HVB4NjUiVxBS556y0k57GHHL6aoMde4AXRQUdX93XB6yjrPYa82cvQWikMPe4CjvgBr/115zcv0wElSsmg==}
     engines: {node: '>=20'}
     peerDependencies:
       '@opentelemetry/api': ^1.0.0
@@ -5773,6 +5793,10 @@ packages:
     resolution: {integrity: sha512-mLyPQnHwUxaM/rideoK/+KL8DaAJLRl4aBCfmX444aCSLnIaomqPLtNRe2jdCYcsk5wZzXrDIQC8ZeYNRAYyIA==}
     engines: {node: '>=20.18.1'}
 
+  undici@7.30.5:
+    resolution: {integrity: sha512-i3Q7zyqV+qOwVSWUtILr0mXTQt0oUevFobbyCKiQ2MZKgYufbel4+RtdTcfvFt89g0kIaLkTzuYsNZNrUNnwHA==}
+    engines: {node: '>=20.18.1'}
+
   undici@8.10.0:
     resolution: {integrity: sha512-HvltHd7avK13QIw/oLe4qoOLyoVSoafqJ2jYOrtMRBkbYT31eiBQ8O0ehRKZiEZCMEyLFQNIADpgCWC5fALvYQ==}
     engines: {node: '>=22.19.0'}
@@ -6918,11 +6942,11 @@ snapshots:
       '@computesdk/provider': 2.1.31
       computesdk: 4.1.25
 
-  '@computesdk/gravixlayer@1.0.27(@opentelemetry/api@1.10.0)':
+  '@computesdk/gravixlayer@1.0.32(@opentelemetry/api@1.10.0)':
     dependencies:
-      '@computesdk/provider': 2.1.31
-      computesdk: 4.1.25
-      gravixlayer: 0.1.55(@opentelemetry/api@1.10.0)
+      '@computesdk/provider': 2.1.36
+      computesdk: 4.1.30
+      gravixlayer: 0.1.59(@opentelemetry/api@1.10.0)
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
@@ -7120,6 +7144,12 @@ snapshots:
       '@computesdk/cmd': 0.4.2
       computesdk: 4.1.28
       daemond: 0.1.10
+
+  '@computesdk/provider@2.1.36':
+    dependencies:
+      '@computesdk/cmd': 0.4.2
+      computesdk: 4.1.30
+      daemond: 0.1.11
 
   '@computesdk/quilt@1.0.29':
     dependencies:
@@ -9596,6 +9626,13 @@ snapshots:
       '@computesdk/cmd': 0.4.2
       daemond: 0.1.10
 
+  computesdk@4.1.30:
+    dependencies:
+      '@benchsdk/cli': 0.9.5
+      '@computesdk/cmd': 0.4.2
+      daemond: 0.1.11
+      undici: 7.30.5
+
   concat-map@0.0.1: {}
 
   confbox@0.1.8: {}
@@ -9639,6 +9676,8 @@ snapshots:
       which: 2.0.2
 
   daemond@0.1.10: {}
+
+  daemond@0.1.11: {}
 
   data-uri-to-buffer@4.0.1: {}
 
@@ -10393,7 +10432,13 @@ snapshots:
 
   graphql@16.15.0: {}
 
-  gravixlayer@0.1.55(@opentelemetry/api@1.10.0):
+  gravixlayer@0.1.59(@opentelemetry/api@1.10.0):
+    dependencies:
+      gravixlayer: 0.1.62(@opentelemetry/api@1.10.0)
+    optionalDependencies:
+      '@opentelemetry/api': 1.10.0
+
+  gravixlayer@0.1.62(@opentelemetry/api@1.10.0):
     optionalDependencies:
       '@opentelemetry/api': 1.10.0
 
@@ -12193,6 +12238,8 @@ snapshots:
   undici@6.29.1: {}
 
   undici@7.30.2: {}
+
+  undici@7.30.5: {}
 
   undici@8.10.0: {}
 
