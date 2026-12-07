@@ -47,6 +47,7 @@ import { providers } from './providers.js';
 import type { ProviderConfig } from './types.js';
 import {
   CHAIN_FILE,
+  DAY_CHECK_REREAD_DELAY_MS,
   SOAK_CHECK_INTERVAL_MS,
   SOAK_EPOCH_MS,
   SOAK_ROLLOVER_CREATE_DELAY_MS,
@@ -382,6 +383,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     dayCheckHandle = handle;
     if (handle.sandboxId !== state.sandboxId) return 'sandbox-id-changed';
     const startLines = state.verifiedLines;
+    let reread = false;
     for (let i = 0; i < DAY_CHECK_MAX_TAILS; i++) {
       const res = await withTimeout(
         handle.runCommand(tailCmd(state.workdir!, state.verifiedLines + 1), { timeout: TICK_TIMEOUT_MS - 5_000 }),
@@ -406,7 +408,10 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         // A reboot or a restore kills the detached writer: the chain stops
         // growing and its head falls behind the guest clock.
         const lagging = v.lastTs > 0 && v.guestNowS - v.lastTs > TICK_LAG_S;
-        return dayCheckLines === 0 || lagging ? 'writer-stalled' : 'survived';
+        if (dayCheckLines > 0 && !lagging) return 'survived';
+        if (reread) return 'writer-stalled';
+        reread = true;
+        await sleep(DAY_CHECK_REREAD_DELAY_MS);
       }
     }
     return 'writer-stalled';
