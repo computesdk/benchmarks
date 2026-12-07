@@ -5,6 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  gravixlayer: ^0.1.62
   '@tensorlakeai/tensorlake': 0.5.165
   ink>es-toolkit: 1.53.0
 
@@ -4034,15 +4035,6 @@ packages:
     resolution: {integrity: sha512-32kz9FecohDiC/tgcViwnRXM7HFBVTPiW7pHO+DikKOI5KjhU/jNULOReXsrFqt2WAYbE9xFXsTffJw6iTO8qw==}
     engines: {node: ^12.22.0 || ^14.16.0 || ^16.0.0 || >=17.0.0}
 
-  gravixlayer@0.1.59:
-    resolution: {integrity: sha512-gDtv0Oqh10G5EYe3QW7x7vwAOM8eeGqEfNi66RPQKJa5jSZryieoBi8ahdK+D0QZ+36FRAd3r8XfMHyyoE1Ktg==}
-    engines: {node: '>=20'}
-    peerDependencies:
-      '@opentelemetry/api': ^1.0.0
-    peerDependenciesMeta:
-      '@opentelemetry/api':
-        optional: true
-
   gravixlayer@0.1.62:
     resolution: {integrity: sha512-S8g0HVB4NjUiVxBS556y0k57GHHL6aoMde4AXRQUdX93XB6yjrPYa82cvQWikMPe4CjvgBr/115zcv0wElSsmg==}
     engines: {node: '>=20'}
@@ -6946,7 +6938,7 @@ snapshots:
     dependencies:
       '@computesdk/provider': 2.1.36
       computesdk: 4.1.30
-      gravixlayer: 0.1.59(@opentelemetry/api@1.10.0)
+      gravixlayer: 0.1.62(@opentelemetry/api@1.10.0)
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
@@ -10431,12 +10423,6 @@ snapshots:
   graphemer@1.4.0: {}
 
   graphql@16.15.0: {}
-
-  gravixlayer@0.1.59(@opentelemetry/api@1.10.0):
-    dependencies:
-      gravixlayer: 0.1.62(@opentelemetry/api@1.10.0)
-    optionalDependencies:
-      '@opentelemetry/api': 1.10.0
 
   gravixlayer@0.1.62(@opentelemetry/api@1.10.0):
     optionalDependencies:
