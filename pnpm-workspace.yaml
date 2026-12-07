@@ -5,3 +5,7 @@ packages:
   - packages/create-bench
   - packages/benchsdk-runner
   - packages/benchsdk-cli
+
+# Skip versions published in the last 60 minutes: npm can list a new version before its tarball
+# downloads, and scheduled stealth runs (`pnpm update -r`) then fail with ERR_PNPM_FETCH_404.
+minimumReleaseAge: 60
