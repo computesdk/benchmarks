@@ -76,7 +76,11 @@ export const providers: ProviderConfig[] = [
     // with filesystem.writeFile outside /mnt/archil is gone by the next
     // command. node:24-trixie rather than bookworm: bookworm's coreutils
     // hash in software, trixie's through OpenSSL (SHA-NI), which the CPU
-    // bench's `sha256sum` measures.
+    // bench's `sha256sum` measures. The 15-minute lifetime is `timeout`, not
+    // `maxTtlSeconds`: the adapter prefers maxTtlSeconds, which would override
+    // a bench's own `timeout` (the soak shift, the CI deadline). An expired
+    // sandbox is deleted rather than paused, since the next command would
+    // resume a paused one.
     requiredEnvVars: process.env.ARCHIL_EXECUTION === 'persistent'
       ? ['ARCHIL_API_KEY', 'ARCHIL_REGION']
       : ['ARCHIL_API_KEY', 'ARCHIL_REGION', 'ARCHIL_DISK_ID'],
@@ -86,7 +90,7 @@ export const providers: ProviderConfig[] = [
       execution: process.env.ARCHIL_EXECUTION === 'persistent' ? 'persistent' : 'exec',
     }),
     sandboxOptions: process.env.ARCHIL_EXECUTION === 'persistent'
-      ? { baseImage: 'node:24-trixie', maxTtlSeconds: 900 }
+      ? { baseImage: 'node:24-trixie', timeout: 900_000, sandbox: { onTimeout: 'delete' } }
       : { diskId: process.env.ARCHIL_DISK_ID! },
   },
   {

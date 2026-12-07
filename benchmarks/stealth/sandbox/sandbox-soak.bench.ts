@@ -175,12 +175,6 @@ function soakParticipant(p: ProviderConfig): ProviderConfig {
   opts.timeout = lifetime.lifetimeMs;
   // Briq refuses create-time timeout; its idle sleep window is the provider bound.
   if (p.name === 'briq') delete opts.timeout;
-  // Archil persistent VMs carry a shared 900s maxTtlSeconds (providers.ts),
-  // which wins over `timeout`; drop it so the box lives through the shift.
-  if (p.name === 'archil' && opts.maxTtlSeconds !== undefined) {
-    delete opts.maxTtlSeconds;
-    opts.timeout ??= lifetime.lifetimeMs;
-  }
   // Sandbox0 carries a shared 900s hardTtl (providers.ts) that outranks
   // `timeout` in the adapter; set both claim TTLs to the soak lifetime.
   if (p.name === 'sandbox0') {
