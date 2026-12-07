@@ -1,9 +1,14 @@
 /**
- * Sandbox Soak: a long-running durability benchmark. One unit of work is one
- * ~6h "shift": reattach to the provider's persistent sandbox via
- * `compute.sandbox.getById`, confirm the detached chain writer is alive, then
- * run a 60s check tick for the whole shift window — tail the new lines of
- * `<workdir>/soak-chain.log` and verify each link is `sha256(previous)`.
+ * Sandbox Soak: can a provider keep one sandbox alive and correct for 24
+ * hours? One unit of work is one daily ~6h "shift":
+ *   1. 24h check: reattach to yesterday's box via `compute.sandbox.getById`
+ *      and verify every chain line written since the last shift. The box
+ *      must still be the same sandbox, reachable, with an intact chain whose
+ *      head is current. Anything else fails the day (durabilityFailed).
+ *   2. Rollover: retire the ~24h-old box and create today's.
+ *   3. Run a 60s check tick for the whole shift window — tail the new lines
+ *      of `<workdir>/soak-chain.log` and verify each link is
+ *      `sha256(previous)`.
  *
  * A writer inside the sandbox appends `N <unix_seconds> <sha256>` at
  * ~1 line/sec, always reading the previous hash back from the file so
@@ -17,7 +22,7 @@
  * tick intervals behind wall clock fails as a stalled writer.
  *
  * The sandbox is the test subject: it is NEVER destroyed at shift end — only
- * epoch rollover (24h, daily) and dead-box replacement destroy. Replaced ids
+ * epoch rollover (after the 24h check) and dead-box replacement destroy. Replaced ids
  * are destroyed by id (not just via a live handle) so a box getById can't
  * reach doesn't leak; ids that still can't be destroyed are persisted in
  * state.orphanedSandboxIds and reaped on a later shift. The soak is
@@ -44,10 +49,12 @@ import {
   CHAIN_FILE,
   SOAK_CHECK_INTERVAL_MS,
   SOAK_EPOCH_MS,
-  SOAK_LIFETIME_HEADROOM_MS,
+  SOAK_ROLLOVER_CREATE_DELAY_MS,
+  SOAK_ROLLOVER_SLACK_MS,
   SOAK_SHIFT_MS,
   SUITE_CONFIG,
   TICK_LAG_S,
+  TICK_MAX_LINES,
   TICK_TIMEOUT_MS,
   WRITER_SCRIPT,
   WRITER_SCRIPT_BODY,
@@ -105,9 +112,10 @@ export const config = defineBenchmarkConfig({
       { key: 'integrityPct', unit: '%', ceiling: 100, higherIsBetter: true, weights: { median: 0.3, p95: 0, p99: 0 } },
     ],
     // A record without the shift's measures is not a soak run — a provider
-    // that could not attach/create gets no composite at all.
+    // that could not attach/create gets no composite at all. A box that did
+    // not survive to the 24h check fails the day the same way.
     success: {
-      requireData: { measured: true },
+      requireData: { measured: true, durabilityFailed: false },
     },
   }),
   display: {
@@ -126,15 +134,18 @@ export const config = defineBenchmarkConfig({
       { key: 'writerRestarts', label: 'Writer restarts', direction: 'lower-better', decimals: 0 },
       { key: 'sameSandboxViolations', label: 'Same-sandbox violations', direction: 'lower-better', decimals: 0 },
       { key: 'soakAgeHours', label: 'Soak age', unit: 'h', direction: 'higher-better', decimals: 1 },
+      { key: 'dayCheckAgeHours', label: '24h check box age', unit: 'h', direction: 'higher-better', decimals: 1 },
+      { key: 'dayCheckLines', label: '24h check lines verified', unit: 'lines', direction: 'higher-better', decimals: 0 },
       { key: 'wallClockMs', label: 'Wall clock', unit: 'ms', direction: 'lower-better', decimals: 0 },
     ],
     steps: [
       { key: 'state-load', label: 'Load provider state', order: 0 },
-      { key: 'epoch-rollover', label: 'Epoch rollover', order: 1 },
-      { key: 'attach', label: 'Attach / create sandbox', order: 2 },
-      { key: 'writer-check', label: 'Ensure chain writer', order: 3 },
-      { key: 'check-loop', label: 'Soak check loop', order: 4 },
-      { key: 'state-save', label: 'Persist state', order: 5 },
+      { key: 'day-check', label: '24h check of previous box', order: 1 },
+      { key: 'epoch-rollover', label: 'Epoch rollover', order: 2 },
+      { key: 'attach', label: 'Attach / create sandbox', order: 3 },
+      { key: 'writer-check', label: 'Ensure chain writer', order: 4 },
+      { key: 'check-loop', label: 'Soak check loop', order: 5 },
+      { key: 'state-save', label: 'Persist state', order: 6 },
     ],
     overview: { defaultMetric: 'uptimePct', defaultLayout: 'ranking' },
   },
@@ -148,8 +159,9 @@ export const config = defineBenchmarkConfig({
 /**
  * Soak-only participant overrides. providers.ts stays untouched: other
  * benches want the shared defaults.
- * - TTL-bound providers get their maximum lifetime capped by the shift, or
- *   the box dies at the 5–15 min default and the shift measures the TTL.
+ * - TTL-bound providers get the 24h epoch + headroom capped at their
+ *   maximum, or the box dies at the 5–15 min default and the soak measures
+ *   the TTL.
  *   The task re-derives it from the SDK's declared `lifetime.maxMs` when
  *   present (the compute only exists inside the task).
  * - miosa's default SOMA runtime kills detached processes when the exec
@@ -167,7 +179,7 @@ function soakParticipant(p: ProviderConfig): ProviderConfig {
   // which wins over `timeout`; drop it so the box lives through the shift.
   if (p.name === 'archil' && opts.maxTtlSeconds !== undefined) {
     delete opts.maxTtlSeconds;
-    opts.timeout ??= SOAK_SHIFT_MS + SOAK_LIFETIME_HEADROOM_MS;
+    opts.timeout ??= lifetime.lifetimeMs;
   }
   // Sandbox0 carries a shared 900s hardTtl (providers.ts) that outranks
   // `timeout` in the adapter; set both claim TTLs to the soak lifetime.
@@ -182,6 +194,18 @@ function soakParticipant(p: ProviderConfig): ProviderConfig {
 }
 
 const ATTACH_TIMEOUT_MS = 15 * 60_000;
+
+type DayCheckResult =
+  | 'survived'
+  | 'sandbox-gone'
+  | 'sandbox-id-changed'
+  | 'box-unreachable'
+  | 'chain-corrupt'
+  | 'writer-stalled'
+  | 'getById-unsupported';
+
+/** Enough tails to read a full epoch of chain (~1 line/sec) at TICK_MAX_LINES each. */
+const DAY_CHECK_MAX_TAILS = Math.ceil(SOAK_EPOCH_MS / 1000 / TICK_MAX_LINES) + 2;
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -221,6 +245,13 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
   let attachError: string | undefined;
   /** Replaced ids this shift confirmed destroyed via the orphan path. */
   let orphansReaped = 0;
+  /** 24h check of the box the previous shift left running; null when there
+   *  was none (a provider's first shift, or lost state). */
+  let dayCheck: DayCheckResult | null = null;
+  let dayCheckAgeHours: number | null = null;
+  let dayCheckLines = 0;
+  let dayCheckPauseGaps = 0;
+  let dayCheckHandle: SnapshotSandbox | null = null;
 
   const rStart = performance.now();
 
@@ -322,6 +353,8 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
       (s) => s.destroy(),
     );
     state.sandboxId = sandbox.sandboxId;
+    // The 24h check and rollover age the box, not the epoch it replaced into.
+    state.epochStartedAt = new Date().toISOString();
     const workdir = await resolveWorkdir(sandbox, createTimeout);
     state.workdir = workdir;
     await uploadWriter(sandbox, workdir);
@@ -330,17 +363,80 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     writeState(stateFile, state);
   }
 
+  /**
+   * Reattach to the box the previous shift left running and verify every
+   * line written since, so a box that died overnight is a failure rather
+   * than an unseen gap. Read-only: replacement stays with rollover/attach.
+   */
+  async function checkPreviousBox(): Promise<DayCheckResult> {
+    if (typeof compute.sandbox.getById !== 'function') return 'getById-unsupported';
+    const handle = await withTimeout(
+      compute.sandbox.getById(state.sandboxId!),
+      createTimeout,
+      'getById timed out',
+    ).catch((err: unknown) => {
+      log('24h check: getById failed', { level: 'warn', meta: { error: formatError(err) } });
+      return null;
+    });
+    if (!handle) return 'sandbox-gone';
+    dayCheckHandle = handle;
+    if (handle.sandboxId !== state.sandboxId) return 'sandbox-id-changed';
+    const startLines = state.verifiedLines;
+    for (let i = 0; i < DAY_CHECK_MAX_TAILS; i++) {
+      const res = await withTimeout(
+        handle.runCommand(tailCmd(state.workdir!, state.verifiedLines + 1), { timeout: TICK_TIMEOUT_MS - 5_000 }),
+        TICK_TIMEOUT_MS,
+        '24h check exec timed out',
+      ).catch((err: unknown) => {
+        log('24h check: exec failed', { level: 'warn', meta: { error: formatError(err) } });
+        return null;
+      });
+      const v = res ? verifyTail(res.stdout ?? '', state.verifiedLines, state.headHash, state.headTs) : null;
+      // Only a guest-clock echo proves the exec ran in the box.
+      if (!v || v.guestNowS === 0) return 'box-unreachable';
+      state.lastSeenAliveAt = new Date().toISOString();
+      state.verifiedLines += v.newLines;
+      state.headHash = v.lastHash;
+      state.headTs = v.lastTs;
+      state.pauseGaps += v.pauseGaps;
+      dayCheckLines = state.verifiedLines - startLines;
+      dayCheckPauseGaps += v.pauseGaps;
+      if (v.badLines > 0) return 'chain-corrupt';
+      if (v.newLines < TICK_MAX_LINES) {
+        // A reboot or a restore kills the detached writer: the chain stops
+        // growing and its head falls behind the guest clock.
+        const lagging = v.lastTs > 0 && v.guestNowS - v.lastTs > TICK_LAG_S;
+        return dayCheckLines === 0 || lagging ? 'writer-stalled' : 'survived';
+      }
+    }
+    return 'writer-stalled';
+  }
+
   try {
     // 1. Per-provider state from the last shift (missing/corrupt -> fresh).
     state = await step('state-load', async () => readState(stateFile), { reportConcurrency: false });
 
-    // 2. Epoch rollover: retire a 24h-old (daily) soak and start a fresh chain.
-    if (Date.now() - Date.parse(state.epochStartedAt) >= SOAK_EPOCH_MS) {
+    // 2. 24h check: score the box the previous shift left running before
+    // anything replaces it.
+    if (state.sandboxId) {
+      dayCheckAgeHours = Math.max(0, (Date.now() - Date.parse(state.epochStartedAt)) / 3_600_000);
+      dayCheck = await step('day-check', checkPreviousBox, { reportConcurrency: false });
+      if (dayCheck !== 'survived') {
+        log('24h check failed: the previous box did not stay alive and correct', {
+          level: 'warn',
+          meta: { result: dayCheck, sandboxId: state.sandboxId, ageHours: dayCheckAgeHours },
+        });
+      }
+      writeState(stateFile, state);
+    }
+
+    // 3. Epoch rollover: retire the ~24h-old box and start a fresh chain.
+    if (Date.now() - Date.parse(state.epochStartedAt) >= SOAK_EPOCH_MS - SOAK_ROLLOVER_SLACK_MS) {
       await step(
         'epoch-rollover',
         async () => {
           if (state.sandboxId && getByIdSupported) {
-            const old = await withTimeout(
+            const old = dayCheckHandle ?? await withTimeout(
               compute.sandbox.getById!(state.sandboxId!),
               createTimeout,
               'getById timed out',
@@ -354,7 +450,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
                   return false;
                 });
             }
-            if (!destroyed) {
+            if (!destroyed || old?.sandboxId !== state.sandboxId) {
               // getById couldn't hand us a handle (miss, timeout, or
               // unsupported) or the destroy failed — reap by id anyway.
               await reapById(state.sandboxId, 'epoch sandbox');
@@ -363,15 +459,17 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           // Carry still-pending orphans across the epoch reset — otherwise
           // freshState drops them and the leak becomes invisible again.
           const carriedOrphans = [...orphanIds()];
+          const retired = state.sandboxId !== null;
           state = freshState(state.epochIndex + 1);
           state.orphanedSandboxIds = carriedOrphans;
           writeState(stateFile, state);
+          if (retired) await sleep(SOAK_ROLLOVER_CREATE_DELAY_MS);
         },
         { reportConcurrency: false },
       );
     }
 
-    // 3. Attach: reattach to the persisted sandbox, or respawn when the box
+    // 4. Attach: reattach to the persisted sandbox, or respawn when the box
     // is gone / getById is unsupported / getById hands back a DIFFERENT
     // sandboxId. The soak is bound to a single sandbox id — a provider that
     // quietly recreates the box (e.g. from a snapshot) breaks the contract:
@@ -424,6 +522,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           (s) => s.destroy(),
         );
         state.sandboxId = sandbox.sandboxId;
+        state.epochStartedAt = new Date().toISOString();
         state.workdir = await resolveWorkdir(sandbox, createTimeout);
         state.verifiedLines = 0;
         state.headHash = '';
@@ -441,7 +540,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
       writeState(stateFile, state);
     })(), Math.max(ATTACH_TIMEOUT_MS, createTimeout * 5), 'attach timed out'));
 
-    // 4. Ensure the chain writer is alive. A dead writer on a live box is a
+    // 5. Ensure the chain writer is alive. A dead writer on a live box is a
     // writer restart; a box that cannot exec at all is a dead-box
     // replacement. Either way a stalled chain is a failed check, not a skip.
     await step('writer-check', async () => {
@@ -476,7 +575,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
       writeState(stateFile, state);
     });
 
-    // 5. Check loop: one exec per tick for the whole shift window. Pass iff
+    // 6. Check loop: one exec per tick for the whole shift window. Pass iff
     // the exec succeeded AND every new link verified AND the chain grew.
     await step('check-loop', async () => {
       shiftStartMs = Date.now();
@@ -539,7 +638,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     attachError = formatError(err);
     log('soak shift failed before/inside check loop', { level: 'warn', meta: { error: attachError } });
   } finally {
-    // 6. Persist state for the next shift. NEVER destroy the sandbox here —
+    // 7. Persist state for the next shift. NEVER destroy the sandbox here —
     // it is the test subject; only epoch rollover and dead-box replacement
     // destroy.
     await step(
@@ -562,6 +661,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
   // so a paused box's huge ts jump earns ~1s, not 3600s).
   const shiftElapsedS = shiftStartMs > 0 ? (Date.now() - shiftStartMs) / 1000 : 0;
   const coveragePct = shiftElapsedS > 0 ? Math.min(100, (coveredSeconds / shiftElapsedS) * 100) : 0;
+  const durabilityFailed = dayCheck !== null && dayCheck !== 'survived';
 
   measure({
     ticksAttempted,
@@ -580,7 +680,9 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     soakAgeHours,
     epochIndex: state.epochIndex,
     maxClockSkewS,
+    ...(dayCheckAgeHours !== null ? { dayCheckAgeHours, dayCheckLines, dayCheckPauseGaps } : {}),
     measured: attachError === undefined,
+    durabilityFailed,
     wallClockMs,
   });
 
@@ -605,7 +707,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     maxClockSkewS,
     lifetimeMs: lifetime?.lifetimeMs ?? null,
     maxLifetimeMs: lifetime?.maxLifetimeMs ?? null,
-    maxLifetimeShorterThanShift: lifetime?.maxShorterThanShift ?? false,
+    maxLifetimeShorterThanEpoch: lifetime?.maxShorterThanEpoch ?? false,
     lifetimeSource: lifetime?.source ?? null,
     defaultLifetimeMs: lifetime?.defaultLifetimeMs ?? null,
     lifetimeExtendable:
@@ -621,6 +723,11 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     epochStartedAt: state.epochStartedAt,
     lastCheckAt: state.lastCheckAt,
     lastSeenAliveAt: state.lastSeenAliveAt,
+    dayCheck,
+    dayCheckAgeHours,
+    dayCheckLines,
+    dayCheckPauseGaps,
+    durabilityFailed,
     attachError: attachError ?? null,
     measured: attachError === undefined,
     wallClockMs,

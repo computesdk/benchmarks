@@ -41,11 +41,13 @@ export function burstLegacyScore(records: readonly ScoredRecord[]): number {
   ));
 }
 
-/** Mirror the v1 measured:true gate; percentages remain pass/fail coverage. */
+/** Mirror the runner's measured:true, durabilityFailed:false gate; percentages remain pass/fail coverage. */
 export function soakLegacyScore(records: readonly ScoredRecord[]): number {
   const uptime = medianOfCompleted(records, 'uptimePct');
   const integrity = medianOfCompleted(records, 'integrityPct');
-  return roundRunnerScore(completedRate(records, 'measured') * (
+  const passed = records.length === 0 ? 0 : records.filter((record) => record.status === 'success' &&
+    record.data?.measured === true && record.data?.durabilityFailed === false).length / records.length;
+  return roundRunnerScore(passed * (
     0.7 * (uptime === undefined ? 0 : Math.min(100, Math.max(0, uptime))) +
     0.3 * (integrity === undefined ? 0 : Math.min(100, Math.max(0, integrity)))
   ));

@@ -15,16 +15,29 @@ import {
   writerAliveCmd,
 } from "./sandbox-soak.js";
 
-const SHIFT = 355 * 60_000;
+const EPOCH = 24 * 3_600_000;
 
-// Unknown cap: the shift is still requested instead of the adapter default.
-const unknown = soakLifetime("luxor", SHIFT);
-assert.equal(unknown.lifetimeMs, SHIFT + SOAK_LIFETIME_HEADROOM_MS);
+// Unknown cap: the 24h epoch is requested, not the ~6h shift or the adapter default.
+const unknown = soakLifetime("luxor", EPOCH);
+assert.equal(unknown.lifetimeMs, EPOCH + SOAK_LIFETIME_HEADROOM_MS);
 assert.equal(unknown.source, "requested");
 assert.equal(unknown.maxLifetimeMs, null);
-assert.equal(unknown.maxShorterThanShift, false);
+assert.equal(unknown.maxShorterThanEpoch, false);
 
-assert.equal(soakLifetime("x", SHIFT, { maxMs: 3_600_000 }).source, "sdk");
+// A known cap still bounds the request.
+const e2b = soakLifetime("e2b", EPOCH);
+assert.equal(e2b.lifetimeMs, EPOCH);
+assert.equal(e2b.source, "table");
+assert.equal(e2b.maxShorterThanEpoch, false);
+
+// A cap shorter than the epoch cannot reach the 24h check.
+const superserve = soakLifetime("superserve", EPOCH);
+assert.equal(superserve.lifetimeMs, 6 * 3_600_000);
+assert.equal(superserve.maxShorterThanEpoch, true);
+
+const sdk = soakLifetime("x", EPOCH, { maxMs: 3_600_000 });
+assert.equal(sdk.source, "sdk");
+assert.equal(sdk.lifetimeMs, 3_600_000);
 
 const sh = (cmd: string) =>
   execFileSync("sh", ["-c", cmd], { encoding: "utf8" });
