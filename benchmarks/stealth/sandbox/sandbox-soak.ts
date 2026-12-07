@@ -87,10 +87,8 @@ export const SOAK_MAX_LIFETIME_MS: Record<string, number> = {
   promigence: 24 * 3_600_000,
   isorun: 24 * 3_600_000,
   beam: 24 * 3_600_000,
-  // Provider-reported cap (Superserve team, Nov 2026): create accepts
-  // timeoutSeconds <= 21600, so its box is requested at 6h and cannot reach
-  // the 24h check.
-  superserve: 6 * 3_600_000,
+  // Superserve accepts timeoutSeconds up to 604800 (seven days).
+  superserve: 7 * 24 * 3_600_000,
 };
 
 /** Covers cron start jitter plus the next day's 24h check. */
