@@ -1,0 +1,194 @@
+name: Stealth — Sandbox CPU (Real Workloads)
+
+on:
+  # Parked until the cpu-real-workloads-v1 GitHub Release bundles are published
+  # via .github/workflows/cpu-real-workloads-bundle.yml. Uncomment once live
+  # (22:00 UTC is an open slot in the hourly-staggered sandbox suite schedule).
+  # schedule:
+  #   - cron: '0 22 * * *'
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: 'Run only this provider (empty = all)'
+        required: false
+        default: ''
+        type: string
+      dry_run:
+        description: 'Skip ingestion into benchmarks-platform'
+        required: true
+        default: true
+        type: boolean
+      iterations:
+        description: 'Rounds per market size tier (iterations x 4 tiers = total sandboxes; 3 = 12 sandboxes, 1 for smoke)'
+        required: true
+        default: '3'
+        type: string
+      bundle_base_url:
+        description: 'Optional HTTPS base URL overriding the release download location (SHA-256 remains pinned)'
+        required: false
+        default: ''
+        type: string
+      benchmark_slug:
+        description: 'Benchmark slug for platform ingestion'
+        required: true
+        default: 'sandbox-cpu-real-workloads'
+        type: string
+      benchmark_name:
+        description: 'Benchmark name for platform ingestion'
+        required: true
+        default: 'Sandbox CPU (Real Workloads)'
+        type: string
+      trigger_source:
+        description: 'Recorded on platform runs as their trigger (e.g. platform-retrigger); leave empty for a plain manual run'
+        required: false
+        default: ''
+        type: string
+      trigger_requested_by:
+        description: 'Who asked for this run (e.g. the platform org slug); recorded alongside trigger_source'
+        required: false
+        default: ''
+        type: string
+      trigger_request_id:
+        description: 'Platform re-trigger request id; recorded so the platform can link this run back to the request'
+        required: false
+        default: ''
+        type: string
+
+concurrency:
+  group: sandbox-cpu-real-workloads-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  BENCHMARK_NAME: ${{ github.event.inputs.benchmark_name || (github.event_name == 'schedule' && 'Sandbox CPU (Real Workloads) - Stealth') || 'Sandbox CPU (Real Workloads)' }}
+  BENCHMARK_SLUG: ${{ github.event.inputs.benchmark_slug || (github.event_name == 'schedule' && 'sandbox-cpu-real-workloads-stealth') || 'sandbox-cpu-real-workloads' }}
+
+jobs:
+  providers:
+    name: Provider matrix
+    runs-on: namespace-profile-default
+    outputs:
+      list: ${{ steps.list.outputs.providers }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: list
+        run: |
+          node -e "const s=require('fs').readFileSync('benchmarks/stealth/sandbox/providers.ts','utf8');console.log('providers='+JSON.stringify([...s.matchAll(/^\s*name:\s*'([^']+)'/gm)].map(m=>m[1])))" >> "$GITHUB_OUTPUT"
+
+  bench:
+    name: bench-${{ matrix.provider }}
+    runs-on: namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal
+    needs: providers
+    # Up to 3 rounds x 4 size tiers = 12 fresh sandboxes. Each sandbox downloads
+    # one pre-built bundle, runs 1 warm-up + 3 timed passes with a per-workload
+    # time cap (120s) and a 420s per-sandbox ceiling (12 x 7m = 84m worst case).
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      BENCH_RESULTS_DIR: results/current-${{ github.run_id }}-${{ github.run_attempt }}/${{ matrix.provider }}
+      SHOULD_RUN: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.provider == '' || github.event.inputs.provider == matrix.provider }}
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: ${{ fromJSON(needs.providers.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.SHOULD_RUN == 'true'
+      # ComputeSDK runners get no GitHub OIDC token, so nscloud-setup's
+      # `nsc auth exchange-github-token` cannot work there. Pre-seed the
+      # workload token file it checks for when NSC_TOKEN is available.
+      - name: Seed Namespace token file
+        if: env.SHOULD_RUN == 'true'
+        env:
+          NSC_TOKEN: ${{ secrets.NSC_TOKEN }}
+        run: |
+          if [ -n "${NSC_TOKEN:-}" ] && [ ! -f /var/run/nsc/token.json ]; then
+            mkdir -p /var/run/nsc
+            case "$NSC_TOKEN" in
+              \{*) printf '%s\n' "$NSC_TOKEN" > /var/run/nsc/token.json ;;
+              *) printf '{"bearer_token":"%s"}\n' "$NSC_TOKEN" > /var/run/nsc/token.json ;;
+            esac
+            chmod 600 /var/run/nsc/token.json
+            echo "NSC_DOCKER_LOGIN=1" >> "$GITHUB_ENV"
+            echo "NSC_CONTAINER_REGISTRY=nscr.io" >> "$GITHUB_ENV"
+          fi
+      - uses: namespacelabs/nscloud-setup@v0
+        if: env.SHOULD_RUN == 'true'
+      - uses: pnpm/action-setup@v4
+        if: env.SHOULD_RUN == 'true'
+      - uses: actions/setup-node@v4
+        if: env.SHOULD_RUN == 'true'
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        if: env.SHOULD_RUN == 'true'
+        run: pnpm install
+      - name: Build workspace packages
+        if: env.SHOULD_RUN == 'true'
+        run: pnpm -r --filter './packages/**' run build
+      - name: Build E2B template with 8 vCPU / 16 GiB
+        if: env.SHOULD_RUN == 'true' && matrix.provider == 'e2b'
+        run: |
+          . ./benchmarks/stealth/scripts/load-vault-secrets.sh '^(E2B_API_KEY)'
+          npx tsx benchmarks/stealth/scripts/build-e2b-template.ts
+      - name: Build Mosaic environment with 8 vCPU / 16 GiB
+        if: env.SHOULD_RUN == 'true' && matrix.provider == 'mosaic'
+        run: |
+          . ./benchmarks/stealth/scripts/load-vault-secrets.sh '^(MOSAIC_API_URL|MOSAIC_API_TOKEN)'
+          npx tsx benchmarks/stealth/scripts/build-mosaic-environment.ts
+      - name: Find Northflank plan for 8 vCPU / 16 GiB
+        if: env.SHOULD_RUN == 'true' && matrix.provider == 'northflank'
+        run: |
+          . ./benchmarks/stealth/scripts/load-vault-secrets.sh '^(NORTHFLANK_TOKEN|NORTHFLANK_PROJECT_ID)'
+          npx tsx benchmarks/stealth/scripts/find-northflank-plan.ts
+      - name: Run Sandbox CPU (Real Workloads) benchmark
+        if: env.SHOULD_RUN == 'true'
+        id: run-bench
+        env:
+          NSC_TOKEN: ${{ secrets.NSC_TOKEN }}
+          PROVIDER: ${{ matrix.provider }}
+          ARCHIL_EXECUTION: persistent
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+          ITERATIONS: ${{ github.event.inputs.iterations || '3' }}
+          BENCH_BUNDLE_BASE_URL: ${{ github.event.inputs.bundle_base_url || '' }}
+          BENCHMARKS_PLATFORM_API_KEY: ${{ secrets.BENCHMARKS_PLATFORM_API_KEY }}
+          BENCHMARKS_PLATFORM_URL: ${{ secrets.BENCHMARKS_PLATFORM_URL }}
+          RUN_KEY: ${{ github.run_id }}
+          BENCH_TRIGGER_SOURCE: ${{ github.event.inputs.trigger_source || '' }}
+          BENCH_TRIGGER_REQUESTED_BY: ${{ github.event.inputs.trigger_requested_by || '' }}
+          BENCH_TRIGGER_REQUEST_ID: ${{ github.event.inputs.trigger_request_id || '' }}
+          LIGHTNING_INSTANCE_TYPE: cpu-8
+          ARKER_PLATFORMS: graviton4
+        run: |
+          . ./benchmarks/stealth/scripts/load-vault-secrets.sh "$(benchmarks/stealth/scripts/vault-keys.sh benchmarks/stealth/sandbox/providers.ts --provider "${{ matrix.provider }}" BENCHMARKS_PLATFORM_API_KEY ARCHIL_DISK_ID_SANDBOX)"
+          if [ "${{ matrix.provider }}" = "daytona" ]; then
+            pnpm exec tsx benchmarks/scripts/prepare-daytona-image.ts
+          fi
+          if [ -n "${ARCHIL_DISK_ID_SANDBOX:-}" ]; then export ARCHIL_DISK_ID="$ARCHIL_DISK_ID_SANDBOX"; fi
+
+          set -o pipefail
+          mkdir -p "$BENCH_RESULTS_DIR"
+          [ -z "$BENCHMARKS_PLATFORM_URL" ] && unset BENCHMARKS_PLATFORM_URL
+          [ -z "$BENCHMARKS_PLATFORM_API_KEY" ] && unset BENCHMARKS_PLATFORM_API_KEY
+          if [ -z "$BENCH_BUNDLE_BASE_URL" ]; then
+            unset BENCH_BUNDLE_BASE_URL
+          elif [[ ! "$BENCH_BUNDLE_BASE_URL" =~ ^https://[a-zA-Z0-9._:/-]+$ ]]; then
+            echo "Invalid bundle_base_url input: ${BENCH_BUNDLE_BASE_URL}" >&2; exit 1
+          fi
+          if [[ ! "$PROVIDER" =~ ^[a-zA-Z0-9_-]+$ ]]; then
+            echo "Invalid provider input: ${PROVIDER}" >&2; exit 1
+          fi
+          if [[ ! "$ITERATIONS" =~ ^[0-9]+$ ]]; then
+            echo "Invalid iterations input: ${ITERATIONS}" >&2; exit 1
+          fi
+          BENCH_ARGS=(benchmarks/stealth/sandbox/cpu-real-workloads.bench.ts --provider "$PROVIDER" --iterations "$ITERATIONS" --run-key "$RUN_KEY")
+          if [ "${DRY_RUN}" == "true" ]; then
+            BENCH_ARGS+=(--no-ingest)
+          fi
+          echo "Running: pnpm bench:stealth ${BENCH_ARGS[*]}"
+          pnpm bench:stealth "${BENCH_ARGS[@]}" | tee "$BENCH_RESULTS_DIR/run.log"

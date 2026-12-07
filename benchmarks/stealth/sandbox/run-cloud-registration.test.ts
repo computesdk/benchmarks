@@ -28,6 +28,7 @@ async function main() {
 
   const workflowNames: Record<string, string> = {
     cpu: 'sandbox-cpu',
+    'cpu-real-workloads': 'sandbox-cpu-real-workloads',
     'filesystem-snapshot': 'filesystem-snapshot',
     'oci-tti': 'oci-tti',
     'os-capabilities': 'os-capabilities',
