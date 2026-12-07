@@ -219,7 +219,7 @@
     "@computesdk/freestyle": "^0.2.29",
     "@computesdk/gcp": "^0.1.21",
     "@computesdk/givemeanode": "^1.2.25",
-    "@computesdk/gravixlayer": "^1.0.27",
+    "@computesdk/gravixlayer": "^1.0.32",
     "@computesdk/groundbox": "^1.1.1",
     "@computesdk/heaven": "^1.0.1",
     "@computesdk/hopx": "^0.2.55",
@@ -280,7 +280,7 @@
     "dotenv": "^18.0.10",
     "e2b": "^2.67.1",
     "fflate": "^0.8.3",
-    "gravixlayer": "^0.1.55",
+    "gravixlayer": "^0.1.62",
     "microsandbox": "^0.7.16",
     "modal": "^0.11.2",
     "novita-sandbox": "^2.1.5",
@@ -303,6 +303,7 @@
   "packageManager": "pnpm@10.33.0",
   "pnpm": {
     "overrides": {
+      "gravixlayer": "^0.1.62",
       "@tensorlakeai/tensorlake": "0.5.165",
       "ink>es-toolkit": "1.53.0"
     }
