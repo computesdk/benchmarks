@@ -57,7 +57,7 @@ env:
 jobs:
   bench:
     name: bench-${{ matrix.provider }}
-    runs-on: ${{ matrix.provider == 'browserbase' && 'computesdk:computesdk:aws-us-west-2' || 'namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal' }}
+    runs-on: ${{ matrix.provider == 'browserbase' && 'computesdk:computesdk:aws-us-west-2' || 'computesdk:namespace' }}
     timeout-minutes: 60
     permissions:
       contents: read

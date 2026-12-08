@@ -59,7 +59,7 @@ jobs:
     name: bench
     # One job, not a per-provider matrix: `groupBy: 'round'` interleaves every
     # provider on the same URL in the same process, which a matrix would split.
-    runs-on: namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal
+    runs-on: computesdk:namespace
     timeout-minutes: 60
     permissions:
       contents: read

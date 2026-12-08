@@ -62,7 +62,7 @@ env:
 jobs:
   bench:
     name: bench-${{ matrix.provider }}
-    runs-on: ${{ matrix.provider == 'tigris' && 'computesdk:computesdk:aws-us-west-2' || 'namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal' }}
+    runs-on: ${{ matrix.provider == 'tigris' && 'computesdk:computesdk:aws-us-west-2' || 'computesdk:namespace' }}
     # Eight cells x ~1,052 GETs each, plus corpus seeding when requested —
     # a throttled provider burns most of the 15m platform default.
     timeout-minutes: 120

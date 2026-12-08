@@ -50,7 +50,7 @@ env:
 jobs:
   providers:
     name: Provider matrix
-    runs-on: namespace-profile-default
+    runs-on: computesdk:namespace
     outputs:
       list: ${{ steps.list.outputs.providers }}
     steps:
@@ -64,7 +64,7 @@ jobs:
 
   bench:
     name: bench-${{ matrix.provider }}
-    runs-on: namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal
+    runs-on: computesdk:namespace
     needs: providers
     # Two sandboxes, two CRIU installs, and a chunked image transfer.
     timeout-minutes: 60

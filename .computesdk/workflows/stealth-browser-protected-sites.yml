@@ -62,7 +62,7 @@ env:
 jobs:
   bench:
     name: bench-${{ matrix.provider }}
-    runs-on: namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal
+    runs-on: computesdk:namespace
     # 6 sites x 2 iterations x up to ~3min per visit (challenge waits),
     # serialized per provider on slower stealth stacks.
     timeout-minutes: 120

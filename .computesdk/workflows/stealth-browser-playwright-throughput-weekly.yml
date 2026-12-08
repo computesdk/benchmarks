@@ -66,7 +66,7 @@ jobs:
     # split the comparison across machines. --provider stays a diagnostic
     # escape via the `provider` input.
     name: bench
-    runs-on: namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal
+    runs-on: computesdk:namespace
     # 100 sessions x (provision+connect+50-action loop+release) can exceed the 15m
     # platform default when a provider queues sessions.
     timeout-minutes: 120

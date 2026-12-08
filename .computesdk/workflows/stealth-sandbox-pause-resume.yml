@@ -73,7 +73,7 @@ env:
 jobs:
   providers:
     name: Provider matrix
-    runs-on: namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal
+    runs-on: computesdk:namespace
     outputs:
       list: ${{ steps.list.outputs.providers }}
     steps:
@@ -87,7 +87,7 @@ jobs:
 
   bench:
     name: Bench ${{ matrix.provider }}
-    runs-on: namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal
+    runs-on: computesdk:namespace
     needs: providers
     # A native pause/resume or box-identity hibernate round-trip on slower
     # providers can exceed the 15m platform default.

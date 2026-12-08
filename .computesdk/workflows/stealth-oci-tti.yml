@@ -68,7 +68,7 @@ jobs:
   materialize:
     name: materialize-${{ matrix.provider }}
     if: github.event_name == 'workflow_dispatch' && inputs.materialize == true
-    runs-on: namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal
+    runs-on: computesdk:namespace
     timeout-minutes: 60
     permissions:
       contents: read
@@ -183,7 +183,7 @@ jobs:
     name: commit-artifacts
     needs: materialize
     if: always() && github.event_name == 'workflow_dispatch' && inputs.materialize == true
-    runs-on: ubuntu-latest
+    runs-on: computesdk:namespace
     permissions:
       contents: write
     steps:
@@ -231,7 +231,7 @@ jobs:
   bench:
     name: bench-${{ matrix.provider }}
     if: github.event_name == 'schedule' || inputs.materialize != true
-    runs-on: namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal
+    runs-on: computesdk:namespace
     timeout-minutes: 60
     permissions:
       contents: read

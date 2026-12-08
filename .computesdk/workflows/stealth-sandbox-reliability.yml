@@ -18,7 +18,7 @@ permissions: {}
 jobs:
   sandbox-reliability:
     name: Sandbox Reliability
-    runs-on: ubuntu-latest
+    runs-on: computesdk:namespace
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4

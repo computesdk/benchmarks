@@ -62,7 +62,7 @@ env:
 jobs:
   bench:
     name: bench-${{ matrix.provider }}
-    runs-on: ${{ matrix.provider == 'tigris' && 'computesdk:computesdk:aws-us-west-2' || 'namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal' }}
+    runs-on: ${{ matrix.provider == 'tigris' && 'computesdk:computesdk:aws-us-west-2' || 'computesdk:namespace' }}
     # Four cells x 200 range GETs (~210 MiB read), plus a one-time 1 GiB
     # fixture upload the first time a provider runs.
     timeout-minutes: 120
