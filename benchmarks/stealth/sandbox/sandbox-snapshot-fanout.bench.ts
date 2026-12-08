@@ -30,6 +30,7 @@ import type { JsonObject } from '@benchsdk/client';
 import { defineBenchmarkConfig, defineTask, TaskError } from '@benchsdk/runner';
 import { reciprocalScoring } from '../src/util/scoring.js';
 import { providers } from './providers.js';
+import { snapshotCompute } from './snapshot-compute.js';
 import type { ProviderConfig } from './types.js';
 import {
   DEFAULT_FANOUT_COUNT,
@@ -38,7 +39,7 @@ import {
   writeSnapshotFanoutLegacyResults,
 } from './sandbox-snapshot-fanout.js';
 import { formatError } from '../src/util/error.js';
-import { drainLateCleanups, withTimeout } from '../src/util/timeout.js';
+import { drainLateCleanups, retryCleanup, withTimeout } from '../src/util/timeout.js';
 import {
   CREATE_TIMEOUT_MS,
   DESTROY_TIMEOUT_MS,
@@ -58,7 +59,6 @@ import {
   withSnapshotCreateOptions,
   type SnapshotDirSource,
   verifyFiles,
-  type Compute,
   type FileExpectation,
   type SnapshotSandbox,
   type VerifyOutcome,
@@ -134,7 +134,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
   const { participant, log, step, measure } = ctx;
   const p = participant;
 
-  const compute = p.createCompute() as Compute;
+  const compute = snapshotCompute(p);
   const createTimeout = p.timeout ?? CREATE_TIMEOUT_MS;
   const cleanupTimeout = p.destroyTimeoutMs ?? DESTROY_TIMEOUT_MS;
   const fanoutCount = resolveFanoutCount();
@@ -222,6 +222,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
             compute.snapshot!.create(sandbox!.sandboxId, { name: `snap-fanout-${runId}`, scope: 'full' }),
             createTimeout,
             'Snapshot creation timed out',
+            p.name === 'createos' ? (late) => compute.snapshot!.delete(late.id) : undefined,
           ),
         );
         snapshotCreateMs = performance.now() - snapStart;
@@ -287,7 +288,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         // that fails to launch is recorded with its elapsed time + error
         // rather than rejecting the batch — the fanout question is about
         // the whole group, including partial failures.
-        const restoreOptions = buildRestoreOptions(p.sandboxOptions, snapshot.id);
+        const restoreOptions = buildRestoreOptions(p.sandboxOptions, snapshot.id, p.name);
 
         const fanoutStart = performance.now();
         const restores = await step('fanout_restore', async () => {
@@ -395,11 +396,9 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           );
         }
         if (snapshotId && compute.snapshot && !snapshotIsBoxIdentity) {
-          await withTimeout(
-            compute.snapshot.delete(snapshotId),
-            cleanupTimeout,
-            'Snapshot delete timeout',
-          ).catch((err: unknown) =>
+          const snapshot = compute.snapshot;
+          const id = snapshotId;
+          await retryCleanup(() => withTimeout(snapshot.delete(id), cleanupTimeout, 'Snapshot delete timeout')).catch((err: unknown) =>
             log('snapshot delete failed', { level: 'warn', meta: { error: formatError(err) } }),
           );
         }

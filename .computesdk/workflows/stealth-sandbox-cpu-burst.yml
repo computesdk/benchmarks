@@ -128,6 +128,11 @@ jobs:
       - name: Build workspace packages
         if: env.SHOULD_RUN == 'true'
         run: pnpm -r --filter './packages/**' run build
+      - name: Build Superserve burst template with 1-4 vCPU / 2 GiB
+        if: env.SHOULD_RUN == 'true' && matrix.provider == 'superserve'
+        run: |
+          . ./benchmarks/stealth/scripts/load-vault-secrets.sh '^(SUPERSERVE_API_KEY)'
+          npx tsx benchmarks/stealth/scripts/build-superserve-burst-template.ts
       - name: Run Sandbox CPU Burst benchmark
         if: env.SHOULD_RUN == 'true'
         id: run-bench
@@ -146,6 +151,10 @@ jobs:
           BENCH_TRIGGER_REQUEST_ID: ${{ github.event.inputs.trigger_request_id || '' }}
         run: |
           . ./benchmarks/stealth/scripts/load-vault-secrets.sh "$(benchmarks/stealth/scripts/vault-keys.sh benchmarks/stealth/sandbox/providers.ts --provider "${{ matrix.provider }}" BENCHMARKS_PLATFORM_API_KEY ARCHIL_DISK_ID_SANDBOX)"
+          # Register/reuse the image before the runner starts its timers.
+          if [ "${{ matrix.provider }}" = "daytona" ]; then
+            pnpm exec tsx benchmarks/scripts/prepare-daytona-image.ts
+          fi
           if [ -n "${ARCHIL_DISK_ID_SANDBOX:-}" ]; then export ARCHIL_DISK_ID="$ARCHIL_DISK_ID_SANDBOX"; fi
 
           set -o pipefail

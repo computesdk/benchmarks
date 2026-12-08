@@ -108,6 +108,9 @@ jobs:
           - styne
           - groundbox
           - orble
+          - pethost
+          - heaven
+          - kubi
           - tangle
           - superserve
           - luxor
@@ -211,6 +214,9 @@ jobs:
             styne) PROVIDER_KEYS='STYNE_API_KEY' ;;
             groundbox) PROVIDER_KEYS='GROUNDBOX_API_KEY' ;;
             orble) PROVIDER_KEYS='ORBLE_API_KEY' ;;
+            pethost) PROVIDER_KEYS='PETHOST_TOKEN' ;;
+            heaven) PROVIDER_KEYS='HEAVEN_API_KEY' ;;
+            kubi) PROVIDER_KEYS='KUBI_API_KEY' ;;
             tangle) PROVIDER_KEYS='TANGLE_API_KEY' ;;
             superserve) PROVIDER_KEYS='SUPERSERVE_API_KEY' ;;
             luxor) PROVIDER_KEYS='TENKI_API_KEY' ;;
@@ -226,6 +232,10 @@ jobs:
             KEYS="^(${COMMON_KEYS})="
           fi
           . ./benchmarks/stealth/scripts/load-vault-secrets.sh "$KEYS"
+          # Register/reuse the image before the runner starts its timers.
+          if [ "${{ matrix.provider }}" = "daytona" ]; then
+            pnpm exec tsx benchmarks/scripts/prepare-daytona-image.ts
+          fi
           if [ -n "${ARCHIL_DISK_ID_FILESYSTEM:-}" ]; then export ARCHIL_DISK_ID="$ARCHIL_DISK_ID_FILESYSTEM"; fi
 
           set -o pipefail

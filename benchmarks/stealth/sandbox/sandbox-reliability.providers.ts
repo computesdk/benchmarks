@@ -11,10 +11,12 @@ import { cloudRun } from '@computesdk/gcp/cloud-run';
 import { cloudflare } from '@computesdk/cloudflare';
 import { createosSandbox } from '@computesdk/createos-sandbox';
 import { daytona } from '@computesdk/daytona';
+import { daytonaSandboxOptions } from '../../sandbox/daytona-options.js';
 import { e2b } from '@computesdk/e2b';
 import { ec2Firecrab } from '@computesdk/ec2-firecrab';
 import { freestyle } from '@computesdk/freestyle';
 import { givemeanode } from '@computesdk/givemeanode';
+import { gravixlayer } from '@computesdk/gravixlayer';
 import { isorun } from '@computesdk/isorun';
 // import { lelantos } from '@computesdk/lelantos';
 import { modal } from '@computesdk/modal';
@@ -34,6 +36,9 @@ import { sprites } from '@computesdk/sprites';
 import { styne } from '@computesdk/styne';
 import { groundbox } from '@computesdk/groundbox';
 import { orble } from '@computesdk/orble';
+import { pethost } from '@computesdk/pethost';
+import { heaven } from '@computesdk/heaven';
+import { kubi } from '@computesdk/kubi';
 import { tangle } from '@computesdk/tangle';
 import { superserve } from '@computesdk/superserve';
 import { tenki } from '@computesdk/tenki';
@@ -139,7 +144,7 @@ export const providers: ProviderConfig[] = [
     name: 'daytona',
     requiredEnvVars: ['DAYTONA_API_KEY'],
     createCompute: () => daytona({ apiKey: process.env.DAYTONA_API_KEY! }),
-    sandboxOptions: { autoStopInterval: 15, autoDeleteInterval: 0, snapshotId: 'daytona-8cpu-16gb' },
+    sandboxOptions: daytonaSandboxOptions(),
   },
   {
     name: 'e2b',
@@ -193,6 +198,16 @@ export const providers: ProviderConfig[] = [
     name: 'sfcompute',
     requiredEnvVars: ['GMN_TOKEN'],
     createCompute: () => givemeanode({ apiKey: process.env.GMN_TOKEN!, baseUrl: process.env.GMN_API_HOST }),
+  },
+  {
+    name: 'gravixlayer',
+    requiredEnvVars: ['GRAVIXLAYER_API_KEY'],
+    createCompute: () =>
+      gravixlayer({
+        apiKey: process.env.GRAVIXLAYER_API_KEY!,
+        cloud: process.env.GRAVIXLAYER_CLOUD ?? 'gravix',
+        region: process.env.GRAVIXLAYER_REGION ?? 'us-central-1',
+      }),
   },
   {
     name: 'isorun',
@@ -309,6 +324,21 @@ export const providers: ProviderConfig[] = [
     name: 'orble',
     requiredEnvVars: ['ORBLE_API_KEY'],
     createCompute: () => orble({ apiKey: process.env.ORBLE_API_KEY! }),
+  },
+  {
+    name: 'pethost',
+    requiredEnvVars: ['PETHOST_TOKEN'],
+    createCompute: () => pethost({ token: process.env.PETHOST_TOKEN! }),
+  },
+  {
+    name: 'heaven',
+    requiredEnvVars: ['HEAVEN_API_KEY'],
+    createCompute: () => heaven({ apiKey: process.env.HEAVEN_API_KEY! }),
+  },
+  {
+    name: 'kubi',
+    requiredEnvVars: ['KUBI_API_KEY'],
+    createCompute: () => kubi({ apiKey: process.env.KUBI_API_KEY! }),
   },
   {
     name: 'tangle',

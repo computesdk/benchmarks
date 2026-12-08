@@ -23,10 +23,11 @@ import type { JsonObject } from '@benchsdk/client';
 import { defineBenchmarkConfig, defineTask, TaskError } from '@benchsdk/runner';
 import { reciprocalScoring } from '../src/util/scoring.js';
 import { providers } from './providers.js';
+import { snapshotCompute } from './snapshot-compute.js';
 import type { ProviderConfig } from './types.js';
 import { SNAPSHOT_CEILINGS_MS, SUITE_CONFIG, writeSnapshotLegacyResults } from './sandbox-snapshot.js';
 import { formatError } from '../src/util/error.js';
-import { drainLateCleanups, withTimeout } from '../src/util/timeout.js';
+import { drainLateCleanups, retryCleanup, withTimeout } from '../src/util/timeout.js';
 import {
   CREATE_TIMEOUT_MS,
   DESTROY_TIMEOUT_MS,
@@ -47,17 +48,13 @@ import {
   snapshotCapabilityMeta,
   withSnapshotCreateOptions,
   verifyFiles,
-  type Compute,
   type FileExpectation,
   type SnapshotSandbox,
 } from '../src/util/snapshot.js';
 import { SNAPSHOT_MATRIX_SPEC, uploadSnapshotMatrix } from '../src/util/snapshot-matrix.js';
 
 
-/** miosa's default SOMA runtime has no snapshots; firecracker does. */
-const participants: ProviderConfig[] = providers.map((p) =>
-  p.name === 'miosa' ? { ...p, sandboxOptions: { ...p.sandboxOptions, runtime: 'firecracker' } } : p,
-);
+const participants: ProviderConfig[] = providers;
 
 export const config = defineBenchmarkConfig({
   // Index type: the platform renders the run as a providers × stages matrix
@@ -127,7 +124,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
   const { participant, log, step, measure } = ctx;
   const p = participant;
 
-  const compute = p.createCompute() as Compute;
+  const compute = snapshotCompute(p);
   const createTimeout = p.timeout ?? CREATE_TIMEOUT_MS;
   const cleanupTimeout = p.destroyTimeoutMs ?? DESTROY_TIMEOUT_MS;
 
@@ -210,6 +207,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
             compute.snapshot!.create(sandbox!.sandboxId, { name: `snap-${runId}`, scope: 'full' }),
             createTimeout,
             'Snapshot creation timed out',
+            p.name === 'createos' ? (late) => compute.snapshot!.delete(late.id) : undefined,
           ),
         );
         snapshotCreateMs = performance.now() - snapStart;
@@ -277,7 +275,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           );
         }
 
-        const restoreOptions = buildRestoreOptions(p.sandboxOptions, snapshot.id);
+        const restoreOptions = buildRestoreOptions(p.sandboxOptions, snapshot.id, p.name);
 
         const restoreStart = performance.now();
         restoredSandbox = await step('snapshot-restore', () =>
@@ -346,7 +344,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     if (snapshotId && compute.snapshot && !snapshotIsBoxIdentity) {
       await step(
         'snapshot-delete',
-        () => withTimeout(compute.snapshot!.delete(snapshotId!), cleanupTimeout, 'Snapshot delete timeout'),
+        () => retryCleanup(() => withTimeout(compute.snapshot!.delete(snapshotId!), cleanupTimeout, 'Snapshot delete timeout')),
         { reportConcurrency: false },
       ).catch((err: unknown) =>
         log('snapshot delete failed', { level: 'warn', meta: { error: formatError(err) } }),

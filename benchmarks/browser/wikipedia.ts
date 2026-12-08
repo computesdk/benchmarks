@@ -22,3 +22,29 @@ export async function seedWikipediaCookie(context: Pick<BrowserContext, 'addCook
     throw new Error(`Wikipedia cookie setup failed: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   }
 }
+
+/**
+ * Returns true if an href points to an English Wikipedia article rather than
+ * a namespace page (Help:, File:, Special:) or another Wikimedia project
+ * (such as foundation.wikimedia.org/wiki/Maps_Terms_of_Use or en.wiktionary.org).
+ */
+export function isArticleLink(href: string | null): boolean {
+  if (!href) return false;
+  let url: URL;
+  try {
+    url = new URL(href, 'https://en.wikipedia.org');
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
+  if (url.host !== 'en.wikipedia.org' || url.username || url.password) return false;
+  if (!url.pathname.startsWith('/wiki/') || url.search) return false;
+  const rawTitle = url.pathname.slice('/wiki/'.length);
+  if (!rawTitle || rawTitle.includes(':')) return false;
+  try {
+    const title = decodeURIComponent(rawTitle);
+    return title.length > 0 && !title.includes(':');
+  } catch {
+    return false;
+  }
+}

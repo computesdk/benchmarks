@@ -24,7 +24,7 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // (persistent mode only; ignored on the shared-disk exec path).
   archil:       { vcpus: 8, memoryMiB: 16384 },
   arker:        { templateId: 'ubuntu-full-8' },           // 8 vCPU / 16 GiB golden
-  modal:        { cpu: 4, cpuLimit: 4, memoryMiB: 16384, templateId: 'node:22' }, // Modal: 1 core = 2 vCPUs, so 4 cores = 8 vCPUs
+  modal:        { ...PROVIDER_SIZE_OPTIONS.modal.xlarge },  // 8 vCPU / 16 GiB, reserved
   luxor:        { cpuCores: 8, memoryMb: 16384, diskSizeGb: 20 }, // default disk cannot hold the OpenCode install
   tensorlake:   { cpus: 8, memoryMb: 16000 },               // per-sandbox RAM cap is 16000 MB
   isorun:       { vcpus: 8, memMiB: 16384 },
@@ -60,20 +60,35 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // selects sandbox-lg (8 vCPU / 32 GiB). The actual memory is reported by the
   // benchmark script, so the mismatch is visible in results.
   sfcompute:  { vcpus: 8, memoryMiB: 16384 },
-  gravixlayer:  { templateId: 'base-large' },                  // largest built-in: 4 vCPU / 8 GiB (no 8/16 template)
+  gravixlayer:  { templateId: 'base-xlarge' },                 // built-in 8 vCPU / 16 GiB tier
   // Sandbox0 exposes only memory. Overrides the 128 MiB TTI size;
   // getSandboxOptionsWithResources preserves hardTtl from providers.ts.
   sandbox0:     { memory: 16384 },
+  uno:          { vcpus: 8, memoryMiB: 16384, diskMiB: 20480 }, // default 10 GB disk is below the 14,000 MiB free floor
+  neevcloud:    { cpu: 8, memory: 16384 },
+  novita:       { ...PROVIDER_SIZE_OPTIONS.novita.xlarge },  // 8 vCPU / 16 GiB template
   sail:         { sizeClass: 'xl' },                         // xl = 8 vCPU / 16 GiB
   freestyle:    { sizeClass: 'xl' },                         // applied by computesdk#1075; older adapters run 4/8
   railway:      { resources: { cpu: 8, memoryGB: 16 } },
+  // Promigence sizes a sandbox created from an image (see sizes.ts): xl is
+  // its large tier, 8 vCPU / 32 GiB. The deadline sandbox keeps the base.
+  promigence:   { image: 'node:22', sizeClass: 'xl' },
   // Styne `large` is 8 vCPU / 16 GiB; raise the default 300s lifetime.
   styne:        { size: 'large', timeout: 900_000 },
   // Groundbox/Orble xl is 8 vCPU / 16 GiB. Tangle takes raw cpu/memory (MB);
   // its server-default lifetime is unpublished, so set the same backstop.
   groundbox:    { sizeClass: 'xl' },
   orble:        { sizeClass: 'xl' },
+  // Pethost sizeClass xl is its LARGE size, 8 vCPU / 16 GiB.
+  pethost:      { sizeClass: 'xl' },
+  // Heaven sizeClass xl is 8 vCPU / 16 GiB.
+  heaven:       { sizeClass: 'xl' },
+  // Kubi has one size (4 vCPU / 8 GiB, no 8/16 shape); its default 5-minute
+  // lifetime is below the 10-min build deadline, so raise it (same backstop as blaxel/novita).
+  kubi:         { timeout: 900_000 },
   tangle:       { cpu: 8, memory: 16384, timeout: 900_000 },
+  // Boat sizes via fixed machine `type`; `large` is 8 vCPU / 16 GB (as in dax.bench.ts).
+  boat:         { type: 'large' },
 };
 
 export function getSandboxOptionsWithResources(providerName: string, baseOptions?: Record<string, any>): Record<string, any> {

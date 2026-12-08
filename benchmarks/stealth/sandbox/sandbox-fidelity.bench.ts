@@ -37,7 +37,7 @@ import { providers } from './providers.js';
 import type { ProviderConfig } from './types.js';
 import { FIDELITY_CEILINGS_MS, SUITE_CONFIG, SCORED_CHECKS, writeFidelityLegacyResults } from './sandbox-fidelity.js';
 import { formatError } from '../src/util/error.js';
-import { drainLateCleanups, withTimeout } from '../src/util/timeout.js';
+import { drainLateCleanups, retryCleanup, withTimeout } from '../src/util/timeout.js';
 import {
   CREATE_TIMEOUT_MS,
   DESTROY_TIMEOUT_MS,
@@ -63,10 +63,7 @@ import {
 } from '../src/util/snapshot.js';
 
 
-/** miosa's default SOMA runtime has no snapshots; firecracker does. */
-const participants: ProviderConfig[] = providers.map((p) =>
-  p.name === 'miosa' ? { ...p, sandboxOptions: { ...p.sandboxOptions, runtime: 'firecracker' } } : p,
-);
+const participants: ProviderConfig[] = providers;
 
 export const config = defineBenchmarkConfig<ProviderConfig>({
   // CI mints cadence variants by exporting BENCHMARK_SLUG/BENCHMARK_NAME
@@ -382,7 +379,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           );
         }
 
-        const restoreOptions = buildRestoreOptions(p.sandboxOptions, snapshot.id);
+        const restoreOptions = buildRestoreOptions(p.sandboxOptions, snapshot.id, p.name);
 
         const restoreStart = performance.now();
         restoredSandbox = await step('snapshot-restore', () =>
@@ -490,7 +487,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     if (snapshotId && compute.snapshot && !snapshotIsBoxIdentity) {
       await step(
         'snapshot-delete',
-        () => withTimeout(compute.snapshot!.delete(snapshotId!), cleanupTimeout, 'Snapshot delete timeout'),
+        () => retryCleanup(() => withTimeout(compute.snapshot!.delete(snapshotId!), cleanupTimeout, 'Snapshot delete timeout')),
         { reportConcurrency: false },
       ).catch((err: unknown) =>
         log('snapshot delete failed', { level: 'warn', meta: { error: formatError(err) } }),

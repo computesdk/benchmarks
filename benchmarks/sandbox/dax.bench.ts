@@ -182,11 +182,15 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // selects sandbox-lg (8 vCPU / 32 GiB). The actual memory is reported by the
   // benchmark script, so the mismatch is visible in results.
   sfcompute:  { vcpus: 8, memoryMiB: 16384 },
-  gravixlayer:  { templateId: 'base-4xlarge' },                // built-in template requested by the Gravix team
+  gravixlayer:  { templateId: 'base-xlarge' },                 // built-in template requested by the Gravix team
   // Sandbox0 exposes only memory. Override the 128 MiB TTI size;
   // getSandboxOptionsWithResources preserves hardTtl from providers.ts.
   sandbox0:     { memory: 16384 },
-  sail:         { sizeClass: 'xl' },                         // xl = 8 vCPU / 16 GiB
+  // Sail keeps part of a Sailbox's memory for the system, so at xl (8 vCPU /
+  // 16 GiB) commands can use 14.6 GiB. The type check fills that and is
+  // sometimes killed for memory pressure, so dax asks for the next memory
+  // limit up, 32 GiB (Sail rounds limits up to a power of two).
+  sail:         { vcpuCount: 8, memoryGib: 32 },
   // Novita sizes via templates (E2B-style), so dax runs on the base-8cpu-16gb
   // template built in the workflow pre-step (same pattern as superserve/e2b).
   // The provider's default sandbox lifetime (300s) is below the 10-min build
@@ -215,6 +219,13 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // its server-default lifetime is unpublished, so set the same backstop.
   groundbox:    { sizeClass: 'xl' },
   orble:        { sizeClass: 'xl' },
+  // Pethost sizeClass xl is its LARGE size, 8 vCPU / 16 GiB.
+  pethost:      { sizeClass: 'xl' },
+  // Heaven sizeClass xl is 8 vCPU / 16 GiB.
+  heaven:       { sizeClass: 'xl' },
+  // Kubi has one size (4 vCPU / 8 GiB, no 8/16 shape); its default 5-minute
+  // lifetime is below the 10-min build deadline, so raise it (same backstop as blaxel/novita).
+  kubi:         { timeout: 900_000 },
   tangle:       { cpu: 8, memory: 16384, timeout: 900_000 },
   // Railway sizes via `resources` on create(); matches the 8 vCPU / 16 GiB
   // DAX shape used in the stealth suite.
@@ -359,7 +370,7 @@ async function runDaxBuild(
     nodeVersion: meta.node_version,
     architecture: meta.architecture,
     kernel: meta.kernel,
-    logicalCpus: meta.logical_cpus,
+    usableCpus: meta.usable_cpus,
     cpuModel: meta.cpu_model,
     memoryKib: meta.memory_kib,
     ...(benchError ? { error: benchError } : {}),

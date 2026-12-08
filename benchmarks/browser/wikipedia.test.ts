@@ -3,7 +3,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
 import { chromium, type Browser, type BrowserContext } from 'playwright-core';
 import type { TaskContext } from '@benchsdk/runner';
-import { seedWikipediaCookie } from './wikipedia.js';
+import { isArticleLink, seedWikipediaCookie } from './wikipedia.js';
+import { firstArticleLink, runActionLoop as runNativeActionLoop } from '../stealth/browser/playwright-workload.js';
 import type { ConcurrentProviderConfig } from '../stealth/browser/concurrent-types.js';
 
 // One round is sufficient to exercise the barrier, measurement, and cleanup.
@@ -19,6 +20,101 @@ else process.env.BENCHMARK_SLUG = originalSlug;
 test('public concurrency uses the shared task and a nonempty default slug', () => {
   assert.equal(publicEntry.task, shared.task);
   assert.equal(publicEntry.config.benchmarkSlug, 'browser-concurrency');
+});
+
+test('isArticleLink only accepts English Wikipedia article URLs without namespaces', () => {
+  for (const valid of [
+    '/wiki/Poland',
+    '/wiki/Poland#History',
+    '//en.wikipedia.org/wiki/Poland',
+    'https://en.wikipedia.org/wiki/Poland',
+    'http://en.wikipedia.org/wiki/Poland',
+    'https://en.wikipedia.org/wiki/Foo/Bar',
+  ]) {
+    assert.equal(isArticleLink(valid), true, `expected valid article link: ${valid}`);
+  }
+
+  for (const invalid of [
+    null,
+    '',
+    '#section',
+    '/wiki/',
+    '/wiki/#section',
+    '/wiki/File:Wiki_letter_w.svg',
+    '/wiki/File%3AWiki_letter_w.svg',
+    '/wiki/Help:Contents',
+    '/wiki/Special:Random',
+    '/wiki/Poland?action=edit',
+    'https://foundation.wikimedia.org/wiki/Maps_Terms_of_Use',
+    '//foundation.wikimedia.org/wiki/Maps_Terms_of_Use',
+    'https://en.wiktionary.org/wiki/torren',
+    'https://commons.wikimedia.org/wiki/Main_Page',
+    'https://fr.wikipedia.org/wiki/Paris',
+    'https://example.com/wiki/Article',
+    'https://en.wikipedia.org:8443/wiki/Poland',
+    'https://user:pass@en.wikipedia.org/wiki/Poland',
+    'javascript:void("/wiki/Poland")',
+    '/wiki/%E0%A4%A',
+    '/wiki/../w/index.php',
+  ]) {
+    assert.equal(isArticleLink(invalid), false, `expected rejected link: ${String(invalid)}`);
+  }
+});
+
+test('firstArticleLink skips cross-host Wikimedia links such as Maps_Terms_of_Use', async () => {
+  const mapCredit = { getAttribute: async () => 'https://foundation.wikimedia.org/wiki/Maps_Terms_of_Use' };
+  const wiktionary = { getAttribute: async () => 'https://en.wiktionary.org/wiki/torren' };
+  const fileLink = { getAttribute: async () => '/wiki/File:Map.svg' };
+  const article = { getAttribute: async () => '/wiki/Poland' };
+  const page = {
+    waitForSelector: async () => ({}),
+    $$: async () => [mapCredit, wiktionary, fileLink, article],
+  } as unknown as Parameters<typeof firstArticleLink>[0];
+
+  const picked = await firstArticleLink(page);
+  assert.equal(picked, article);
+});
+
+test('native action loop skips remaining actions when clicked-page waitForSelector fails', async () => {
+  let headingWaits = 0;
+  let headingReads = 0;
+  let screenshots = 0;
+  let goBacks = 0;
+  const page = {
+    on: () => page,
+    off: () => page,
+    mainFrame: () => ({}),
+    url: () => 'https://en.wikipedia.org/wiki/Poland',
+    title: async () => 'Too Many Requests',
+    goto: async () => ({ status: () => 200 }),
+    waitForSelector: async (selector: string) => {
+      if (selector === '#firstHeading') {
+        headingWaits++;
+        if (headingWaits % 2 === 0) throw new Error('HTTP 429');
+      }
+      return {};
+    },
+    screenshot: async () => { screenshots++; return Buffer.alloc(0); },
+    textContent: async (selector: string) => {
+      if (selector === '#firstHeading') headingReads++;
+      return 'Fixture';
+    },
+    $$: async () => [{ getAttribute: async () => '/wiki/Next', click: async () => {} }],
+    goBack: async () => { goBacks++; },
+  } as unknown as Parameters<typeof runNativeActionLoop>[0];
+
+  const actions: Parameters<typeof runNativeActionLoop>[2] = [];
+  await runNativeActionLoop(page, 'https://en.wikipedia.org/wiki/Start', actions);
+  // 5 loops x (1 heading read before click; 0 after failed Action 6)
+  assert.equal(headingReads, 5);
+  assert.equal(screenshots, 5);
+  assert.equal(goBacks, 0);
+  const firstLoop = actions.slice(0, 10);
+  assert.equal(firstLoop[5].success, false);
+  for (const idx of [6, 7, 8, 9]) {
+    assert.equal(firstLoop[idx].success, false);
+    assert.equal(firstLoop[idx].error, 'skipped: clicked page waitForSelector failed');
+  }
 });
 
 test('cookie setup reports errors and bounds an unresponsive cookie jar', async t => {
@@ -42,6 +138,7 @@ for (const failSetup of [false, true]) {
     const steps: string[] = [];
     // A virtual clock makes exclusion of cookie setup from totalMs exact.
     let clock = 0;
+    const cookieSetupCostMs = 10_000;
     t.mock.method(performance, 'now', () => ++clock);
     t.mock.method(chromium, 'connectOverCDP', async (url: string) => {
       const index = Number(url.split('/').at(-1));
@@ -50,7 +147,7 @@ for (const failSetup of [false, true]) {
         addCookies: async (cookies: Parameters<BrowserContext['addCookies']>[0]) => {
           // Different completion times expose a missing all-context barrier.
           await delay(index);
-          clock += 100;
+          clock += cookieSetupCostMs;
           assert.equal(navigated, 0, 'cookie installation sends no warm-up request');
           if (failSetup && index === 2) throw new Error('Cookie jar unavailable');
           assert.equal(cookies[0].domain, '.wikipedia.org');
@@ -61,6 +158,7 @@ for (const failSetup of [false, true]) {
       };
       const page = {
         context: () => context,
+        on: () => page, off: () => page,
         goto: async () => {
           assert.equal(hasCookie, true, 'first navigation has a cookie');
           assert.equal(prepared, sessions, 'all contexts are ready before any action');
@@ -99,7 +197,8 @@ for (const failSetup of [false, true]) {
       assert.equal(result.data?.sessionsAlive, sessions);
       assert.ok(navigated >= sessions);
       const rounds = result.data?.rounds as Array<{ totalMs: number }>;
-      assert.ok(rounds[0].totalMs < 500, '500ms of cookie setup is excluded from round timing');
+      assert.ok(rounds[0].totalMs < cookieSetupCostMs * sessions,
+        'cookie setup is excluded even as ordinary action bookkeeping changes');
     }
     assert.equal(prepared, failSetup ? sessions - 1 : sessions);
     assert.equal(closed, sessions, 'every CDP connection is closed');
@@ -143,6 +242,7 @@ for (const failSetup of [false, true]) {
     };
     const page = {
       context: () => context,
+      on: () => page, off: () => page,
       goto: async () => { assert.ok(prepared); navigations++; return { status: () => 200 }; },
       waitForSelector: async () => ({}), screenshot: async () => Buffer.alloc(0),
       textContent: async () => 'Fixture', goBack: async () => {},

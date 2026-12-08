@@ -52,8 +52,9 @@ const allTiers = (
 export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Record<string, any> | null>>> = {
   // --- raw cpu/memory parameters: all four tiers ---
   'run-cloud': allTiers((c, m) => ({ cpu: c, memory: m })),
-  // Modal: 1 core = 2 vCPUs, so cpus/2 (fractional cores are supported).
-  modal: allTiers((c, m) => ({ cpu: c / 2, cpuLimit: c / 2, memoryMiB: m, templateId: 'node:22' })),
+  // Modal's VM runtime gives the guest one vCPU per core of cpuLimit. Request
+  // the full limit so the tier measures reserved CPU, not burst capacity.
+  modal: allTiers((c, m) => ({ cpu: c, cpuLimit: c, memoryMiB: m, templateId: 'node:22' })),
   // diskSizeGb: default disk is small; 20 GiB headroom is harmless for cpu.
   luxor: allTiers((c, m) => ({ cpuCores: c, memoryMb: m, diskSizeGb: 20 })),
   // Tensorlake's bench account rejects creates over its per-sandbox RAM cap
@@ -110,10 +111,18 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   sfcompute: allTiers((c, m) => ({ vcpus: c, memoryMiB: m })),
   // Sandbox0 exposes only memory — vcpus are reported by the benchmark script.
   sandbox0: allTiers((c, m) => ({ memory: m })),
-  // daytona rejects `resources` combined with a snapshot (incl. the implicit
-  // default one) — pass `image` + `resources` so the SDK goes buildInfo ->
-  // snapshot-from-image with sized resources; `resources.memory` is GiB.
-  daytona: allTiers((c, m) => ({ resources: { cpu: c, memory: m / 1024 }, image: 'daytonaio/sandbox:0.10.0', snapshotId: '' })),
+  // Uno takes vcpus/memoryMiB on create (adapter maps them to vcpu/ram_mb);
+  // without an entry every tier ran its 2 vCPU / 2 GiB default.
+  uno: allTiers((c, m) => ({ vcpus: c, memoryMiB: m })),
+  // NeevCloud takes cpu (vCPU) / memory (MB) on create.
+  neevcloud: allTiers((c, m) => ({ cpu: c, memory: m })),
+  // Daytona v2 accepts resources on image creates; cpu is cores (2 vCPUs each)
+  // and memory is GiB. Limits equal requests so the sandbox can't boot more
+  // vCPUs than the tier. The base participant supplies the prepared Node 22
+  // image, so tiers only size resources.
+  daytona: allTiers((c, m) => ({
+    resources: { cpu: c / 2, cpuMax: c / 2, memory: m / 1024, memoryMax: m / 1024, disk: 20, diskMax: 20 },
+  })),
   // createos resolves cpus/memoryMb through its live shape catalog to the
   // smallest fitting shape; xlarge stays pinned to the proven explicit shape.
   createos: {
@@ -145,7 +154,7 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // native shape. xlarge keeps the proven factory shape (providers.ts).
   namespace: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' } },
   // Archil sizes persistent VMs only (workflows set ARCHIL_EXECUTION=persistent).
-  archil: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' } },
+  archil: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // --- named presets / template-locked offerings ---
   // Arker sizes per create (resources.vcpu/memory_mib), bounded by the forked
   // golden. templateId: undefined drops the 1 vCPU 'ubuntu-small' base so the
@@ -171,27 +180,41 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
     large: { size: 'medium' },
     xlarge: { size: 'large' },
   },
-  northflank: { xlarge: { deploymentPlan: process.env.NORTHFLANK_DEPLOYMENT_PLAN || 'nf-compute-50', ephemeralStorageSize: 5120 } }, // 5 GiB ephemeral storage
-  // Superserve sizes at the template (sandboxes can't override it). Medium is
-  // the system superserve/node-22 (2 vCPU / 4 GiB); small/large/xlarge are
-  // per-account setup (size-templates.ts), provisioned by the computesdk account-setup job.
+  // Northflank sm/md/lg plans are 1/2, 2/4 and 4/8 (vCPU/GB) via sizeClass;
+  // xlarge keeps the plan resolved by find-northflank-plan.ts.
+  northflank: {
+    small: { sizeClass: 'sm' },
+    medium: { sizeClass: 'md' },
+    large: { sizeClass: 'lg' },
+    xlarge: { deploymentPlan: process.env.NORTHFLANK_DEPLOYMENT_PLAN || 'nf-compute-50', ephemeralStorageSize: 5120 }, // 5 GiB ephemeral storage
+  },
+  // Superserve sizes at the template (sandboxes can't override it). All four
+  // tiers are per-account setup (size-templates.ts), provisioned by the
+  // computesdk account-setup job with the OpenSSL coreutils build baked in.
   // https://docs.superserve.ai/llms-full.txt
   superserve: templateTiers('superserve'),
-  // Gravix built-ins: base-small 2/1G, base-medium 2/4G, base-large 4/8G
-  // (base-xlarge and up do not exist). No 1 vCPU / 2 GiB or 8 vCPU / 16 GiB.
+  // Gravix built-ins map 1:1 onto the market tiers: base-small 1/2G,
+  // base-medium 2/4G, base-large 4/8G, base-xlarge 8/16G.
   gravixlayer: {
-    small: null,
+    small: { templateId: 'base-small' },
     medium: { templateId: 'base-medium' },
     large: { templateId: 'base-large' },
-    xlarge: null,
+    xlarge: { templateId: 'base-xlarge' },
   },
   // Freestyle VMs boot at 4 vCPU / 8 GiB and resize grow-only; sizeClass
   // lg/xl is applied by computesdk#1075 (older adapters ignore it and run 4/8).
   freestyle: { small: null, medium: null, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
-  // Promigence's base snapshot is 2 vCPU / 4 GiB; `tier` only sizes
-  // image-built sandboxes and its shapes are not published, so only the
-  // base (market medium) is claimed.
-  promigence: { small: null, medium: {}, large: null, xlarge: null },
+  // Promigence sizes a sandbox created from an image: sizeClass md / lg / xl
+  // are its small (2 vCPU / 4 GiB), medium (4 vCPU / 16 GiB) and large
+  // (8 vCPU / 32 GiB) tiers, the adapter's PROMIGENCE_SIZE_TIERS. All three
+  // use the same image so the sizes are measured on one userland. There is
+  // no 1 vCPU / 2 GiB shape, so market small is unsupported.
+  promigence: {
+    small: null,
+    medium: { image: 'ubuntu:24.04', sizeClass: 'md' },
+    large: { image: 'ubuntu:24.04', sizeClass: 'lg' },
+    xlarge: { image: 'ubuntu:24.04', sizeClass: 'xl' },
+  },
   // Railway sizes per create via resources {cpu, memoryGB} (railway >=3.16).
   railway: allTiers((c, m) => ({ resources: { cpu: c, memoryGB: m / 1024 } })),
   // Sail's standard sizes sm/md/lg/xl are 1/2/4/8 vCPU, each with 16 GiB
@@ -209,6 +232,18 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB), sent as exactly that shape.
   groundbox: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   orble: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // Pethost sizes SMALL/DEFAULT/LARGE are 2/4, 4/8 and 8/16 (vCPU/GiB), the
+  // adapter's sizeClass md/lg/xl; it has no 1-vCPU size, so market small is unsupported.
+  pethost: { small: null, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // Heaven sizeClass sm/md/lg/xl are exactly 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  heaven: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // Kubi has one size, 4 vCPU / 8 GiB (market large, the adapter's default);
+  // every other tier is unsupported.
+  kubi: { small: null, medium: null, large: {}, xlarge: null },
+  // Boat sizes via fixed machine `type` (same as dax.bench.ts): small 2/4,
+  // default 4/8, large 8/16 (vCPU/GB). No 1-vCPU type, so market small is
+  // unsupported. Without this entry xlarge ran the 4 vCPU default type.
+  boat: { small: null, medium: { type: 'small' }, large: { type: 'default' }, xlarge: { type: 'large' } },
   // Tangle takes raw cpu (cores) / memory (MB) on create.
   tangle: allTiers((c, m) => ({ cpu: c, memory: m })),
   // Novita sizes at template build (cpuCount/memoryMB, E2B-compatible); tiers

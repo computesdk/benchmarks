@@ -65,7 +65,7 @@ interface CpuBurstSandbox {
  * sizing. The map below follows the DAX benchmark pattern for per-sandbox
  * overrides merged over the shared provider registry definitions.
  * Provider definitions that hardcode DAX-sized defaults (e.g. e2b's 8-vCPU
- * template, daytona's 8-vCPU snapshot, namespace's factory sizing) are
+ * template, daytona's 8-vCPU resources, namespace's factory sizing) are
  * re-pinned to the standard profile here.
  */
 export const CPU_BURST_RESOURCE_PROFILE = {
@@ -119,16 +119,18 @@ const CPU_BURST_RESOURCE_OPTIONS: Record<string, CpuBurstResourceSpec> = {
   beam: standard({ cpu: 1, memory: 2048 }),
   blaxel: standard({ memory: 2048 }),
   createos: standard({ cpus: 1, memoryMb: 2048 }),
-  daytona: providerSpecific(
-    'The shared provider registry pins daytona to an 8-vCPU snapshot (daytona-8cpu-16gb); cpu-burst drops it because daytona exposes no CPU/memory sizing at sandbox create, so provider defaults apply.',
-    { expectedCpu: CPU_BURST_RESOURCE_PROFILE.cpu },
-    { autoStopInterval: 15, autoDeleteInterval: 0, runtime: 'node' },
-    ['snapshotId'],
-  ),
+  // Daytona v2 cpu is cores (2 vCPUs each); cpuMax caps the vCPUs it boots.
+  daytona: standard({ resources: { cpu: 0.5, cpuMax: 0.5, memory: 2, memoryMax: 2, disk: 20, diskMax: 20 } }),
   e2b: providerSpecific(
     'E2B sizes CPU/memory at template build time. The shared registry pins the 8-vCPU base-8cpu-16gb template; cpu-burst replaces it with the shared base template, so actual allocation is whatever base provides.',
     { expectedCpu: CPU_BURST_RESOURCE_PROFILE.cpu },
     { templateId: 'base', timeout: 600_000 },
+  ),
+  gravixlayer: providerSpecific(
+    'The shared provider registry pins gravixlayer to the 8-vCPU base-xlarge template; cpu-burst drops it so the provider default template applies.',
+    { expectedCpu: CPU_BURST_RESOURCE_PROFILE.cpu },
+    {},
+    ['templateId'],
   ),
   isorun: providerSpecific(
     'Isorun supports 1 vCPU / 1 GiB as its nano tier; it does not offer the 2-GiB standard profile.',
@@ -169,6 +171,11 @@ const CPU_BURST_RESOURCE_OPTIONS: Record<string, CpuBurstResourceSpec> = {
     { expectedCpu: CPU_BURST_RESOURCE_PROFILE.cpu, expectedMemoryMb: CPU_BURST_RESOURCE_PROFILE.memoryMb },
     { memory: 2048 },
   ),
+  // Superserve sizes at the template. This one starts at 1 vCPU / 2 GiB and
+  // grows to 4 vCPU under load (live CPU resizing); built by
+  // benchmarks/stealth/scripts/build-superserve-burst-template.ts.
+  // https://docs.superserve.ai/sandbox/live-cpu-resizing
+  superserve: standard({ templateId: 'csdk-node22-1cpu-2gb-burst4' }),
   luxor: standard({ cpuCores: 1, memoryMb: 2048 }),
   tensorlake: standard({ cpus: 1, memoryMb: 2048 }),
   vercel: providerSpecific(
@@ -196,8 +203,8 @@ function getCpuBurstResourceSpec(
   }
 
   const merged = { ...baseOptions, ...resourceOpts.sandboxOptions };
-  // Drop base options that pin DAX-sized resources (e.g. daytona's 8-vCPU
-  // snapshot) so cpu-burst's standard profile is not overridden by them.
+  // Drop base options that pin DAX-sized resources so cpu-burst's standard
+  // profile is not overridden by them.
   for (const key of resourceOpts.removeOptions ?? []) {
     delete merged[key];
   }
