@@ -1,3 +1,4 @@
+import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
@@ -10,11 +11,14 @@ import { tilion } from '@computesdk/tilion';
 import type { ConcurrentProviderConfig } from './concurrent-types.js';
 
 /**
- * Protected-sites provider configurations — the same nine providers as
- * concurrent-providers.ts, but with `stealth: true` (and `proxies: true`
+ * Protected-sites provider configurations — the nine providers of
+ * concurrent-providers.ts plus anchorbrowser, with `stealth: true` (and `proxies: true`
  * where the adapter maps it). Stealth support notes, per the current adapter
  * implementations:
  *
+ * - anchorbrowser: runs on Anchor's Mac hardware (the adapter's `hardware`
+ *   option). stealth → extra_stealth plus the native CAPTCHA solver; proxies →
+ *   Anchor's US proxy.
  * - browserbase: stealth → browserSettings.advancedStealth; proxies →
  *   browserbase managed proxies. Its `solveCaptchas` defaults to true, so
  *   CAPTCHA solving is exercised.
@@ -43,6 +47,20 @@ import type { ConcurrentProviderConfig } from './concurrent-types.js';
 const VIEWPORT = { width: 1920, height: 1080 };
 
 export const protectedSitesProviders: ConcurrentProviderConfig[] = [
+  {
+    name: 'anchorbrowser',
+    requiredEnvVars: ['ANCHORBROWSER_API_KEY'],
+    createBrowserProvider: () => anchorbrowser({
+      apiKey: process.env.ANCHORBROWSER_API_KEY!,
+      hardware: 'mac',
+    }),
+    sessionCreateOptions: {
+      stealth: true,
+      proxies: true,
+      headless: true,
+      viewport: VIEWPORT,
+    },
+  },
   {
     name: 'browserbase',
     requiredEnvVars: ['BROWSERBASE_API_KEY', 'BROWSERBASE_PROJECT_ID'],
