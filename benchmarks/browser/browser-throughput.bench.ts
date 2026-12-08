@@ -19,7 +19,7 @@ import { chromium, type Browser, type Page } from 'playwright-core';
 import { defineBenchmarkConfig, defineTask, TaskError } from '@benchsdk/runner';
 import type { JsonValue } from '@benchsdk/api';
 import { withTimeout } from '../src/util/timeout.js';
-import { seedWikipediaCookie } from './wikipedia.js';
+import { isArticleLink, seedWikipediaCookie } from './wikipedia.js';
 import { installNavigationRecovery } from './navigation-recovery.js';
 import { throughputProviders as allProviders } from './throughput-providers.js';
 import { selectProviders } from '../scripts/provider-selection.js';
@@ -134,14 +134,6 @@ function parseNavUrls(): string[] {
 function navUrlForIteration(i: number): string {
   if (NAV_URLS.length > 0) return NAV_URLS[i % NAV_URLS.length];
   return RANDOM_URL;
-}
-
-/** Returns true if an href points to a real article (not a namespace page). */
-function isArticleLink(href: string | null): boolean {
-  if (!href) return false;
-  const match = href.match(/\/wiki\/([^#]*)/);
-  if (!match) return false;
-  return !match[1].includes(':');
 }
 
 async function timeAction<T>(
@@ -282,9 +274,18 @@ async function runActionLoop(page: Page, results: ActionResult[], navigateUrl: s
       }
 
       // 6. Wait for #firstHeading on the new page
+      let clickedPageReady = false;
       {
         const r = await timeAction(() => recovery.waitForSelector(FIRST_HEADING));
+        clickedPageReady = r.success;
         record({ index: baseIdx + 6, type: 'waitForSelector', durationMs: r.durationMs, success: r.success, error: r.error });
+      }
+
+      if (!clickedPageReady) {
+        // Without #firstHeading (e.g. an HTTP 429 or error page), textContent
+        // would burn another full 30s timeout waiting for the same selector.
+        pushSkippedActions(results, baseIdx, [7, 8, 9, 10], 'clicked page waitForSelector failed');
+        continue;
       }
 
       // 7. Screenshot the new page

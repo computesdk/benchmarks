@@ -36,7 +36,7 @@ import path from 'node:path';
 import { continuousScoring } from '../sandbox/performance-runtime-scoring.js';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type Page } from 'playwright-core';
-import { seedWikipediaCookie } from '../../browser/wikipedia.js';
+import { isArticleLink, seedWikipediaCookie } from '../../browser/wikipedia.js';
 import { installNavigationRecovery } from '../../browser/navigation-recovery.js';
 import { defineBenchmarkConfig, defineTask, TaskError, type TaskContext } from '@benchsdk/runner';
 import type { JsonValue } from '@benchsdk/client';
@@ -230,13 +230,6 @@ function navUrlForSession(concurrencyLevel: number, roundIndex: number, sessionI
   return NAV_URLS[(roundIndex * concurrencyLevel + sessionIndex) % NAV_URLS.length];
 }
 
-function isArticleLink(href: string | null): boolean {
-  if (!href) return false;
-  const match = href.match(/\/wiki\/([^#]*)/);
-  if (!match) return false;
-  return !match[1].includes(':');
-}
-
 async function timeAction<T>(
   fn: () => Promise<T>,
 ): Promise<{ durationMs: number; success: boolean; error?: string; value?: T }> {
@@ -392,9 +385,24 @@ async function runActionLoop(
     }
 
     // 6. Wait for #firstHeading on the new page
+    let clickedPageReady = false;
     {
       const r = await timeAction(() => recovery.waitForSelector(FIRST_HEADING));
+      clickedPageReady = r.success;
       record({ index: baseIdx + 6, type: 'waitForSelector', durationMs: r.durationMs, success: r.success, error: r.error });
+    }
+
+    if (!clickedPageReady) {
+      for (const idx of [7, 8, 9, 10]) {
+        record({
+          index: baseIdx + idx,
+          type: idx === 7 ? 'screenshot' : idx === 8 ? 'textContent' : idx === 9 ? 'goBack' : 'waitForSelector',
+          durationMs: 0,
+          success: false,
+          error: 'skipped: clicked page waitForSelector failed',
+        });
+      }
+      continue;
     }
 
     // 7. Screenshot the new page
