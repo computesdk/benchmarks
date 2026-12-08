@@ -23,6 +23,7 @@ export const browserProviders: BrowserProviderConfig[] = [
       projectId: process.env.BROWSERBASE_PROJECT_ID!,
     }),
     sessionCreateOptions: {
+      size: 'xlarge',
       region: 'us-west-2',
       stealth: false,
       recording: false,
