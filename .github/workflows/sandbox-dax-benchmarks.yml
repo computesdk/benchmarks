@@ -122,6 +122,7 @@ jobs:
           - pethost
           - heaven
           - kubi
+          - lithosbox
           - tangle
           - superserve
           - luxor
@@ -269,6 +270,12 @@ jobs:
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "kubi" ]; then
             . benchmarks/scripts/load-vault-secrets.sh '^(KUBI_API_KEY)'
+          fi
+
+          # lithosbox's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "lithosbox" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(LITHOSBOX_API_KEY)'
           fi
 
           # tangle's credential is loaded only in its own leg, not through the

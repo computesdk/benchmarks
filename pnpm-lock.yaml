@@ -145,6 +145,9 @@ importers:
       '@computesdk/lightning':
         specifier: ^1.0.29
         version: 1.0.29
+      '@computesdk/lithosbox':
+        specifier: ^0.1.1
+        version: 0.1.1
       '@computesdk/microsandbox':
         specifier: ^0.1.36
         version: 0.1.36
@@ -957,6 +960,9 @@ packages:
 
   '@computesdk/lightning@1.0.29':
     resolution: {integrity: sha512-IO3bBKOMt2vsUybSG10tbV+tJpwaeskzcqjAI5D3YMQKqfODbnHDW9T0SRgu9Kl37feq9K53NvjVYbmuIRM4Cg==}
+
+  '@computesdk/lithosbox@0.1.1':
+    resolution: {integrity: sha512-gmzvAlvNNAMSo9OBmHOQJ6IYJvZ490WRX5WXZfZyYdx8tJqG8QgisYCB3QPjjoJM0bgEnbJk1882n4XH+We6iA==}
 
   '@computesdk/microsandbox@0.1.36':
     resolution: {integrity: sha512-8jeSyjSQnyqIcZXpq2teTP8QbiBAAkEIPfg7v/7y0qBXptAlsj95CS5Q7YVmH7Xj8DN5nR3YCt9pzRF8H3ysiw==}
@@ -7036,6 +7042,11 @@ snapshots:
     transitivePeerDependencies:
       - debug
       - supports-color
+
+  '@computesdk/lithosbox@0.1.1':
+    dependencies:
+      '@computesdk/provider': 2.1.38
+      computesdk: 4.1.32
 
   '@computesdk/microsandbox@0.1.36':
     dependencies:
