@@ -234,16 +234,6 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
   const createTimeout = p.timeout ?? CREATE_TIMEOUT_MS;
   const cleanupTimeout = p.destroyTimeoutMs ?? DESTROY_TIMEOUT_MS;
   const isModal = p.name === 'modal';
-  const destroySandbox = async (box: SnapshotSandbox) => {
-    if (isModal) {
-      // The persistent handle owns the lifecycle across backing sessions.
-      const terminate = verb(nativeHandle(box), 'terminate');
-      if (!terminate) throw new Error('Modal persistent Sandbox has no terminate method');
-      await terminate();
-      return;
-    }
-    await box.destroy();
-  };
 
   const runId = newRunId();
   const markerContent = `verify-content-${runId}`;
@@ -278,7 +268,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         compute.sandbox.create(withSnapshotCreateOptions(compute, p.sandboxOptions)),
         createTimeout,
         'Sandbox creation timed out',
-        destroySandbox,
+        (box) => box.destroy(),
       ),
     );
     createMs = performance.now() - createStart;
@@ -513,7 +503,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
       const destroyStart = performance.now();
       await step(
         'destroy-resumed',
-        () => withTimeout(destroySandbox(resumedSandbox!), cleanupTimeout, 'Destroy resumed timeout'),
+        () => withTimeout(resumedSandbox!.destroy(), cleanupTimeout, 'Destroy resumed timeout'),
         { reportConcurrency: false },
       ).catch((err: unknown) =>
         log('destroy resumed failed', { level: 'warn', meta: { error: formatError(err) } }),
@@ -522,12 +512,13 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
       measure({ destroyMs });
     }
 
-    // The original handle owns teardown for a same-box resume.
+    // Never snapshot.delete a box-identity "snapshot" — that deletes the
+    // paused box itself. Same-box teardown goes through sandbox.destroy().
     if (sandbox) {
       const destroyStart = performance.now();
       await step(
         'destroy',
-        () => withTimeout(destroySandbox(sandbox!), cleanupTimeout, 'Destroy timeout'),
+        () => withTimeout(sandbox!.destroy(), cleanupTimeout, 'Destroy timeout'),
         { reportConcurrency: false },
       ).catch((err: unknown) =>
         log('destroy failed', { level: 'warn', meta: { error: formatError(err) } }),
