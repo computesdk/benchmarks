@@ -40,7 +40,7 @@ export const idleResumeProviders: IdleResumeProviderConfig[] = [
     }),
     sessionCreateOptions: {
       size: 'xlarge',
-      region: 'us-west-2',
+      region: 'us-east-1',
       stealth: false,
       proxies: false,
       headless: true,

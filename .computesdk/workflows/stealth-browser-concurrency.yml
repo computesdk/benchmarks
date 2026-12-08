@@ -113,7 +113,7 @@ jobs:
 
   bench:
     name: bench-${{ matrix.provider }}
-    runs-on: ${{ matrix.provider == 'browserbase' && 'computesdk:computesdk:aws-us-west-2' || 'namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal' }}
+    runs-on: namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal
     needs: setup
     # c50 pools 50 sessions x 10 actions plus a 60s cooldown between levels —
     # far more than the platform default on slower providers.

@@ -24,7 +24,7 @@ export const browserProviders: BrowserProviderConfig[] = [
     }),
     sessionCreateOptions: {
       size: 'xlarge',
-      region: 'us-west-2',
+      region: 'us-east-1',
       stealth: false,
       recording: false,
       enableNativeSelectPolyfill: false,
