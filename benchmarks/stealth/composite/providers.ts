@@ -56,6 +56,7 @@ const SANDBOX_PROVIDERS = [
   'pethost',
   'heaven',
   'kubi',
+  'lithosbox',
   'tangle',
   'superserve',
   'luxor',

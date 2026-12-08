@@ -44,6 +44,7 @@ import { orble } from '@computesdk/orble';
 import { pethost } from '@computesdk/pethost';
 import { heaven } from '@computesdk/heaven';
 import { kubi } from '@computesdk/kubi';
+import { lithosbox } from '@computesdk/lithosbox';
 import { tangle } from '@computesdk/tangle';
 import { superserve } from '@computesdk/superserve';
 import { tenki } from '@computesdk/tenki';
@@ -400,6 +401,11 @@ export const providers: ProviderConfig[] = [
     name: 'kubi',
     requiredEnvVars: ['KUBI_API_KEY'],
     createCompute: () => kubi({ apiKey: process.env.KUBI_API_KEY! }),
+  },
+  {
+    name: 'lithosbox',
+    requiredEnvVars: ['LITHOSBOX_API_KEY'],
+    createCompute: () => lithosbox({ apiKey: process.env.LITHOSBOX_API_KEY! }),
   },
   {
     name: 'tangle',
