@@ -26,6 +26,7 @@ export const throughputProviders: ThroughputProviderConfig[] = [
       projectId: process.env.BROWSERBASE_PROJECT_ID!,
     }),
     sessionCreateOptions: {
+      size: 'xlarge',
       region: 'us-west-2',
       stealth: false,
       proxies: false,

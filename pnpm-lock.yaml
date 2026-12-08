@@ -71,8 +71,8 @@ importers:
         specifier: ^1.0.9
         version: 1.0.9(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@computesdk/browserbase':
-        specifier: ^0.3.37
-        version: 0.3.37
+        specifier: ^0.3.45
+        version: 0.3.45
       '@computesdk/browseruse':
         specifier: ^0.2.35
         version: 0.2.35
@@ -735,8 +735,8 @@ packages:
     resolution: {integrity: sha512-t9opzVTALWVKADZzMWB9Mep3yhB1efedpfbXwzvVex2WFeBHY00e2hSfn1N7fhC9OzuuizBYBy3CG3jCftXcfA==}
     engines: {node: '>=22.6'}
 
-  '@browserbasehq/sdk@2.29.0':
-    resolution: {integrity: sha512-tqeXSp4OgBdJdIRZo6+kF1Ngkg+9PZpVOnLDDUAlyq6a+AW+oLLImlgO/OJGSkqIFNdmt+XMFrsu51s9KboeLA==}
+  '@browserbasehq/sdk@2.30.0':
+    resolution: {integrity: sha512-torTaroV6mIzArFQdqu9Xc8AHNkdmcFy/pjGICEHheQtywSXdHq4zhLRTdBY9IITJyPiTHK5E4NmMNNBwoGoeg==}
 
   '@buddy-works/sandbox-sdk@0.3.0':
     resolution: {integrity: sha512-Cf+Mw2AeSAGihBK0wmUmxaF5+caz6Q6mOkAGKNXDRugN/qURejXBfTQILdJn+Jbvxq8hGIeJLJY/MRgT4FL7Xw==}
@@ -870,8 +870,8 @@ packages:
     resolution: {integrity: sha512-XlYAZOhZvk5H56/OYEGvvnGLYEpHzToOYZx7Du+YhevwS3rMhNTOEWSDrgbmTzH45ujebDYCtSejM/bnqQTq6A==}
     engines: {node: '>=22.6'}
 
-  '@computesdk/browserbase@0.3.37':
-    resolution: {integrity: sha512-jaMPnO/paw94Rg1o1IceFdIw8Ppxbtjpv9M+0mVziUyQq4qCfI2Xa1X73yMzkoL16hHBZTyNpBkAH9dQ7uQP9w==}
+  '@computesdk/browserbase@0.3.45':
+    resolution: {integrity: sha512-3aNCpMhMVMJsAxQDrooS1o3i2jGfTC/mNPtdazdyp/X/dC3ET6DHCDBXDegUiI4LZMaG4IGGK18nOckekJyhrQ==}
 
   '@computesdk/browseruse@0.2.35':
     resolution: {integrity: sha512-F6xP5MT6p8zZY4XSsLn73pxl8PiCrCJV/gY9wXYmkNirUzmJgQdIf1XSf4i2Y6+EtokVs/RuEyP8eE2y+Y0Hzw==}
@@ -1015,6 +1015,9 @@ packages:
 
   '@computesdk/provider@2.1.36':
     resolution: {integrity: sha512-NL9HnT5h/gRVZ0p5UwPYeXHVbfajBNnZyOv4Ng5UbELhLf9c2SN89Y/BoFZ1e3y5/7gw02QcvfxB8VxdpZznaQ==}
+
+  '@computesdk/provider@2.1.38':
+    resolution: {integrity: sha512-0ZCTSmUJia+gpgwiUrHIkBowii+8Wse5aL2yKZgMpMliDA3Di7jATl4AVi8HyJej0qm2/LOTcwMeTR8vYpB3aQ==}
 
   '@computesdk/quilt@1.0.29':
     resolution: {integrity: sha512-yFyhHpISLGVeBDkavyaqUON/rhbtf6wCrQAHQJAbpdh3zvEeBbLtAAtiRlw813LpFGXDFOJNbVvqJlLHi7rsoQ==}
@@ -3369,6 +3372,9 @@ packages:
   computesdk@4.1.30:
     resolution: {integrity: sha512-X5WuF4hOOK3M2iqTFrTPUBQ99Sbn9nvXXxQ5TRlq/JDw6XjbNFfC+A+9w99O7IY5pDt8HknZHxO4DxXgGcuonQ==}
 
+  computesdk@4.1.32:
+    resolution: {integrity: sha512-ZkWB5Ds+nPJ81evTwod10Ez7nEXu/Mhtre7TZiK5Fhu7JOtRYzL89lGTM1ByV84NI3laW7baUPuufYZxxgd5Xg==}
+
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
 
@@ -3436,6 +3442,11 @@ packages:
 
   daemond@0.1.11:
     resolution: {integrity: sha512-e4G5KUi3cKLRU++IOf8bWIMUuXMHWlWDV4rUxemh28AadPOOoR+6ORiKMV5bY6xKu+1yNhnkbHR6s6jGU/5xnA==}
+    engines: {node: '>=22.0.0'}
+    os: [linux, darwin]
+
+  daemond@0.1.12:
+    resolution: {integrity: sha512-/4rKyzDYvsqpXW1olTsu9tw98q5Cl1QpQpNoUJzI30e5sbrvVTC7q2Xzg1AwCmPb/pZcWgGWppdh1Tzc3xzixA==}
     engines: {node: '>=22.0.0'}
     os: [linux, darwin]
 
@@ -6540,7 +6551,7 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@browserbasehq/sdk@2.29.0':
+  '@browserbasehq/sdk@2.30.0':
     dependencies:
       '@types/node': 18.19.130
       '@types/node-fetch': 2.6.13
@@ -6836,11 +6847,11 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@computesdk/browserbase@0.3.37':
+  '@computesdk/browserbase@0.3.45':
     dependencies:
-      '@browserbasehq/sdk': 2.29.0
-      '@computesdk/provider': 2.1.31
-      computesdk: 4.1.25
+      '@browserbasehq/sdk': 2.30.0
+      '@computesdk/provider': 2.1.38
+      computesdk: 4.1.32
       dotenv: 16.6.1
       playwright-core: 1.65.1
     transitivePeerDependencies:
@@ -7142,6 +7153,12 @@ snapshots:
       '@computesdk/cmd': 0.4.2
       computesdk: 4.1.30
       daemond: 0.1.11
+
+  '@computesdk/provider@2.1.38':
+    dependencies:
+      '@computesdk/cmd': 0.4.2
+      computesdk: 4.1.32
+      daemond: 0.1.12
 
   '@computesdk/quilt@1.0.29':
     dependencies:
@@ -9625,6 +9642,13 @@ snapshots:
       daemond: 0.1.11
       undici: 7.30.5
 
+  computesdk@4.1.32:
+    dependencies:
+      '@benchsdk/cli': 0.9.5
+      '@computesdk/cmd': 0.4.2
+      daemond: 0.1.12
+      undici: 7.30.5
+
   concat-map@0.0.1: {}
 
   confbox@0.1.8: {}
@@ -9670,6 +9694,8 @@ snapshots:
   daemond@0.1.10: {}
 
   daemond@0.1.11: {}
+
+  daemond@0.1.12: {}
 
   data-uri-to-buffer@4.0.1: {}
 
