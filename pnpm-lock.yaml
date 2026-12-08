@@ -8,6 +8,7 @@ overrides:
   gravixlayer: ^0.1.62
   '@tensorlakeai/tensorlake': 0.5.165
   ink>es-toolkit: 1.53.0
+  '@computesdk/modal>modal@0.11.2': 0.12.0
 
 importers:
 
@@ -4640,6 +4641,9 @@ packages:
   modal@0.11.2:
     resolution: {integrity: sha512-niCPjxpacby5aWDKE5uq0hvYGZJ1md0vRhSxIZYsozSi2Y6ddEdoaXYFjh/zI6cczhIW5uL3m+juhsxaO8yd0Q==}
 
+  modal@0.12.0:
+    resolution: {integrity: sha512-J+7bhCqsBlLEpvTv6HRDTIqLjaRoErLIgjHLMpRyQeXSlqrSYBiCEoKk/KXzl2s7W9bxAI07QXQkYXL4PsQ6OQ==}
+
   modern-tar@0.7.7:
     resolution: {integrity: sha512-t9VmxaqrmANnEOBhpSDI6HD192Ge48k8vmWqQQL7hSFEqHEYwZbbsu49+aKLWZeRvFs3j1pMhXOqqF4kPlvjkQ==}
     engines: {node: '>=18.0.0'}
@@ -7046,7 +7050,7 @@ snapshots:
     dependencies:
       '@computesdk/provider': 2.1.31
       computesdk: 4.1.25
-      modal: 0.11.2
+      modal: 0.12.0
 
   '@computesdk/mosaic@0.1.32':
     dependencies:
@@ -10997,6 +11001,16 @@ snapshots:
       ufo: 1.6.4
 
   modal@0.11.2:
+    dependencies:
+      '@grpc/grpc-js': 1.14.7
+      cbor-x: 1.6.9
+      long: 5.3.2
+      nice-grpc: 2.1.18
+      protobufjs: 7.6.6
+      smol-toml: 1.9.1
+      uuid: 11.1.1
+
+  modal@0.12.0:
     dependencies:
       '@grpc/grpc-js': 1.14.7
       cbor-x: 1.6.9
