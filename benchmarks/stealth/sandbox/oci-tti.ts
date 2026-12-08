@@ -131,6 +131,8 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   // which is all REFERENCE_IMAGE needs.
   buddy: { mechanism: 'image', resolve: image() },
   isorun: { mechanism: 'image', resolve: image() },
+  // lithosbox's create() boots an OCI `image` ref directly.
+  lithosbox: { mechanism: 'image', resolve: image() },
   microsandbox: { mechanism: 'image', resolve: image() },
   miosa: { mechanism: 'image', resolve: image() },
   // modal resolves templateId → images.fromRegistry (built + cached server-side).
