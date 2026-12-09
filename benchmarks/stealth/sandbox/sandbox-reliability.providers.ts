@@ -49,7 +49,7 @@ import { tensorlake } from '@computesdk/tensorlake'
 import { uno } from '@computesdk/uno';
 import { upstash } from '@computesdk/upstash';
 import { vercel } from '@computesdk/vercel';
-import { amberProvider } from '../../sandbox/amber-provider.js';
+import { createAmberCompute } from '../../sandbox/amber-provider.js';
 import type { ProviderConfig } from './types.js';
 
 /**
@@ -60,7 +60,14 @@ import type { ProviderConfig } from './types.js';
  */
 export const providers: ProviderConfig[] = [
   // --- Direct mode (provider SDK packages) ---
-  amberProvider,
+  {
+    name: 'amber',
+    requiredEnvVars: ['AMBER_API_KEY'],
+    createCompute: createAmberCompute,
+    sandboxOptions: { sizeClass: 'sm' },
+    supportsCreateNameOption: true,
+    snapshotWorkdir: '/home/agent',
+  },
   {
     name: 'agent37',
     requiredEnvVars: ['AGENT37_API_KEY'],

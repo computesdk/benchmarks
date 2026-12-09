@@ -15,6 +15,7 @@ import type { ProviderConfig } from './types.js';
 // Canonical sandbox registry — mirrors benchmarks/stealth/sandbox/providers.ts.
 const SANDBOX_PROVIDERS = [
   'agent37',
+  'amber',
   'archil',
   'arker',
   'beam',
