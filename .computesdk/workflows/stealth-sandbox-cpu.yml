@@ -163,7 +163,7 @@ jobs:
           BENCH_TRIGGER_REQUESTED_BY: ${{ github.event.inputs.trigger_requested_by || '' }}
           BENCH_TRIGGER_REQUEST_ID: ${{ github.event.inputs.trigger_request_id || '' }}
           LIGHTNING_INSTANCE_TYPE: cpu-8 # 8 vCPU / 16 GiB — the xlarge tier profile
-          ARKER_PLATFORMS: graviton4 # same platform Arker uses for the standardized profile
+          ARKER_PLATFORMS: graviton5 # same platform Arker uses for the standardized profile
         run: |
           . ./benchmarks/stealth/scripts/load-vault-secrets.sh "$(benchmarks/stealth/scripts/vault-keys.sh benchmarks/stealth/sandbox/providers.ts --provider "${{ matrix.provider }}" BENCHMARKS_PLATFORM_API_KEY ARCHIL_DISK_ID_SANDBOX)"
           # Register/reuse the image before the runner starts its timers.
