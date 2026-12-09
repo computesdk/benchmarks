@@ -93,8 +93,10 @@ export const SOAK_MAX_LIFETIME_MS: Record<string, number> = {
   superserve: 6 * 3_600_000,
 };
 
-/** Covers cron start jitter plus the next day's 24h check. */
-export const SOAK_LIFETIME_HEADROOM_MS = 15 * 60_000;
+/** Requested past the epoch, so a daily run that reaches its 24h check up to
+ *  an hour later than the previous day's still finds the box. Providers capped
+ *  at 24h stay bounded by their cap. */
+export const SOAK_LIFETIME_HEADROOM_MS = 60 * 60_000;
 
 /** `compute.sandbox.lifetime` as declared by the SDK (read defensively). */
 export interface DeclaredLifetime {
