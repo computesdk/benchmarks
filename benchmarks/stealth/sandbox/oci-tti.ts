@@ -127,6 +127,8 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   daytona: { mechanism: 'image', resolve: image() },
   // givemeanode requires a digest-pinned ref — resolved by the materialize script.
   sfcompute: { mechanism: 'image', resolve: artifact('sfcompute', (ref) => ({ image: ref })) },
+  // boxlite's create() boots an OCI `image` ref directly.
+  boxlite: { mechanism: 'image', resolve: image() },
   // buddy maps image → its `os` field; only the two Ubuntu refs are valid,
   // which is all REFERENCE_IMAGE needs.
   buddy: { mechanism: 'image', resolve: image() },

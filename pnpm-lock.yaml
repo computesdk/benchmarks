@@ -67,6 +67,9 @@ importers:
       '@computesdk/boat':
         specifier: ^1.0.11
         version: 1.0.11
+      '@computesdk/boxlite':
+        specifier: ^1.0.1
+        version: 1.0.1
       '@computesdk/briq':
         specifier: ^1.0.9
         version: 1.0.9(bufferutil@4.2.0)(utf-8-validate@6.0.6)
@@ -871,6 +874,9 @@ packages:
   '@computesdk/boat@1.0.11':
     resolution: {integrity: sha512-QCE6r+TDKM6whhhNjODdh716jw+pQEkfJGjIZ27/D+c1wYfZfXEAvNPI9qXlFatIlLwN9/QZS8sUY7aNDNDtQA==}
     engines: {node: '>=20'}
+
+  '@computesdk/boxlite@1.0.1':
+    resolution: {integrity: sha512-YZHl5JwLpn4ipa9NEw+pL6SwW+e6J2sZLPn3XAxOGXL9sUCF03peVTKU0oRL+LRmAGefzdMtDOWvPkOqbOwE9Q==}
 
   '@computesdk/briq@1.0.9':
     resolution: {integrity: sha512-XlYAZOhZvk5H56/OYEGvvnGLYEpHzToOYZx7Du+YhevwS3rMhNTOEWSDrgbmTzH45ujebDYCtSejM/bnqQTq6A==}
@@ -6848,6 +6854,11 @@ snapshots:
       '@boatdev/sdk': 1.14.1
       '@computesdk/provider': 2.1.31
       computesdk: 4.1.25
+
+  '@computesdk/boxlite@1.0.1':
+    dependencies:
+      '@computesdk/provider': 2.1.38
+      computesdk: 4.1.32
 
   '@computesdk/briq@1.0.9(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:

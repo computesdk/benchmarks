@@ -233,6 +233,9 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // POST /v1/sandboxes takes no CPU/memory/disk fields). 15-minute default
   // lifetime is set explicitly as the build backstop.
   offstage:     { timeout: 900_000 },
+  // BoxLite defaults to node:22-alpine (no bash); pass Debian node:22 so
+  // bash/build workloads run. sizeClass xs-2xl (up to 16 vCPUs); xl is 8 vCPU / 16 GiB.
+  boxlite:      { image: 'node:22', sizeClass: 'xl' },
   tangle:       { cpu: 8, memory: 16384, timeout: 900_000 },
   // Railway sizes via `resources` on create(); matches the 8 vCPU / 16 GiB
   // DAX shape used in the stealth suite.
