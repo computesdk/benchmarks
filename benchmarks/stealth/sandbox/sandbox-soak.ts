@@ -40,13 +40,14 @@ export const TICK_MAX_LINES = 10_000;
 /** The 24h check retires a box this close to the epoch, so daily cron start
  *  jitter can't decide whether a ~24h-old box rolls over. */
 export const SOAK_ROLLOVER_SLACK_MS = 60 * 60_000;
-/** Wait after rollover before creating the next box, so tomorrow's 24h check
- *  lands ~5 min before a 24h provider cap even with cron start jitter. */
+/** Wait before creating a new epoch's box (both on rollover and initial
+ *  create), so tomorrow's 24h check lands ~10 min before a strict 24h
+ *  provider cap even with CI cron start jitter and day-check runtime. */
 export const SOAK_ROLLOVER_CREATE_DELAY_MS = (() => {
   const raw = process.env.SOAK_ROLLOVER_CREATE_DELAY_MS?.trim();
   const parsed = raw ? Number(raw) : NaN;
   // 0 is allowed so manual/local runs can skip the wait.
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 5 * 60_000;
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 10 * 60_000;
 })();
 
 /** Writer line rate used for coverage credit (the writer appends ~1 line/sec). */
@@ -98,8 +99,10 @@ export const SOAK_MAX_LIFETIME_MS: Record<string, number> = {
   superserve: 6 * 3_600_000,
 };
 
-/** Covers cron start jitter plus the next day's 24h check. */
-export const SOAK_LIFETIME_HEADROOM_MS = 15 * 60_000;
+/** Extra lifetime requested beyond the epoch. Kept at 0 so the soak requests
+ *  exactly 24h and honors strict 24h provider caps at create; the next-day
+ *  check lands ~10m early via SOAK_ROLLOVER_CREATE_DELAY_MS instead. */
+export const SOAK_LIFETIME_HEADROOM_MS = 0;
 
 /** `compute.sandbox.lifetime` as declared by the SDK (read defensively). */
 export interface DeclaredLifetime {
@@ -132,12 +135,10 @@ export interface SoakLifetime {
 
 /**
  * Prefers the SDK's declared `lifetime.maxMs`, falling back to the bench
- * table. The box must outlive the epoch (it is checked ~24h after create),
- * so the epoch + headroom is requested, not the shift. With no known
- * maximum it is still requested:
- * omitting `timeout` leaves the box on the adapter default (tenki 30 min,
- * namespace 1h, tensorlake 5 min), which measures that default instead of
- * durability. A provider that rejects the request fails create visibly.
+ * table. Requests the exact epoch (24h, plus SOAK_LIFETIME_HEADROOM_MS = 0)
+ * capped at any known provider maximum, rather than the ~6h shift or adapter
+ * default (tenki 30 min, namespace 1h, tensorlake 5 min). A provider that
+ * rejects the request fails create visibly.
  */
 export function soakLifetime(
   provider: string,
