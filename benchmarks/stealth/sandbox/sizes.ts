@@ -243,6 +243,8 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // LithosBox sizeClass sm/md/lg are exactly 1/2, 2/4 and 4/8 (vCPU/GiB); it
   // caps a sandbox at 4 vCPU / 8 GiB, so market xlarge is unsupported.
   lithosbox: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: null },
+  // BoxLite sizeClass sm/md/lg/xl are exactly 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  boxlite: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // Boat sizes via fixed machine `type` (same as dax.bench.ts): small 2/4,
   // default 4/8, large 8/16 (vCPU/GB). No 1-vCPU type, so market small is
   // unsupported. Without this entry xlarge ran the 4 vCPU default type.
