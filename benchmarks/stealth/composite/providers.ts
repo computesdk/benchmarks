@@ -57,6 +57,7 @@ const SANDBOX_PROVIDERS = [
   'heaven',
   'kubi',
   'lithosbox',
+  'offstage',
   'boxlite',
   'tangle',
   'superserve',

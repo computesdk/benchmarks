@@ -89,6 +89,10 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // LithosBox caps a sandbox at 4 vCPU / 8 GiB (no 8/16 shape), so it runs
   // sizeClass lg, its largest. It sets no lifetime unless asked.
   lithosbox:    { sizeClass: 'lg' },
+  // Offstage has one fixed shape (a macOS user account on an Apple silicon Mac;
+  // POST /v1/sandboxes takes no CPU/memory/disk fields). 15-minute default
+  // lifetime is set explicitly as the build backstop.
+  offstage:     { timeout: 900_000 },
   // BoxLite defaults to node:22-alpine (no bash); pass Debian node:22 so
   // bash/build workloads run. sizeClass xs-2xl (up to 16 vCPUs); xl is 8 vCPU / 16 GiB.
   boxlite:      { image: 'node:22', sizeClass: 'xl' },
