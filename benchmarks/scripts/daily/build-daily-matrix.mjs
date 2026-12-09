@@ -83,7 +83,7 @@ function add(kind, providers, extra = {}) {
 
 const sandboxProviders = await load('./benchmarks/sandbox/providers.ts', 'providers');
 add('sandbox', sandboxProviders);
-add('dax', sandboxProviders);
+add('dax', sandboxProviders.filter((provider) => !provider.skipDax));
 
 const storageProviders = await load('./benchmarks/storage/providers.ts', 'storageProviders');
 const storageFileSize = defaultsFor('storage').scheduleFileSize;

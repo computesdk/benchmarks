@@ -17,6 +17,8 @@ export interface ProviderConfig {
   destroyTimeoutMs?: number;
   /** Dispatch-only provider: excluded from the daily generated matrices. */
   manualOnly?: boolean;
+  /** Left out of the DAX build benchmark (dax.bench.ts) and its daily matrix. */
+  skipDax?: boolean;
 }
 
 export interface TimingResult {
