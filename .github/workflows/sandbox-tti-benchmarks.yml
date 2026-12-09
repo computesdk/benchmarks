@@ -96,6 +96,7 @@ jobs:
           - beam
           - blaxel
           - boat
+          - boxlite
           - briq
           - buddy
           - cloud-run
@@ -255,6 +256,12 @@ jobs:
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "boat" ]; then
             . benchmarks/scripts/load-vault-secrets.sh '^(BOAT_API_KEY)'
+          fi
+
+          # boxlite's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "boxlite" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(BOXLITE_API_KEY)'
           fi
 
           # styne's credential is loaded only in its own leg, not through the

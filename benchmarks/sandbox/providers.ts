@@ -4,6 +4,7 @@ import { arker } from '@computesdk/arker';
 import { beam } from '@computesdk/beam';
 import { blaxel } from '@computesdk/blaxel';
 import { boat } from '@computesdk/boat';
+import { boxlite } from '@computesdk/boxlite';
 import { briq } from '@computesdk/briq';
 import { buddy } from '@computesdk/buddy';
 import { codesandbox } from '@computesdk/codesandbox';
@@ -123,6 +124,15 @@ export const providers: ProviderConfig[] = [
     name: 'boat',
     requiredEnvVars: ['BOAT_API_KEY'],
     createCompute: () => boat({ apiKey: process.env.BOAT_API_KEY! }),
+  },
+  {
+    name: 'boxlite',
+    requiredEnvVars: ['BOXLITE_API_KEY'],
+    createCompute: () => boxlite({ apiKey: process.env.BOXLITE_API_KEY! }),
+    // TTI runs the adapter default image (node:22-alpine, sent explicitly by
+    // the adapter) on 1 vCPU; the adapter's 512 MiB SDK default is overridden
+    // to the benchmark's 128 MiB shape (cpus defaults to 1).
+    sandboxOptions: { memoryMiB: 128 },
   },
   {
     name: 'briq',
