@@ -95,10 +95,6 @@ export const SOAK_MAX_LIFETIME_MS: Record<string, number> = {
   'run-cloud': 24 * 3_600_000,
   // Offstage default lifetime is 15 minutes; max is 24 hours.
   offstage: 24 * 3_600_000,
-  // Provider-reported cap (Superserve team, Nov 2026): create accepts
-  // timeoutSeconds <= 21600, so its box is requested at 6h and cannot reach
-  // the 24h check.
-  superserve: 6 * 3_600_000,
 };
 
 /** Extra lifetime requested beyond the epoch. Kept at 0 so the soak requests
