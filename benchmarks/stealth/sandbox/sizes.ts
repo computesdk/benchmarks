@@ -240,9 +240,8 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // Kubi has one size, 4 vCPU / 8 GiB (market large, the adapter's default);
   // every other tier is unsupported.
   kubi: { small: null, medium: null, large: {}, xlarge: null },
-  // LithosBox sizeClass sm/md/lg are exactly 1/2, 2/4 and 4/8 (vCPU/GiB); it
-  // caps a sandbox at 4 vCPU / 8 GiB, so market xlarge is unsupported.
-  lithosbox: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: null },
+  // LithosBox sizeClass sm/md/lg/xl are exactly 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  lithosbox: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // BoxLite defaults to node:22-alpine (no bash); pass Debian node:22 so bash
   // workloads (cpu.bench.ts) run. sizeClass sm/md/lg/xl are 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
   boxlite: {
