@@ -379,9 +379,12 @@ export const providers: ProviderConfig[] = [
     createCompute: () => kubi({ apiKey: process.env.KUBI_API_KEY! }),
   },
   {
+    // A microVM with Docker, Node.js 22 and Python 3 (lithos/docker), so CI and
+    // OS capability checks can start dockerd and use FUSE.
     name: 'lithosbox',
     requiredEnvVars: ['LITHOSBOX_API_KEY'],
     createCompute: () => lithosbox({ apiKey: process.env.LITHOSBOX_API_KEY! }),
+    sandboxOptions: { runtime: 'vm', image: 'lithos/docker' },
   },
   {
     name: 'offstage',
