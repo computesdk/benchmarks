@@ -206,11 +206,12 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   freestyle: { small: null, medium: null, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // Promigence sizes a sandbox created from an image: sizeClass md / lg / xl
   // are its small (2 vCPU / 4 GiB), medium (4 vCPU / 16 GiB) and large
-  // (8 vCPU / 32 GiB) tiers, the adapter's PROMIGENCE_SIZE_TIERS. All three
-  // use the same image so the sizes are measured on one userland. There is
-  // no 1 vCPU / 2 GiB shape, so market small is unsupported.
+  // (8 vCPU / 32 GiB) tiers, the adapter's PROMIGENCE_SIZE_TIERS. Market small
+  // is its xsmall-2 tier (1 vCPU / 2 GiB), which that table does not map, so
+  // it is named with the native tier option. All four use the same image so
+  // the sizes are measured on one userland.
   promigence: {
-    small: null,
+    small: { image: 'ubuntu:24.04', tier: 'xsmall-2' },
     medium: { image: 'ubuntu:24.04', sizeClass: 'md' },
     large: { image: 'ubuntu:24.04', sizeClass: 'lg' },
     xlarge: { image: 'ubuntu:24.04', sizeClass: 'xl' },
