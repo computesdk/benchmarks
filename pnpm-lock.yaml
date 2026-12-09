@@ -236,8 +236,8 @@ importers:
         specifier: ^0.1.32
         version: 0.1.32(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@computesdk/tensorlake':
-        specifier: ^0.1.43
-        version: 0.1.43(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+        specifier: ^0.1.51
+        version: 0.1.51(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@computesdk/tilion':
         specifier: ^0.1.27
         version: 0.1.27
@@ -1082,8 +1082,8 @@ packages:
     resolution: {integrity: sha512-t5lytuulp8+0GkOgwXz9BXtdPPTGdqda+oje4k1Hut5Xe2oQ9YouDHTLA9dnOh90Nh5Sbjpck2WThcIKKD0aXw==}
     engines: {node: '>=22'}
 
-  '@computesdk/tensorlake@0.1.43':
-    resolution: {integrity: sha512-m38R4zML+nCrW335bf5uuA+e0k2LdRlqVTse47gNsXnRAVigIEuq1aYjnmBD+3oGF1g/3xEAuC3svh7hP4q9lg==}
+  '@computesdk/tensorlake@0.1.51':
+    resolution: {integrity: sha512-sop9lEZ+PJikSLUR44C9sDjmddAGMzDJM4XTIw3ZsbOLFBM+Yx9GIpBimGg7L/io5lSNlXP+21mMDAgT/ltGlw==}
 
   '@computesdk/tilion@0.1.27':
     resolution: {integrity: sha512-95lxPc8ot4HdrP4NP6bmFfmj/RlO0mBgL1oBv81SQPeBTrDwbZe9PAgxxJyGp6L4QJJWFdnhvwxIjMkfO8tWwA==}
@@ -7291,10 +7291,10 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@computesdk/tensorlake@0.1.43(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+  '@computesdk/tensorlake@0.1.51(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
-      '@computesdk/provider': 2.1.31
-      computesdk: 4.1.25
+      '@computesdk/provider': 2.1.38
+      computesdk: 4.1.32
       tensorlake: 0.5.165(bufferutil@4.2.0)(utf-8-validate@6.0.6)
     transitivePeerDependencies:
       - bufferutil
