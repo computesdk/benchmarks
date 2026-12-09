@@ -207,7 +207,7 @@ jobs:
         if: env.SHOULD_RUN == 'true'
         env:
           LIGHTNING_INSTANCE_TYPE: cpu-8 # 8 vCPU / 16 GiB, matching the standardized dax profile
-          ARKER_PLATFORMS: graviton4 # dax only; elsewhere Arker picks the platform automatically
+          ARKER_PLATFORMS: graviton5 # dax only; elsewhere Arker picks the platform automatically
           # Sandbox family: dedicated VM per create() instead of shared-disk exec.
           ARCHIL_EXECUTION: persistent
         run: |
