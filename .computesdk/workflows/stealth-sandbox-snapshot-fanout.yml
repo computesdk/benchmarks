@@ -171,6 +171,7 @@ jobs:
           COMMON_KEYS='BENCHMARKS_PLATFORM_API_KEY'
           case "$PROVIDER" in
             agent37) PROVIDER_KEYS='AGENT37_API_KEY' ;;
+            amber) PROVIDER_KEYS='AMBER_API_KEY' ;;
             archil) PROVIDER_KEYS='ARCHIL_API_KEY|ARCHIL_REGION|ARCHIL_DISK_ID_FILESYSTEM' ;;
             arker) PROVIDER_KEYS='ARKER_API_KEY' ;;
             beam) PROVIDER_KEYS='BEAM_TOKEN|BEAM_WORKSPACE_ID' ;;
