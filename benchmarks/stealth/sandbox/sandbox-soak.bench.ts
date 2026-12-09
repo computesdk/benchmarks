@@ -431,6 +431,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     }
 
     // 3. Epoch rollover: retire the ~24h-old box and start a fresh chain.
+    let waitedCreateDelay = false;
     if (Date.now() - Date.parse(state.epochStartedAt) >= SOAK_EPOCH_MS - SOAK_ROLLOVER_SLACK_MS) {
       await step(
         'epoch-rollover',
@@ -459,14 +460,23 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           // Carry still-pending orphans across the epoch reset — otherwise
           // freshState drops them and the leak becomes invisible again.
           const carriedOrphans = [...orphanIds()];
-          const retired = state.sandboxId !== null;
           state = freshState(state.epochIndex + 1);
           state.orphanedSandboxIds = carriedOrphans;
           writeState(stateFile, state);
-          if (retired) await sleep(SOAK_ROLLOVER_CREATE_DELAY_MS);
+          if (SOAK_ROLLOVER_CREATE_DELAY_MS > 0) {
+            await sleep(SOAK_ROLLOVER_CREATE_DELAY_MS);
+            waitedCreateDelay = true;
+          }
         },
         { reportConcurrency: false },
       );
+    }
+
+    // Apply the same create delay when starting a fresh epoch without a
+    // rollover (e.g. a brand-new provider's Day 1 shift), so tomorrow's 24h
+    // check still lands ~10 min before a strict 24h provider cap.
+    if (!state.sandboxId && !waitedCreateDelay && SOAK_ROLLOVER_CREATE_DELAY_MS > 0) {
+      await sleep(SOAK_ROLLOVER_CREATE_DELAY_MS);
     }
 
     // 4. Attach: reattach to the persisted sandbox, or respawn when the box
