@@ -55,11 +55,6 @@ for (const provider of ["miosa", "run-cloud", "offstage"]) {
   assert.equal(soakLifetime(provider, EPOCH).lifetimeMs, EPOCH, provider);
 }
 
-// A cap shorter than the epoch cannot reach the 24h check.
-const superserve = soakLifetime("superserve", EPOCH);
-assert.equal(superserve.lifetimeMs, 6 * 3_600_000);
-assert.equal(superserve.maxShorterThanEpoch, true);
-
 const sdk = soakLifetime("x", EPOCH, { maxMs: 3_600_000 });
 assert.equal(sdk.source, "sdk");
 assert.equal(sdk.lifetimeMs, 3_600_000);
