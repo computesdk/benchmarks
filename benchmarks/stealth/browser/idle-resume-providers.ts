@@ -39,7 +39,8 @@ export const idleResumeProviders: IdleResumeProviderConfig[] = [
       projectId: process.env.BROWSERBASE_PROJECT_ID!,
     }),
     sessionCreateOptions: {
-      region: 'us-west-2',
+      size: 'xlarge',
+      region: 'us-east-1',
       stealth: false,
       proxies: false,
       headless: true,

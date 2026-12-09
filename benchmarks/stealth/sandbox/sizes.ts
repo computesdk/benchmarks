@@ -240,6 +240,18 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // Kubi has one size, 4 vCPU / 8 GiB (market large, the adapter's default);
   // every other tier is unsupported.
   kubi: { small: null, medium: null, large: {}, xlarge: null },
+  // LithosBox sizeClass sm/md/lg/xl are exactly 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  lithosbox: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // BoxLite defaults to node:22-alpine (no bash); pass Debian node:22 so bash
+  // workloads (cpu.bench.ts) run. sizeClass sm/md/lg/xl are 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  boxlite: {
+    small: { image: 'node:22', sizeClass: 'sm' },
+    medium: { image: 'node:22', sizeClass: 'md' },
+    large: { image: 'node:22', sizeClass: 'lg' },
+    xlarge: { image: 'node:22', sizeClass: 'xl' },
+  },
+  // Amber sizeClass sm/md/lg/xl are its mu/s/m/l shapes: 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  amber: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // Boat sizes via fixed machine `type` (same as dax.bench.ts): small 2/4,
   // default 4/8, large 8/16 (vCPU/GB). No 1-vCPU type, so market small is
   // unsupported. Without this entry xlarge ran the 4 vCPU default type.

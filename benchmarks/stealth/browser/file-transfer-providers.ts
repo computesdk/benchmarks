@@ -26,7 +26,7 @@ import type { ConcurrentProviderConfig } from './concurrent-types.js';
  *     downloads. Enables the `provider-api` mechanism (poll the provider's
  *     own downloads/files API for the file the page triggered).
  *
- * Providers with no hook (outcrawl, styne, tilion) can still pass via the
+ * Providers with no hook (outcrawl, styne) can still pass via the
  * `playwright` mechanism; if that fails the download step records a
  * capability result of unsupported rather than failing the task.
  */
@@ -160,6 +160,57 @@ async function notteFetchSessionDownloads(sessionId: string): Promise<RetrievedF
   return out;
 }
 
+// ── tilion: session download folder via the Tilion REST API ────────────────
+// Tilion keeps Chrome's download folder (/tmp/home/Downloads inside the session
+// VM) reachable over REST for the life of the session, with the same bearer key
+// as session create:
+//   GET /v1/session/{id}/downloads          -> {files: [{name, size, in_progress, ...}]}
+//   GET /v1/session/{id}/downloads/{name}   -> the finished file's bytes
+//                                             (409 while Chrome is still writing it)
+// Both download mechanisms map onto that: the cdp mechanism names the file by
+// GUID (Browser.setDownloadBehavior allowAndName) and reads it back by name;
+// the provider-api mechanism lists the folder until the file shows up.
+const TILION_DOWNLOAD_DIR = '/tmp/home/Downloads';
+
+function tilionBase(): string {
+  return (process.env.TILION_BASE_URL ?? 'https://api.tilion.dev').replace(/\/+$/, '');
+}
+
+function tilionHeaders(): Record<string, string> {
+  return { Authorization: `Bearer ${process.env.TILION_API_KEY}` };
+}
+
+async function tilionFetchRemoteFile(sessionId: string, remotePath: string): Promise<Buffer> {
+  const name = remotePath.slice(remotePath.lastIndexOf('/') + 1);
+  const url =
+    `${tilionBase()}/v1/session/${encodeURIComponent(sessionId)}/downloads/${encodeURIComponent(name)}`;
+  // Chrome reports 'completed' a moment before the rename off the .crdownload
+  // temp name lands; the API answers 409 until the file is final.
+  let lastStatus = 0;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const res = await fetch(url, { headers: tilionHeaders(), signal: AbortSignal.timeout(API_TIMEOUT_MS) });
+    if (res.ok) return Buffer.from(await res.arrayBuffer());
+    lastStatus = res.status;
+    if (res.status !== 409 && res.status !== 404) break;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`tilion downloads/${name} -> ${lastStatus}`);
+}
+
+async function tilionFetchSessionDownloads(sessionId: string): Promise<RetrievedFile[]> {
+  const base = `${tilionBase()}/v1/session/${encodeURIComponent(sessionId)}/downloads`;
+  const json = await httpJson(base, tilionHeaders());
+  const files = (json?.files ?? []) as { name?: string; in_progress?: boolean }[];
+  const out: RetrievedFile[] = [];
+  for (const f of files) {
+    if (!f.name || f.in_progress) continue;
+    try {
+      out.push({ name: f.name, bytes: await httpBytes(`${base}/${encodeURIComponent(f.name)}`, tilionHeaders()) });
+    } catch { /* still being written; the next poll gets it */ }
+  }
+  return out;
+}
+
 export const fileTransferProviders: FileTransferProviderConfig[] = [
   {
     name: 'browserbase',
@@ -169,7 +220,8 @@ export const fileTransferProviders: FileTransferProviderConfig[] = [
       projectId: process.env.BROWSERBASE_PROJECT_ID!,
     }),
     sessionCreateOptions: {
-      region: 'us-west-2',
+      size: 'xlarge',
+      region: 'us-east-1',
       stealth: false,
       proxies: false,
       headless: true,
@@ -305,5 +357,11 @@ export const fileTransferProviders: FileTransferProviderConfig[] = [
       headless: true,
       viewport: VIEWPORT,
     },
+    // Chrome's download folder inside the session VM; the REST downloads API
+    // serves it by file name, so both the cdp and provider-api mechanisms work.
+    remoteDownloadDir: TILION_DOWNLOAD_DIR,
+    downloadBehavior: { behavior: 'allow', downloadPath: TILION_DOWNLOAD_DIR },
+    fetchRemoteFile: tilionFetchRemoteFile,
+    fetchSessionDownloads: tilionFetchSessionDownloads,
   },
 ];

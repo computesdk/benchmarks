@@ -7,6 +7,7 @@ import {
   CHAIN_FILE,
   SEED_HASH,
   SOAK_LIFETIME_HEADROOM_MS,
+  SOAK_ROLLOVER_CREATE_DELAY_MS,
   WRITER_SCRIPT,
   WRITER_SCRIPT_BODY,
   launchWriterCmd,
@@ -17,9 +18,16 @@ import {
 
 const EPOCH = 24 * 3_600_000;
 
-// Unknown cap: the 24h epoch is requested, not the ~6h shift or the adapter default.
+// Exact 24h lifetime (no headroom above strict 24h caps) and 10m create delay
+// so the next-day check lands at ~23h50m.
+assert.equal(SOAK_LIFETIME_HEADROOM_MS, 0);
+if (process.env.SOAK_ROLLOVER_CREATE_DELAY_MS === undefined) {
+  assert.equal(SOAK_ROLLOVER_CREATE_DELAY_MS, 10 * 60_000);
+}
+
+// Unknown cap: the exact 24h epoch is requested, not the ~6h shift or adapter default.
 const unknown = soakLifetime("luxor", EPOCH);
-assert.equal(unknown.lifetimeMs, EPOCH + SOAK_LIFETIME_HEADROOM_MS);
+assert.equal(unknown.lifetimeMs, EPOCH);
 assert.equal(unknown.source, "requested");
 assert.equal(unknown.maxLifetimeMs, null);
 assert.equal(unknown.maxShorterThanEpoch, false);
@@ -42,6 +50,15 @@ const superserveSdk = soakLifetime("superserve", EPOCH, { maxMs: 6 * 3_600_000 }
 assert.equal(superserveSdk.lifetimeMs, 6 * 3_600_000);
 assert.equal(superserveSdk.source, "sdk");
 assert.equal(superserveSdk.maxShorterThanEpoch, true);
+// Create rejects anything over 86400s, so the 24h15m request must be capped.
+for (const provider of ["miosa", "run-cloud", "offstage"]) {
+  assert.equal(soakLifetime(provider, EPOCH).lifetimeMs, EPOCH, provider);
+}
+
+// A cap shorter than the epoch cannot reach the 24h check.
+const superserve = soakLifetime("superserve", EPOCH);
+assert.equal(superserve.lifetimeMs, 6 * 3_600_000);
+assert.equal(superserve.maxShorterThanEpoch, true);
 
 const sdk = soakLifetime("x", EPOCH, { maxMs: 3_600_000 });
 assert.equal(sdk.source, "sdk");

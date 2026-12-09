@@ -86,6 +86,17 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // Kubi has one size (4 vCPU / 8 GiB, no 8/16 shape); its default 5-minute
   // lifetime is below the 10-min build deadline, so raise it (same backstop as blaxel/novita).
   kubi:         { timeout: 900_000 },
+  // LithosBox sizeClass xl is exactly 8 vCPU / 16 GiB. It sets no lifetime unless asked.
+  lithosbox:    { sizeClass: 'xl' },
+  // Offstage has one fixed shape (a macOS user account on an Apple silicon Mac;
+  // POST /v1/sandboxes takes no CPU/memory/disk fields). 15-minute default
+  // lifetime is set explicitly as the build backstop.
+  offstage:     { timeout: 900_000 },
+  // BoxLite defaults to node:22-alpine (no bash); pass Debian node:22 so
+  // bash/build workloads run. sizeClass xs-2xl (up to 16 vCPUs); xl is 8 vCPU / 16 GiB.
+  boxlite:      { image: 'node:22', sizeClass: 'xl' },
+  // Amber sizeClass xl is its l shape: 8 vCPU / 16 GiB.
+  amber:        { sizeClass: 'xl' },
   tangle:       { cpu: 8, memory: 16384, timeout: 900_000 },
   // Boat sizes via fixed machine `type`; `large` is 8 vCPU / 16 GB (as in dax.bench.ts).
   boat:         { type: 'large' },

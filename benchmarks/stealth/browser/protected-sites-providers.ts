@@ -51,6 +51,7 @@ export const protectedSitesProviders: ConcurrentProviderConfig[] = [
       projectId: process.env.BROWSERBASE_PROJECT_ID!,
     }),
     sessionCreateOptions: {
+      size: 'xlarge',
       region: 'us-east-1',
       stealth: true,
       proxies: true,
