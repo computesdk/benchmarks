@@ -71,6 +71,7 @@ export const providers: ProviderConfig[] = [
     requiredEnvVars: ['AMBER_API_KEY'],
     createCompute: () => amber({ apiKey: process.env.AMBER_API_KEY!, network: 'public' }),
     sandboxOptions: { sizeClass: 'sm' },
+    // Stealth-first onboarding; enable for public daily matrix when promoted.
     manualOnly: true,
   },
   {
