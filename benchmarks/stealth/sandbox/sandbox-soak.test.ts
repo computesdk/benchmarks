@@ -31,7 +31,7 @@ assert.equal(e2b.source, "table");
 assert.equal(e2b.maxShorterThanEpoch, false);
 
 // Create rejects anything over 86400s, so the 24h15m request must be capped.
-for (const provider of ["miosa", "run-cloud"]) {
+for (const provider of ["miosa", "run-cloud", "offstage"]) {
   assert.equal(soakLifetime(provider, EPOCH).lifetimeMs, EPOCH, provider);
 }
 

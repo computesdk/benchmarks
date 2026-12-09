@@ -136,6 +136,7 @@ jobs:
           - heaven
           - kubi
           - lithosbox
+          - offstage
           - tangle
           - superserve
           - luxor
@@ -297,6 +298,12 @@ jobs:
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "lithosbox" ]; then
             . benchmarks/scripts/load-vault-secrets.sh '^(LITHOSBOX_API_KEY)'
+          fi
+
+          # offstage's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "offstage" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(OFFSTAGE_API_KEY)'
           fi
 
           # tangle's credential is loaded only in its own leg, not through the

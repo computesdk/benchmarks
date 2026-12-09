@@ -45,6 +45,7 @@ import { pethost } from '@computesdk/pethost';
 import { heaven } from '@computesdk/heaven';
 import { kubi } from '@computesdk/kubi';
 import { lithosbox } from '@computesdk/lithosbox';
+import { offstage } from '@computesdk/offstage';
 import { tangle } from '@computesdk/tangle';
 import { superserve } from '@computesdk/superserve';
 import { tenki } from '@computesdk/tenki';
@@ -406,6 +407,11 @@ export const providers: ProviderConfig[] = [
     name: 'lithosbox',
     requiredEnvVars: ['LITHOSBOX_API_KEY'],
     createCompute: () => lithosbox({ apiKey: process.env.LITHOSBOX_API_KEY! }),
+  },
+  {
+    name: 'offstage',
+    requiredEnvVars: ['OFFSTAGE_API_KEY'],
+    createCompute: () => offstage({ apiKey: process.env.OFFSTAGE_API_KEY! }),
   },
   {
     name: 'tangle',

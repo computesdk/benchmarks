@@ -90,6 +90,8 @@ export const SOAK_MAX_LIFETIME_MS: Record<string, number> = {
   beam: 24 * 3_600_000,
   miosa: 24 * 3_600_000,
   'run-cloud': 24 * 3_600_000,
+  // Offstage default lifetime is 15 minutes; max is 24 hours.
+  offstage: 24 * 3_600_000,
   // Provider-reported cap (Superserve team, Nov 2026): create accepts
   // timeoutSeconds <= 21600, so its box is requested at 6h and cannot reach
   // the 24h check.
