@@ -380,7 +380,9 @@ export const providers: ProviderConfig[] = [
   },
   {
     // A microVM with Docker, Node.js 22 and Python 3 (lithos/docker), so CI and
-    // OS capability checks can start dockerd and use FUSE.
+    // OS capability checks can start dockerd and use FUSE. fs-io, rootfs and
+    // volumes need neither, so they use the default sandbox
+    // (lithosboxDefaultSandbox below).
     name: 'lithosbox',
     requiredEnvVars: ['LITHOSBOX_API_KEY'],
     createCompute: () => lithosbox({ apiKey: process.env.LITHOSBOX_API_KEY! }),
@@ -443,3 +445,12 @@ export const providers: ProviderConfig[] = [
     sandboxOptions: { persistent: false },
   },
 ];
+
+/**
+ * LithosBox's default sandbox instead of the Docker microVM, for benches that
+ * need neither Docker nor FUSE (fs-io, rootfs, volumes). Every other provider
+ * is unchanged.
+ */
+export function lithosboxDefaultSandbox(p: ProviderConfig): ProviderConfig {
+  return p.name === 'lithosbox' ? { ...p, sandboxOptions: undefined } : p;
+}
