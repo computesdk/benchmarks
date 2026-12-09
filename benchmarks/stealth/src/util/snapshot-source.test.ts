@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,17 +9,26 @@ import { checkSourceIntact, resolveSnapshotDir, startSourceHeartbeat } from './s
 
 const exec = promisify(execFile);
 
-async function testHeartbeatLaunch(forceFork: boolean) {
+async function testHeartbeatLaunch(mode: 'setsid' | 'setsid-fork' | 'amber') {
   const directory = await mkdtemp(join(tmpdir(), 'snapshot heartbeat-'));
   const writerPidFile = join(directory, 'writer-pid');
-  const setsid = (await exec('sh', ['-c', 'command -v setsid'])).stdout.trim();
-  const nohup = (await exec('sh', ['-c', 'command -v nohup'])).stdout.trim();
+  const env = { ...process.env, PATH: `${directory}:${process.env.PATH}`, TMPDIR: directory };
+  let detachedPid: number | undefined;
   const sandbox = {
     sandboxId: 'local-heartbeat',
-    async runCommand(command: string) {
+    provider: mode === 'amber' ? 'amber' : undefined,
+    async runCommand(command: string, options?: { background?: boolean; timeout?: number }) {
+      if (options?.background) {
+        assert.equal(mode, 'amber');
+        assert.equal(options.timeout, undefined, 'the detached writer has no command lifetime limit');
+        const child = spawn('sh', ['-c', command], { env, detached: true, stdio: 'ignore' });
+        detachedPid = child.pid;
+        await once(child, 'spawn');
+        return { exitCode: 0, stdout: '' };
+      }
       try {
         const { stdout } = await exec('sh', ['-c', command], {
-          env: { ...process.env, PATH: `${directory}:${process.env.PATH}`, TMPDIR: directory },
+          env,
           timeout: 10_000,
         });
         return { exitCode: 0, stdout };
@@ -29,15 +39,20 @@ async function testHeartbeatLaunch(forceFork: boolean) {
     },
   };
   try {
-    await writeFile(join(directory, 'setsid'), `#!/bin/sh\nexec "${setsid}" ${forceFork ? '-f ' : ''}"$@"\n`, { mode: 0o755 });
-    await writeFile(join(directory, 'nohup'), `#!/bin/sh\necho "$$" > "${writerPidFile}"\nexec "${nohup}" "$@"\n`, { mode: 0o755 });
-    const heartbeat = await startSourceHeartbeat(sandbox, `launch-${forceFork}`);
-    assert.equal(heartbeat.pid, Number((await readFile(writerPidFile, 'utf8')).trim()), 'track the writer, not the setsid launcher');
+    if (mode !== 'amber') {
+      const setsid = (await exec('sh', ['-c', 'command -v setsid'])).stdout.trim();
+      const nohup = (await exec('sh', ['-c', 'command -v nohup'])).stdout.trim();
+      await writeFile(join(directory, 'setsid'), `#!/bin/sh\nexec "${setsid}" ${mode === 'setsid-fork' ? '-f ' : ''}"$@"\n`, { mode: 0o755 });
+      await writeFile(join(directory, 'nohup'), `#!/bin/sh\necho "$$" > "${writerPidFile}"\nexec "${nohup}" "$@"\n`, { mode: 0o755 });
+    }
+    const heartbeat = await startSourceHeartbeat(sandbox, `launch-${mode}`);
+    const writerPid = mode === 'amber' ? detachedPid : Number((await readFile(writerPidFile, 'utf8')).trim());
+    assert.equal(heartbeat.pid, writerPid, 'track the actual writer PID');
     assert.equal((await checkSourceIntact(kept, sandbox, heartbeat)).sourceIntact, true);
     process.kill(heartbeat.pid, 'SIGKILL');
     assert.equal((await checkSourceIntact(kept, sandbox, heartbeat)).sourceIntact, false);
   } finally {
-    const pid = Number(await readFile(writerPidFile, 'utf8').catch(() => ''));
+    const pid = detachedPid ?? Number(await readFile(writerPidFile, 'utf8').catch(() => ''));
     if (pid > 0) {
       try { process.kill(pid, 'SIGKILL'); } catch {}
     }
@@ -64,8 +79,9 @@ const box = (outputs: Array<string | Error>) => {
 };
 
 async function main() {
-  await testHeartbeatLaunch(false);
-  await testHeartbeatLaunch(true);
+  await testHeartbeatLaunch('setsid');
+  await testHeartbeatLaunch('setsid-fork');
+  await testHeartbeatLaunch('amber');
 
   const root = box(['/']);
   assert.deepEqual(await resolveSnapshotDir(root, kept, 1_000, '/workspace/'), { dir: '/workspace', source: 'configured' });
