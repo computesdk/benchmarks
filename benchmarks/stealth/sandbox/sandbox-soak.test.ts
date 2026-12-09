@@ -38,15 +38,22 @@ assert.equal(e2b.lifetimeMs, EPOCH);
 assert.equal(e2b.source, "table");
 assert.equal(e2b.maxShorterThanEpoch, false);
 
+// Superserve's fallback cap permits the default 24h epoch plus headroom.
+const superserve = soakLifetime("superserve");
+assert.equal(superserve.lifetimeMs, EPOCH + SOAK_LIFETIME_HEADROOM_MS);
+assert.equal(superserve.maxLifetimeMs, 7 * 24 * 3_600_000);
+assert.equal(superserve.source, "table");
+assert.equal(superserve.maxShorterThanEpoch, false);
+
+// An SDK-declared shorter maximum must still override the fallback table.
+const superserveSdk = soakLifetime("superserve", EPOCH, { maxMs: 6 * 3_600_000 });
+assert.equal(superserveSdk.lifetimeMs, 6 * 3_600_000);
+assert.equal(superserveSdk.source, "sdk");
+assert.equal(superserveSdk.maxShorterThanEpoch, true);
 // Create rejects anything over 86400s, so the 24h15m request must be capped.
 for (const provider of ["miosa", "run-cloud", "offstage"]) {
   assert.equal(soakLifetime(provider, EPOCH).lifetimeMs, EPOCH, provider);
 }
-
-// A cap shorter than the epoch cannot reach the 24h check.
-const superserve = soakLifetime("superserve", EPOCH);
-assert.equal(superserve.lifetimeMs, 6 * 3_600_000);
-assert.equal(superserve.maxShorterThanEpoch, true);
 
 const sdk = soakLifetime("x", EPOCH, { maxMs: 3_600_000 });
 assert.equal(sdk.source, "sdk");
