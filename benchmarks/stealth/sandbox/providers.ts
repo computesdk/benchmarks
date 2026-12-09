@@ -47,6 +47,7 @@ import { kubi } from '@computesdk/kubi';
 import { lithosbox } from '@computesdk/lithosbox';
 import { offstage } from '@computesdk/offstage';
 import { boxlite } from '@computesdk/boxlite';
+import { amber } from '@computesdk/amber';
 import { tangle } from '@computesdk/tangle';
 import { superserve } from '@computesdk/superserve';
 import { tenki } from '@computesdk/tenki';
@@ -395,6 +396,12 @@ export const providers: ProviderConfig[] = [
     name: 'boxlite',
     requiredEnvVars: ['BOXLITE_API_KEY'],
     createCompute: () => boxlite({ apiKey: process.env.BOXLITE_API_KEY! }),
+  },
+  {
+    name: 'amber',
+    requiredEnvVars: ['AMBER_API_KEY'],
+    // Amber's default network only reaches its model gateway; benchmarks need public egress.
+    createCompute: () => amber({ apiKey: process.env.AMBER_API_KEY!, network: 'public' }),
   },
   {
     name: 'tangle',
