@@ -1,4 +1,5 @@
 import { agent37 } from '@computesdk/agent37';
+import { amber } from '@computesdk/amber';
 import { archil } from '@computesdk/archil';
 import { arker } from '@computesdk/arker';
 import { beam } from '@computesdk/beam';
@@ -49,7 +50,6 @@ import { tensorlake } from '@computesdk/tensorlake'
 import { uno } from '@computesdk/uno';
 import { upstash } from '@computesdk/upstash';
 import { vercel } from '@computesdk/vercel';
-import { createAmberCompute } from '../../sandbox/amber-provider.js';
 import type { ProviderConfig } from './types.js';
 
 /**
@@ -63,7 +63,7 @@ export const providers: ProviderConfig[] = [
   {
     name: 'amber',
     requiredEnvVars: ['AMBER_API_KEY'],
-    createCompute: createAmberCompute,
+    createCompute: () => amber({ apiKey: process.env.AMBER_API_KEY!, network: 'public' }),
     sandboxOptions: { sizeClass: 'sm' },
     supportsCreateNameOption: true,
     snapshotWorkdir: '/home/agent',
