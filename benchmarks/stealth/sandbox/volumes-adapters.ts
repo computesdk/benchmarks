@@ -160,6 +160,7 @@ const CREATE_MOUNT_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageCla
   { provider: 'gravixlayer', storageClass: 'object' },  // managed bucket mounts
   { provider: 'groundbox', storageClass: 'unknown' },   // attached at create only
   { provider: 'lithosbox', storageClass: 'block' },     // block volume, attached at create only
+  { provider: 'tensorlake', storageClass: 'unknown' },  // TLFS
 ];
 
 const RUNTIME_ATTACH_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageClass'>> = [
