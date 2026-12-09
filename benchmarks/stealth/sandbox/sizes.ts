@@ -85,6 +85,8 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
     timeout: 900_000, // Server-side TTL backstop if client cleanup cannot run
     volumes: [{ name: 'cpu-root', type: 'ephemeral', sizeMb: 16384, mountPath: '/' }],
   })),
+  // Amber maps sm/md/lg/xl to mu/s/m/l (1/2/4/8 vCPUs).
+  amber: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // Briq's named sizes map 1:1 onto the market tiers via ComputeSDK sizeClass.
   briq: {
     small: { sizeClass: 'sm' },

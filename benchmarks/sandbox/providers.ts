@@ -55,6 +55,7 @@ import { uno } from '@computesdk/uno';
 import { upstash } from '@computesdk/upstash';
 import { vercel } from '@computesdk/vercel';
 import { ARCHIL_BASE_IMAGE } from './archil-image.js';
+import { amberProvider } from './amber-provider.js';
 import type { ProviderConfig } from './types.js';
 
 /**
@@ -65,6 +66,7 @@ import type { ProviderConfig } from './types.js';
  */
 export const providers: ProviderConfig[] = [
   // --- Direct mode (provider SDK packages) ---
+  { ...amberProvider, manualOnly: true },
   {
     name: 'agent37',
     requiredEnvVars: ['AGENT37_API_KEY'],

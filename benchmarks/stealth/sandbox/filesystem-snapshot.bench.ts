@@ -22,7 +22,7 @@ import '../src/env.js';
 import type { JsonObject } from '@benchsdk/client';
 import { defineBenchmarkConfig, defineTask, TaskError } from '@benchsdk/runner';
 import { reciprocalScoring } from '../src/util/scoring.js';
-import { providers } from './providers.js';
+import { snapshotProviders } from './providers.js';
 import type { ProviderConfig } from './types.js';
 import { FILESYSTEM_SNAPSHOT_CEILINGS_MS, SUITE_CONFIG } from './filesystem-snapshot.js';
 import { writeFilesystemSnapshotLegacyResults } from './filesystem-snapshot-legacy-results.js';
@@ -94,7 +94,7 @@ export const config = defineBenchmarkConfig({
   iterations: SUITE_CONFIG.defaultReplicas,
   concurrency: 1,
   groupBy: 'round',
-  participants: providers,
+  participants: snapshotProviders,
   scoring: reciprocalScoring({
     metrics: [
       { key: 'createMs', unit: 'ms', ceiling: FILESYSTEM_SNAPSHOT_CEILINGS_MS.createMs, weights: { median: 0.1, p95: 0, p99: 0 } },

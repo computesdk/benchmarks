@@ -49,6 +49,7 @@ import { tensorlake } from '@computesdk/tensorlake'
 import { uno } from '@computesdk/uno';
 import { upstash } from '@computesdk/upstash';
 import { vercel } from '@computesdk/vercel';
+import { amberProvider } from '../../sandbox/amber-provider.js';
 import type { ProviderConfig } from './types.js';
 
 /**
@@ -59,6 +60,7 @@ import type { ProviderConfig } from './types.js';
  */
 export const providers: ProviderConfig[] = [
   // --- Direct mode (provider SDK packages) ---
+  amberProvider,
   {
     name: 'agent37',
     requiredEnvVars: ['AGENT37_API_KEY'],

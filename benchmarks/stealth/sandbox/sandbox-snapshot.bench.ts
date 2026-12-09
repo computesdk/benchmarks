@@ -22,7 +22,7 @@ import '../src/env.js';
 import type { JsonObject } from '@benchsdk/client';
 import { defineBenchmarkConfig, defineTask, TaskError } from '@benchsdk/runner';
 import { reciprocalScoring } from '../src/util/scoring.js';
-import { providers } from './providers.js';
+import { snapshotProviders } from './providers.js';
 import { snapshotCompute } from './snapshot-compute.js';
 import type { ProviderConfig } from './types.js';
 import { SNAPSHOT_CEILINGS_MS, SUITE_CONFIG, writeSnapshotLegacyResults } from './sandbox-snapshot.js';
@@ -54,7 +54,7 @@ import {
 import { SNAPSHOT_MATRIX_SPEC, uploadSnapshotMatrix } from '../src/util/snapshot-matrix.js';
 
 
-const participants: ProviderConfig[] = providers;
+const participants: ProviderConfig[] = snapshotProviders;
 
 export const config = defineBenchmarkConfig({
   // Index type: the platform renders the run as a providers × stages matrix

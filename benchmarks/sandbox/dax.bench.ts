@@ -86,7 +86,8 @@ export const config = defineBenchmarkConfig({
     ],
   },
   defaultProviders: ['e2b', 'modal', 'tensorlake'],
-  participants: providers,
+  // DAX installs system packages, which the default Amber guest cannot do.
+  participants: providers.filter((provider) => provider.name !== 'amber'),
   display: {
     metrics: [
       { key: 'totalMs', label: 'Total build time', unit: 'ms', direction: 'lower-better', decimals: 0 },

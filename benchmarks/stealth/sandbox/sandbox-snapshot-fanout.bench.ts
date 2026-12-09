@@ -29,7 +29,7 @@ import path from 'node:path';
 import type { JsonObject } from '@benchsdk/client';
 import { defineBenchmarkConfig, defineTask, TaskError } from '@benchsdk/runner';
 import { reciprocalScoring } from '../src/util/scoring.js';
-import { providers } from './providers.js';
+import { snapshotProviders } from './providers.js';
 import { snapshotCompute } from './snapshot-compute.js';
 import type { ProviderConfig } from './types.js';
 import {
@@ -78,7 +78,7 @@ export const config = defineBenchmarkConfig<ProviderConfig>({
   iterations: SUITE_CONFIG.defaultIterations,
   concurrency: 1,
   groupBy: 'round',
-  participants: providers,
+  participants: snapshotProviders,
   scoring: reciprocalScoring({
     metrics: [
       { key: 'createMs', unit: 'ms', ceiling: SNAPSHOT_FANOUT_CEILINGS_MS.createMs, weights: { median: 0.05, p95: 0, p99: 0 } },
