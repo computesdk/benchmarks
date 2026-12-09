@@ -77,7 +77,8 @@ export const TICK_LAG_S = Math.ceil((2 * SOAK_CHECK_INTERVAL_MS) / 1000);
  * Without a `timeout` these boxes end at the provider/adapter default (5–15
  * min), so the soak measures the default TTL instead of durability.
  * Sources: provider docs and live create probes (vercel 24h on Pro, modal
- * 24h, e2b 24h on Pro, isorun timeoutSec <= 86400).
+ * 24h, e2b 24h on Pro, isorun/miosa timeout_sec <= 86400, run-cloud
+ * timeoutSeconds <= 86400).
  */
 export const SOAK_MAX_LIFETIME_MS: Record<string, number> = {
   vercel: 24 * 3_600_000,
@@ -87,6 +88,8 @@ export const SOAK_MAX_LIFETIME_MS: Record<string, number> = {
   promigence: 24 * 3_600_000,
   isorun: 24 * 3_600_000,
   beam: 24 * 3_600_000,
+  miosa: 24 * 3_600_000,
+  'run-cloud': 24 * 3_600_000,
   // Provider-reported cap (Superserve team, Nov 2026): create accepts
   // timeoutSeconds <= 21600, so its box is requested at 6h and cannot reach
   // the 24h check.
