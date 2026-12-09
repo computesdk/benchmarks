@@ -159,7 +159,7 @@ const CREATE_MOUNT_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageCla
   { provider: 'styne', storageClass: 'unknown' },
   { provider: 'gravixlayer', storageClass: 'object' },  // managed bucket mounts
   { provider: 'groundbox', storageClass: 'unknown' },   // attached at create only
-  { provider: 'lithosbox', storageClass: 'unknown' },   // attached at create only
+  { provider: 'lithosbox', storageClass: 'block' },     // block volume, attached at create only
 ];
 
 const RUNTIME_ATTACH_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageClass'>> = [

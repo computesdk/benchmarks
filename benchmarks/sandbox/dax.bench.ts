@@ -226,9 +226,8 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // Kubi has one size (4 vCPU / 8 GiB, no 8/16 shape); its default 5-minute
   // lifetime is below the 10-min build deadline, so raise it (same backstop as blaxel/novita).
   kubi:         { timeout: 900_000 },
-  // LithosBox caps a sandbox at 4 vCPU / 8 GiB (no 8/16 shape), so it runs
-  // sizeClass lg, its largest. It sets no lifetime unless asked.
-  lithosbox:    { sizeClass: 'lg' },
+  // LithosBox sizeClass xl is exactly 8 vCPU / 16 GiB. It sets no lifetime unless asked.
+  lithosbox:    { sizeClass: 'xl' },
   // Offstage has one fixed shape (a macOS user account on an Apple silicon Mac;
   // POST /v1/sandboxes takes no CPU/memory/disk fields). 15-minute default
   // lifetime is set explicitly as the build backstop.

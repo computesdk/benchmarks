@@ -137,6 +137,7 @@ const CPU_BURST_RESOURCE_OPTIONS: Record<string, CpuBurstResourceSpec> = {
     { expectedCpu: 1, expectedMemoryMb: 1024 },
     { vcpus: 1, memMiB: 1024 },
   ),
+  lithosbox: standard({ cpus: 1, memoryMb: 2048 }),
   // Modal's cpu value establishes the baseline; omitting cpuLimit preserves
   // the burst capacity this benchmark is intended to measure.
   modal: standard({ cpu: 0.5, memoryMiB: 2048 }),
