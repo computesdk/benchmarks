@@ -43,6 +43,10 @@ if [ "${NSC_AVAILABLE:-}" = "0" ]; then
   stash="${RUNNER_TEMP:-/tmp}/computesdk-org-vault"
   resolved_count=0
   leaked_count=0
+  # Keys an earlier call in this shell loaded. Calls add up, as they do from
+  # Namespace: a step that loads the shared list and then its leg's own key
+  # keeps both.
+  ORG_VAULT_LOADED="${ORG_VAULT_LOADED:- }"
   for file in "$stash"/*; do
     [ -f "$file" ] || continue
     key="${file##*/}"
@@ -50,9 +54,11 @@ if [ "${NSC_AVAILABLE:-}" = "0" ]; then
       v="$(cat "$file")"
       echo "::add-mask::$v"
       export "${key}=${v}"
+      ORG_VAULT_LOADED="${ORG_VAULT_LOADED}${key} "
       resolved_count=$((resolved_count + 1))
-    elif [ -n "${!key-}" ]; then
-      # Should have been blanked for this step; keep it out of this shell.
+    elif [ -n "${!key-}" ] && [[ "$ORG_VAULT_LOADED" != *" ${key} "* ]]; then
+      # Came from the job environment, which should have been blanked for
+      # this step; keep it out of this shell.
       unset "${key}"
       leaked_count=$((leaked_count + 1))
     fi

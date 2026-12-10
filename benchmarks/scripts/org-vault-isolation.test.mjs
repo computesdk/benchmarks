@@ -243,3 +243,25 @@ test('a workflow reading one provider-vars.json kind declares only that kind', (
   const dynamic = `run: jq -r --arg kind "$k" '.[$kind][]' benchmarks/scripts/provider-vars.json > /tmp/k; . benchmarks/scripts/load-vault-secrets.sh "$K"`;
   assert.deepEqual(loaderNames(dynamic, all, kinds), ['AWS_SECRET_ACCESS_KEY', 'OPENAI_API_KEY']);
 });
+
+test('loader calls in one shell add up, and still drop a key leaked from the environment', () => {
+  const { job, blanked } = forkJob({ ORG_VAULT_JOB: 'bench.yml#bench', ORG_VAULT_LEG: 'uno' });
+  const out = run(
+    [
+      `. benchmarks/scripts/load-vault-secrets.sh '^(E2B_API_KEY|BENCHMARKS_PLATFORM_API_KEY)=' >/dev/null`,
+      `. benchmarks/scripts/load-vault-secrets.sh '^(UNO_API_KEY)=' >/dev/null`,
+      'echo "upload=$BENCHMARKS_PLATFORM_API_KEY e2b=$E2B_API_KEY uno=$UNO_API_KEY"',
+    ].join('; '),
+    { ...job, ...blanked, NSC_AVAILABLE: '0' },
+  );
+  assert.equal(out.trim(), 'upload=upload-secret e2b=e2b-secret uno=uno-secret');
+  // Not blanked (the leak case): the env copy still goes, a loaded key stays.
+  const leaky = run(
+    [
+      `. benchmarks/scripts/load-vault-secrets.sh '^(UNO_API_KEY)=' >/dev/null`,
+      'echo "uno=$UNO_API_KEY e2b=${E2B_API_KEY-}"',
+    ].join('; '),
+    { ...job, NSC_AVAILABLE: '0' },
+  );
+  assert.equal(leaky.trim(), 'uno=uno-secret e2b=');
+});
