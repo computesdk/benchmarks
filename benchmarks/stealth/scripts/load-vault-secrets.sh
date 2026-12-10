@@ -75,6 +75,9 @@ if ! vault_exported=$(nsc vault export --envdef /tmp/vault.envdef --shell=bash);
 fi
 eval "$vault_exported"
 
+# shellcheck source=redact-env-names.sh
+. "$(dirname "${BASH_SOURCE[0]}")/redact-env-names.sh"
+
 resolved_count=0
 missing_count=0
 missing_keys=""
@@ -86,7 +89,10 @@ while IFS= read -r line; do
     echo "::add-mask::$v"
     # ::add-mask:: covers the Actions log only; @benchsdk/api redacts these
     # names' values from everything a benchmark uploads (worker logs, results).
-    export BENCH_REDACT_ENV="${BENCH_REDACT_ENV:+$BENCH_REDACT_ENV,}$key"
+    # Public config (regions, instance types) is left alone: redact-env-names.sh.
+    if bench_redacts_env_name "$key"; then
+      export BENCH_REDACT_ENV="${BENCH_REDACT_ENV:+$BENCH_REDACT_ENV,}$key"
+    fi
     resolved_count=$((resolved_count + 1))
   else
     missing_count=$((missing_count + 1))
