@@ -192,3 +192,28 @@ test('our own Namespace path still loads keys under bash -e', () => {
   );
   assert.equal(out.trim(), 'e2b=namespace-secret');
 });
+
+test('a step gated on an env flag that pins one leg belongs to that leg', () => {
+  const source = [
+    'jobs:',
+    '  bench:',
+    '    env:',
+    "      SHOULD_RUN: ${{ github.event.inputs.provider == '' || github.event.inputs.provider == matrix.provider }}",
+    "      POOL: ${{ github.event_name == 'workflow_dispatch' && matrix.provider == 'ec2-firecrab' }}",
+    '    steps:',
+    '      - uses: actions/checkout@v4',
+    '      - name: Load pool credentials',
+    "        if: env.POOL == 'true'",
+    "        run: . benchmarks/scripts/load-vault-secrets.sh '^(POOL_SSH_KEY)'",
+    '      - name: Run',
+    "        if: env.SHOULD_RUN == 'true'",
+    "        run: . benchmarks/scripts/load-vault-secrets.sh '^(E2B_API_KEY)'",
+    '',
+  ].join('\n');
+  assert.deepEqual(jobKeyLegs(source, [], new Map()), { bench: { E2B_API_KEY: ['*'], POOL_SSH_KEY: ['ec2-firecrab'] } });
+});
+
+test('a variable passed to the loader is not declared as a key', () => {
+  const source = "steps:\n  - run: |\n      KEYS='^(E2B_API_KEY)'\n      . benchmarks/scripts/load-vault-secrets.sh \"$KEYS\"\n";
+  assert.deepEqual(loaderNames(source, []), ['E2B_API_KEY']);
+});

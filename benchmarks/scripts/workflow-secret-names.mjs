@@ -67,7 +67,7 @@ function patternNames(text, providerVarNames) {
 // command and variable substitutions are dropped: what they expand to is
 // covered by the provider-vars.json rule.
 function quoted(line) {
-  const withoutSubstitutions = line.replace(/\$\((?:[^()]|\([^()]*\))*\)/g, '').replace(/\$\{[^}]*\}/g, '');
+  const withoutSubstitutions = line.replace(/\$\((?:[^()]|\([^()]*\))*\)/g, '').replace(/\$\{[^}]*\}/g, '').replace(/\$[A-Za-z_][A-Za-z0-9_]*/g, '');
   return [
     ...[...withoutSubstitutions.matchAll(/'([^']*)'/g)].map((match) => match[1]),
     ...[...withoutSubstitutions.matchAll(/"([^"]*)"/g)].map((match) => match[1]),
@@ -174,6 +174,28 @@ export function jobKeyLegs(source, providerVarNames, providersOf) {
     const aliases = body
       .map((line) => line.match(/^\s+([A-Z_][A-Z0-9_]*):\s*\$\{\{\s*matrix\.provider\s*\}\}\s*$/)?.[1])
       .filter(Boolean);
+    // Env flags that pin one leg, like
+    // `FIRECRAB_POOL: ${{ … && matrix.provider == 'ec2-firecrab' && … }}`:
+    // a step gated on `env.FIRECRAB_POOL == 'true'` belongs to that leg. A
+    // flag that only selects legs (`||`, `!=`, comparing to an input) pins
+    // none, so its steps stay shared. Two leg names in one `&&` chain fail.
+    const flagLegs = new Map();
+    for (const text of lines) {
+      const definition = text.match(/^\s+([A-Z_][A-Z0-9_]*):\s*\$\{\{(.*matrix\.provider.*)\}\}\s*$/);
+      if (!definition || /^\s*matrix\.provider\s*$/.test(definition[2])) continue;
+      const providers = [...definition[2].matchAll(/matrix\.provider\s*==\s*'([^']+)'/g)].map((m) => m[1]);
+      if (providers.length === 0 || definition[2].includes('||')) continue;
+      if (providers.length > 1) {
+        throw new Error(`env ${definition[1]} names more than one matrix.provider; the generator can't attribute it to a leg`);
+      }
+      flagLegs.set(definition[1], providers[0]);
+    }
+    const flagLeg = (condition) => {
+      for (const [name, provider] of flagLegs) {
+        if (new RegExp(`env\\.${name}\\s*==\\s*'true'`).test(condition) && !condition.includes('||')) return provider;
+      }
+      return null;
+    };
     const caseOnLeg = (text) =>
       /^case\b/.test(text) &&
       (/matrix\.provider/.test(text) || aliases.some((name) => new RegExp(`\\$\\{?${name}\\}?\\b`).test(text)));
@@ -187,7 +209,7 @@ export function jobKeyLegs(source, providerVarNames, providersOf) {
         providerCase = false;
       }
       if (stepIndent !== null && line.startsWith(`${' '.repeat(stepIndent)}  if:`)) {
-        stepLeg = line.match(STEP_PROVIDER)?.[1] ?? null;
+        stepLeg = line.match(STEP_PROVIDER)?.[1] ?? flagLeg(line);
       }
       if (trimmed.startsWith('#')) continue;
       if (/^if\b.*\bthen$/.test(trimmed) || /^if\b.*;\s*then\b/.test(trimmed) && !/\bfi$/.test(trimmed)) {
