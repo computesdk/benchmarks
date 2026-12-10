@@ -75,6 +75,7 @@ jobs:
       fail-fast: false
       matrix:
         provider:
+          - anchorbrowser
           - browserbase
           - browseruse
           - hyperbrowser
@@ -143,6 +144,7 @@ jobs:
         run: |
           COMMON_KEYS='BENCHMARKS_PLATFORM_API_KEY'
           case "$PROVIDER" in
+            anchorbrowser) PROVIDER_KEYS='ANCHORBROWSER_API_KEY' ;;
             browserbase) PROVIDER_KEYS='BROWSERBASE_API_KEY|BROWSERBASE_PROJECT_ID' ;;
             browseruse) PROVIDER_KEYS='BROWSER_USE_API_KEY' ;;
             hyperbrowser) PROVIDER_KEYS='HYPERBROWSER_API_KEY' ;;
