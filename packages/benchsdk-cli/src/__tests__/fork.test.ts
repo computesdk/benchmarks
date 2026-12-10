@@ -91,3 +91,23 @@ describe('bench fork run', () => {
     expect(cli.requests).toHaveLength(0);
   });
 });
+
+describe('bench fork run edge cases', () => {
+  it('takes repeated --provider flags', async () => {
+    cli.routes['POST /benchmarks/my-dax/fork/runs'] = () => ({
+      status: 201,
+      body: { runKey: 'fork-1', commit: 'c'.repeat(40), iterations: 3, runs: [{ provider: 'blaxel', actionsRunId: 'a' }], failed: [] },
+    });
+    await cli.invoke(['fork', 'run', 'my-dax', '--provider', 'blaxel', '--provider=modal,e2b']);
+    expect(cli.requests[0].body).toEqual({ providers: ['blaxel', 'modal', 'e2b'] });
+  });
+
+  it('exits non-zero when no provider run started', async () => {
+    cli.routes['POST /benchmarks/my-dax/fork/runs'] = () => ({
+      status: 201,
+      body: { runKey: 'fork-1', commit: 'c'.repeat(40), iterations: 3, runs: [], failed: [{ provider: 'blaxel', error: 'down' }] },
+    });
+    const result = await cli.invoke(['fork', 'run', 'my-dax', '--provider', 'blaxel']);
+    expect(result.exitCode).toBe(1);
+  });
+});

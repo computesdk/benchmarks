@@ -1550,18 +1550,29 @@ async function handleForkProviders(
   );
 }
 
+/**
+ * `--provider` for `bench fork run`: repeatable, each a comma list. The shared
+ * option parser keeps one value per string flag (`run-again --provider` takes
+ * one), so these are read from argv directly.
+ */
+function forkRunProviderArgs(args: string[]): string[] {
+  const values: string[] = [];
+  args.forEach((arg, i) => {
+    if (arg === '--provider') values.push(args[i + 1] ?? '');
+    else if (arg.startsWith('--provider=')) values.push(arg.slice('--provider='.length));
+  });
+  return values.flatMap((value) => value.split(',')).map((value) => value.trim()).filter(Boolean);
+}
+
 /** `bench fork run <fork> --provider a,b`: one Actions run per provider, joined into one benchmark run. */
 async function handleForkRun(
   slug: string,
+  forkRunProviders: string[],
   options: SubcommandOptions,
   overrides: { baseUrl?: string; apiKey?: string; org?: string },
   outputOptions: OutputOptions,
 ): Promise<void> {
-  const raw = options.provider;
-  const providers = (Array.isArray(raw) ? raw : raw === undefined ? [] : [raw])
-    .flatMap((value) => String(value).split(','))
-    .map((value) => value.trim())
-    .filter(Boolean);
+  const providers = forkRunProviders;
   if (providers.length === 0) {
     throw new Error(`Choose providers: bench fork run ${slug} --provider <id>[,<id>...] (see bench fork providers ${slug})`);
   }
@@ -1583,6 +1594,7 @@ async function handleForkRun(
     console.log(`  ${run.provider}: ${auth.orgSlug ? `${web}/${auth.orgSlug}/actions/runs/${run.actionsRunId}` : run.actionsRunId}`);
   }
   for (const failure of result.failed) console.log(`  ${failure.provider}: failed to start — ${failure.error}`);
+  if (result.runs.length === 0) throw new Error('No provider run started');
   console.log(`\nResults land in ${slug}: bench runs list ${slug}`);
 }
 
@@ -1859,7 +1871,7 @@ export async function run(argv: string[]): Promise<void> {
           assertCommandFlags(['fork', sub], options);
           if (!forkSlug) throw new Error(`Fork slug required: bench fork ${sub} <fork-slug>`);
           if (sub === 'providers') await handleForkProviders(forkSlug, overrides, outputOptions);
-          else await handleForkRun(forkSlug, options, overrides, outputOptions);
+          else await handleForkRun(forkSlug, forkRunProviderArgs(rest), options, overrides, outputOptions);
           break;
         }
         assertCommandFlags(['fork'], options);

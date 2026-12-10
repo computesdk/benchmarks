@@ -21,6 +21,7 @@
  * the env it finds would otherwise make the output depend on whoever ran it.
  */
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -39,6 +40,13 @@ if (!process.env[CLEAN]) {
   });
   process.exit(result.status ?? 1);
 }
+
+// Bench modules load .env files by absolute path (benchmarks/src/env.ts), which
+// a clean process env doesn't stop. Turn dotenv's loader into a no-op before
+// any of them is imported: ESM named imports of a CommonJS module bind to its
+// exports when it is first imported, so they get this one.
+const dotenv = createRequire(import.meta.url)('dotenv') as { config: (...args: unknown[]) => { parsed: Record<string, string> } };
+dotenv.config = () => ({ parsed: {} });
 
 const ENV_NAME = /^[A-Z_][A-Z0-9_]{0,127}$/;
 const PARTICIPANT_NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
