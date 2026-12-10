@@ -84,7 +84,9 @@ export const providers: ProviderConfig[] = [
     // `maxTtlSeconds`: the adapter prefers maxTtlSeconds, which would override
     // a bench's own `timeout` (the soak shift, the CI deadline). An expired
     // sandbox is deleted rather than paused, since the next command would
-    // resume a paused one.
+    // resume a paused one. Idle shutdown is off (`idleTtlSeconds: 0`): Archil
+    // otherwise pauses a sandbox 30 minutes after its last process connection,
+    // which freezes the soak's writer between shifts.
     requiredEnvVars: process.env.ARCHIL_EXECUTION === 'persistent'
       ? ['ARCHIL_API_KEY', 'ARCHIL_REGION']
       : ['ARCHIL_API_KEY', 'ARCHIL_REGION', 'ARCHIL_DISK_ID'],
@@ -94,7 +96,7 @@ export const providers: ProviderConfig[] = [
       execution: process.env.ARCHIL_EXECUTION === 'persistent' ? 'persistent' : 'exec',
     }),
     sandboxOptions: process.env.ARCHIL_EXECUTION === 'persistent'
-      ? { baseImage: 'node:24-trixie', timeout: 900_000, sandbox: { onTimeout: 'delete' } }
+      ? { baseImage: 'node:24-trixie', timeout: 900_000, sandbox: { onTimeout: 'delete', idleTtlSeconds: 0 } }
       : { diskId: process.env.ARCHIL_DISK_ID! },
   },
   {
