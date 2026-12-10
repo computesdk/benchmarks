@@ -2,6 +2,23 @@ name: Snapshot/Fork Benchmark
 
 # computesdk:secrets=NSC_TOKEN
 # computesdk:secrets-env=declared
+# Keys an organization running this from its own vault may hold (node benchmarks/scripts/workflow-secret-names.mjs):
+# computesdk:secrets=ARCHIL_BRANCH, ARCHIL_BUCKET, ARCHIL_REGION, ARCHIL_S3_ACCESS_KEY_ID, ARCHIL_S3_SECRET_ACCESS_KEY
+# computesdk:secrets=AWS_ACCESS_KEY_ID, AWS_REGION, AWS_SECRET_ACCESS_KEY, AZURE_ACCOUNT_KEY, AZURE_ACCOUNT_NAME
+# computesdk:secrets=AZURE_CONTAINER, AZURE_SNAPSHOT_ACCOUNT_KEY, AZURE_SNAPSHOT_ACCOUNT_NAME, AZURE_SNAPSHOT_CONTAINER
+# computesdk:secrets=BENCHMARKS_PLATFORM_API_KEY, BLOB_READ_WRITE_TOKEN, GCS_BUCKET, GCS_CLIENT_EMAIL, GCS_PRIVATE_KEY
+# computesdk:secrets=GCS_PROJECT_ID, MOSAIC_ACCESS_KEY_ID, MOSAIC_BUCKET, MOSAIC_ENDPOINT, MOSAIC_REGION
+# computesdk:secrets=MOSAIC_SECRET_ACCESS_KEY, MOSAIC_SNAPSHOT_ACCESS_KEY_ID, MOSAIC_SNAPSHOT_BUCKET
+# computesdk:secrets=MOSAIC_SNAPSHOT_ENDPOINT, MOSAIC_SNAPSHOT_REGION, MOSAIC_SNAPSHOT_SECRET_ACCESS_KEY
+# computesdk:secrets=NEON_ACCESS_KEY_ID, NEON_BUCKET, NEON_ENDPOINT, NEON_REGION, NEON_SECRET_ACCESS_KEY
+# computesdk:secrets=NEON_SNAPSHOT_ACCESS_KEY_ID, NEON_SNAPSHOT_BUCKET, NEON_SNAPSHOT_ENDPOINT, NEON_SNAPSHOT_REGION
+# computesdk:secrets=NEON_SNAPSHOT_SECRET_ACCESS_KEY, R2_ACCESS_KEY_ID, R2_ACCOUNT_ID, R2_BUCKET, R2_SECRET_ACCESS_KEY
+# computesdk:secrets=R2_SNAPSHOT_ACCESS_KEY_ID, R2_SNAPSHOT_BUCKET, R2_SNAPSHOT_SECRET_ACCESS_KEY, S3_BUCKET
+# computesdk:secrets=S3_SNAPSHOT_ACCESS_KEY_ID, S3_SNAPSHOT_BUCKET, S3_SNAPSHOT_SECRET_ACCESS_KEY, TENSORLAKE_API_KEY
+# computesdk:secrets=TENSORLAKE_API_URL, TENSORLAKE_FILESYSTEM, TENSORLAKE_ORGANIZATION_ID, TENSORLAKE_PROJECT_ID
+# computesdk:secrets=TIGRIS_SNAPSHOT_ACCESS_KEY, TIGRIS_SNAPSHOT_SECRET_KEY, TIGRIS_SNAPSHOT_STORAGE_BUCKET
+# computesdk:secrets=TIGRIS_STORAGE_ACCESS_KEY_ID, TIGRIS_STORAGE_BUCKET, TIGRIS_STORAGE_SECRET_ACCESS_KEY
+# computesdk:secrets=VERCEL_BLOB_BUCKET
 
 on:
   push:
@@ -97,6 +114,11 @@ jobs:
           # - vercel-blob
     steps:
       - uses: actions/checkout@v4
+      - name: Keep vault keys out of the job environment
+        env:
+          ORG_VAULT_JOB: snapshot-fork-benchmarks.yml#snapshot-fork
+          ORG_VAULT_LEG: ${{ matrix.provider }}
+        run: bash benchmarks/scripts/stash-org-secrets.sh
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -123,7 +145,16 @@ jobs:
             echo "NSC_DOCKER_LOGIN=1" >> "$GITHUB_ENV"
             echo "NSC_CONTAINER_REGISTRY=nscr.io" >> "$GITHUB_ENV"
           fi
+          # Without Namespace credentials (a fork of this repo running in an
+          # organization's own ComputeSDK Actions) skip nscloud-setup;
+          # load-vault-secrets.sh then reads that organization's vault keys.
+          if [ -f /var/run/nsc/token.json ] || [ -n "${NSC_TOKEN_FILE:-}" ] || [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            echo "NSC_AVAILABLE=1" >> "$GITHUB_ENV"
+          else
+            echo "NSC_AVAILABLE=0" >> "$GITHUB_ENV"
+          fi
       - uses: namespacelabs/nscloud-setup@v0
+        if: env.NSC_AVAILABLE != '0'
       - name: Install dependencies
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then

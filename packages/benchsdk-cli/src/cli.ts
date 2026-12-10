@@ -1461,59 +1461,59 @@ async function handleExport(
 }
 
 // `bench fork dax` → a private benchmark in your org whose config.upstream
-// points back at the catalog source. The fork is a normal org benchmark —
-// it's yours, invisible to others, and tracks the upstream bench file
-// unless --ref pins it.
+// points back at the catalog source, through the same platform route as the
+// dashboard's Fork button. Forking a computesdk/benchmarks file also adds
+// that repo to your ComputeSDK Actions, dispatch-only, so you run the same
+// workflow we do with your vault's keys. Forking again opens the fork you
+// have; it never overwrites a different benchmark at that slug.
 async function handleFork(
   slug: string,
   options: SubcommandOptions,
   overrides: { baseUrl?: string; apiKey?: string; org?: string },
   outputOptions: OutputOptions,
 ): Promise<void> {
-  const { api } = await createApiClient(overrides);
+  const { api, auth } = await createApiClient(overrides);
   const sourceOrg = (options['source-org'] as string | undefined) ?? 'computesdk';
-  const newSlug = (options.as as string | undefined) ?? slug;
+  const newSlug = options.as as string | undefined;
   const ref = options.ref as string | undefined;
 
-  const { source } = await api.getForeignBenchmark(sourceOrg, slug);
-  if (!source) {
-    throw new Error(
-      `The platform can't attribute a source file to "${slug}" — only benchmarks with a platform-attributed source can be forked.`,
-    );
-  }
-
-  const upstream = {
-    org: sourceOrg,
-    slug,
-    source: { ...source, ...(ref ? { ref } : {}) },
-  };
-
-  // A slug that already exists keeps its own config — upstream merges in,
-  // so re-forking onto an established benchmark doesn't drop scoring or
-  // display settings.
-  let existing: { config?: Record<string, unknown> } | null = null;
-  try {
-    existing = await api.getBenchmark(newSlug);
-  } catch {
-    existing = null;
-  }
-  const config = { ...(existing?.config ?? {}), upstream };
-  const benchmark = existing
-    ? await api.updateBenchmark(newSlug, { config })
-    : await api.upsertBenchmark(newSlug, { config });
-
-  printData(benchmark, outputOptions);
+  const forked = await api.forkBenchmark(sourceOrg, slug, {
+    ...(newSlug && newSlug !== slug ? { slug: newSlug } : {}),
+    ...(ref ? { ref } : {}),
+  });
+  printData(forked.benchmark, outputOptions);
+  const { source, actions } = forked;
+  const forkSlug = forked.benchmark.slug;
   console.log(
-    `Forked ${sourceOrg}/${slug} → ${newSlug}` +
-      (ref ? ` (pinned to ${ref})` : ` (tracking ${source.githubOwner}/${source.repo}@${source.ref})`),
+    `${forked.created ? 'Forked' : 'Already forked'} ${sourceOrg}/${slug} → ${forkSlug}` +
+      (ref ? ` (pinned to ${source.ref})` : ` (tracking ${source.githubOwner}/${source.repo}@${source.ref})`),
   );
   console.log(`Source: ${source.githubOwner}/${source.repo} ${source.path}`);
+
+  if (actions) {
+    const repoPage = auth.orgSlug
+      ? `${auth.baseUrl.replace(/\/$/, '')}/${auth.orgSlug}/actions/repos/${actions.repoFullName}`
+      : null;
+    console.log(
+      `\n${actions.repoFullName} is ${actions.added ? 'now' : 'already'} in your ComputeSDK Actions, ready to run by hand` +
+        ` (nothing in it runs on a schedule).` +
+        `\nAdd your providers' keys to your organization's vault, then run its workflow` +
+        (repoPage ? `:\n  ${repoPage}` : ' from Actions.'),
+    );
+    if (actions.uploadKey === 'at-limit') {
+      console.log(
+        `\nYour organization is at its API key limit, so no upload key was added.` +
+          ` Put an API key in your vault as BENCHMARKS_PLATFORM_API_KEY for results to reach ${forkSlug}.`,
+      );
+    }
+    return;
+  }
   console.log(
     `\nRun it: checkout the bench file in your own Actions — ` +
       `git clone https://github.com/${source.githubOwner}/${source.repo} && ` +
       `cd ${source.repo}` +
       (ref ? ` && git checkout ${ref}` : '') +
-      ` && bench run ${source.path} --benchmark ${newSlug} --provider <your-provider>`,
+      ` && bench run ${source.path} --benchmark ${forkSlug} --provider <your-provider>`,
   );
 }
 

@@ -1,6 +1,40 @@
 name: Daily Benchmarks
 # computesdk:secrets=NSC_TOKEN
 # computesdk:secrets-env=declared
+# Keys an organization running this from its own vault may hold (node benchmarks/scripts/workflow-secret-names.mjs):
+# computesdk:secrets=AGENT37_API_KEY, AMBER_API_KEY, ANTHROPIC_API_KEY, ARCHIL_API_KEY, ARCHIL_BUCKET, ARCHIL_DISK_ID
+# computesdk:secrets=ARCHIL_DISK_ID_SANDBOX, ARCHIL_REGION, ARCHIL_S3_ACCESS_KEY_ID, ARCHIL_S3_SECRET_ACCESS_KEY
+# computesdk:secrets=ARKER_API_KEY, AWS_ACCESS_KEY_ID, AWS_REGION, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN
+# computesdk:secrets=AZURE_ACCOUNT_KEY, AZURE_ACCOUNT_NAME, AZURE_CONTAINER, AZURE_SNAPSHOT_ACCOUNT_KEY
+# computesdk:secrets=AZURE_SNAPSHOT_ACCOUNT_NAME, AZURE_SNAPSHOT_CONTAINER, BEAM_TOKEN, BEAM_WORKSPACE_ID
+# computesdk:secrets=BENCHMARKS_PLATFORM_API_KEY, BLAZERAIL_API_KEY, BLOB_READ_WRITE_TOKEN, BL_API_KEY, BL_DAX_API_KEY
+# computesdk:secrets=BL_DAX_WORKSPACE, BL_WORKSPACE, BOAT_API_KEY, BOXLITE_API_KEY, BRIQ_API_KEY, BROWSERBASE_API_KEY
+# computesdk:secrets=BROWSERBASE_PROJECT_ID, BROWSER_USE_API_KEY, BUDDY_PROJECT, BUDDY_TOKEN, BUDDY_WORKSPACE
+# computesdk:secrets=CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID, CLOUDFLARE_AI_GATEWAY_GATEWAY_ID, CLOUDFLARE_AI_GATEWAY_TOKEN
+# computesdk:secrets=CLOUDFLARE_SANDBOX_URL, CLOUD_RUN_SANDBOX_SECRET, CLOUD_RUN_SANDBOX_URL
+# computesdk:secrets=CONCENTRATE_AI_GATEWAY_API_KEY, CREATEOS_SANDBOX_API_KEY, CSB_API_KEY, DAYTONA_API_KEY, E2B_API_KEY
+# computesdk:secrets=EC2_FIRECRAB_MICRO_NETWORK, EC2_FIRECRAB_SSH_KEY, EC2_FIRECRAB_SSH_TARGETS, EC2_FIRECRAB_TEMPLATE
+# computesdk:secrets=FIRECRAB_AMI_ID, FIRECRAB_KEY_NAME, FIRECRAB_REPO_TOKEN, FIRECRAB_SG_ID, FIRECRAB_SUBNET_ID
+# computesdk:secrets=FREESTYLE_API_KEY, GCS_BUCKET, GCS_CLIENT_EMAIL, GCS_PRIVATE_KEY, GCS_PROJECT_ID, GEMINI_API_KEY
+# computesdk:secrets=GMN_API_HOST, GMN_TOKEN, GRAVIXLAYER_API_KEY, GROUNDBOX_API_KEY, HEAVEN_API_KEY, HOPX_API_KEY
+# computesdk:secrets=HYPERBROWSER_API_KEY, ISORUN_API_KEY, KERNEL_API_KEY, KIMI_API_KEY, KOSA8_API_KEY, KUBI_API_KEY
+# computesdk:secrets=LIGHTNING_API_KEY, LITHOSBOX_API_KEY, LLMAPI_API_KEY, LLM_GATEWAY_API_KEY, MIOSA_API_KEY
+# computesdk:secrets=MODAL_TOKEN_ID, MODAL_TOKEN_SECRET, MOSAIC_ACCESS_KEY_ID, MOSAIC_API_TOKEN, MOSAIC_API_URL
+# computesdk:secrets=MOSAIC_BUCKET, MOSAIC_SECRET_ACCESS_KEY, MSB_API_KEY, NEON_ACCESS_KEY_ID, NEON_AI_GATEWAY_BASE_URL
+# computesdk:secrets=NEON_AI_GATEWAY_TOKEN, NEON_BUCKET, NEON_ENDPOINT, NEON_SECRET_ACCESS_KEY, NGROK_AI_GATEWAY_API_KEY
+# computesdk:secrets=NORTHFLANK_PROJECT_ID, NORTHFLANK_TOKEN, NOTTE_API_KEY, NOVITA_API_KEY, OFFSTAGE_API_KEY
+# computesdk:secrets=OPENAI_API_KEY, OPENCOMPUTER_API_KEY, OPENCOMPUTER_API_URL, OPENROUTER_API_KEY, ORBLE_API_KEY
+# computesdk:secrets=OUTCRAWL_API_KEY, PETHOST_TOKEN, PROMIGENCE_API_KEY, PYDANTIC_AI_GATEWAY_API_KEY, R2_ACCESS_KEY_ID
+# computesdk:secrets=R2_ACCOUNT_ID, R2_BUCKET, R2_SECRET_ACCESS_KEY, R2_SNAPSHOT_ACCESS_KEY_ID, R2_SNAPSHOT_BUCKET
+# computesdk:secrets=R2_SNAPSHOT_SECRET_ACCESS_KEY, RAILWAY_API_TOKEN, RAILWAY_ENVIRONMENT_ID, RAMP_ROUTER_API_KEY
+# computesdk:secrets=RUNLOOP_API_KEY, S3_BUCKET, S3_SNAPSHOT_ACCESS_KEY_ID, S3_SNAPSHOT_BUCKET
+# computesdk:secrets=S3_SNAPSHOT_SECRET_ACCESS_KEY, SAIL_API_KEY, SANDBOX0_TOKEN, SANDBOX_API_KEY, SPRITES_TOKEN
+# computesdk:secrets=STEEL_API_KEY, STYNE_API_KEY, SUPERSERVE_API_KEY, TANGLE_API_KEY, TENKI_API_KEY, TENSORLAKE_API_KEY
+# computesdk:secrets=TENSORLAKE_FILESYSTEM, TENSORLAKE_ORGANIZATION_ID, TENSORLAKE_PROJECT_ID
+# computesdk:secrets=TIGRIS_SNAPSHOT_ACCESS_KEY, TIGRIS_SNAPSHOT_SECRET_KEY, TIGRIS_SNAPSHOT_STORAGE_BUCKET
+# computesdk:secrets=TIGRIS_STORAGE_ACCESS_KEY_ID, TIGRIS_STORAGE_BUCKET, TIGRIS_STORAGE_SECRET_ACCESS_KEY
+# computesdk:secrets=TILION_API_KEY, TILION_BASE_URL, UNO_API_KEY, UPSTASH_BOX_API_KEY, VERCEL_AI_GATEWAY_API_KEY
+# computesdk:secrets=VERCEL_PROJECT_ID, VERCEL_TEAM_ID, VERCEL_TOKEN
 
 on:
   schedule:
@@ -111,6 +145,10 @@ jobs:
       throughput_iterations: ${{ steps.matrix.outputs.throughput_iterations }}
     steps:
       - uses: actions/checkout@v4
+      - name: Keep vault keys out of the job environment
+        env:
+          ORG_VAULT_JOB: daily-benchmarks.yml#matrix
+        run: bash benchmarks/scripts/stash-org-secrets.sh
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: package.json
@@ -191,6 +229,39 @@ jobs:
       matrix: ${{ fromJSON(needs.matrix.outputs.include) }}
     steps:
       - uses: actions/checkout@v4
+      - name: Keep vault keys out of the job environment
+        env:
+          ORG_VAULT_JOB: daily-benchmarks.yml#benchmark
+          ORG_VAULT_LEG: ${{ matrix.provider }}
+        run: bash benchmarks/scripts/stash-org-secrets.sh
+      - name: Build vault key list from OSS provider manifest
+        run: |
+          case "${{ matrix.kind }}" in
+            dax) manifest_kind=sandbox ;;
+            browser-throughput) manifest_kind=throughput ;;
+            ai-gateway|ai-gateway-model-index) manifest_kind="${{ matrix.vaultKind }}" ;;
+            *) manifest_kind="${{ matrix.kind }}" ;;
+          esac
+
+          if [ "${{ matrix.provider }}" = "all" ]; then
+            jq -r --arg kind "$manifest_kind" \
+              '.[$kind] | to_entries[] | .value[]?' \
+              benchmarks/scripts/provider-vars.json
+          else
+            jq -r --arg kind "$manifest_kind" --arg provider "${{ matrix.provider }}" \
+              '.[$kind][$provider][]?' \
+              benchmarks/scripts/provider-vars.json
+          fi | sort -u > /tmp/oss-vault-keys
+          printf '%s\n' BENCHMARKS_PLATFORM_API_KEY >> /tmp/oss-vault-keys
+          if [ "${{ matrix.kind }}" = "sandbox" ] || [ "${{ matrix.kind }}" = "dax" ]; then
+            printf '%s\n' ARCHIL_DISK_ID_SANDBOX >> /tmp/oss-vault-keys
+          fi
+          if [ "${{ matrix.kind }}" = "dax" ]; then
+            printf '%s\n' BL_DAX_API_KEY BL_DAX_WORKSPACE GMN_API_HOST GMN_TOKEN >> /tmp/oss-vault-keys
+          fi
+          # Keep only this leg's keys from here on (a fork run without
+          # Namespace; a no-op otherwise).
+          bash benchmarks/scripts/stash-org-secrets.sh --keep-only /tmp/oss-vault-keys
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: package.json
@@ -224,38 +295,24 @@ jobs:
             echo "NSC_DOCKER_LOGIN=1" >> "$GITHUB_ENV"
             echo "NSC_CONTAINER_REGISTRY=nscr.io" >> "$GITHUB_ENV"
           fi
+          # Without Namespace credentials (a fork of this repo running in an
+          # organization's own ComputeSDK Actions) skip nscloud-setup;
+          # load-vault-secrets.sh then reads that organization's vault keys.
+          if [ -f /var/run/nsc/token.json ] || [ -n "${NSC_TOKEN_FILE:-}" ] || [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            echo "NSC_AVAILABLE=1" >> "$GITHUB_ENV"
+          else
+            echo "NSC_AVAILABLE=0" >> "$GITHUB_ENV"
+          fi
       - uses: namespacelabs/nscloud-setup@v0
+        if: env.NSC_AVAILABLE != '0'
       - name: Install OSS dependencies
-        run: pnpm install --frozen-lockfile
+        # Install scripts never run with vault keys around; the next step
+        # builds the workspace packages.
+        run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Build workspace packages
         run: pnpm -r --filter './packages/**' run build
       - name: Clear stale OSS results
         run: rm -rf results/
-      - name: Build vault key list from OSS provider manifest
-        run: |
-          case "${{ matrix.kind }}" in
-            dax) manifest_kind=sandbox ;;
-            browser-throughput) manifest_kind=throughput ;;
-            ai-gateway|ai-gateway-model-index) manifest_kind="${{ matrix.vaultKind }}" ;;
-            *) manifest_kind="${{ matrix.kind }}" ;;
-          esac
-
-          if [ "${{ matrix.provider }}" = "all" ]; then
-            jq -r --arg kind "$manifest_kind" \
-              '.[$kind] | to_entries[] | .value[]?' \
-              benchmarks/scripts/provider-vars.json
-          else
-            jq -r --arg kind "$manifest_kind" --arg provider "${{ matrix.provider }}" \
-              '.[$kind][$provider][]?' \
-              benchmarks/scripts/provider-vars.json
-          fi | sort -u > /tmp/oss-vault-keys
-          printf '%s\n' BENCHMARKS_PLATFORM_API_KEY >> /tmp/oss-vault-keys
-          if [ "${{ matrix.kind }}" = "sandbox" ] || [ "${{ matrix.kind }}" = "dax" ]; then
-            printf '%s\n' ARCHIL_DISK_ID_SANDBOX >> /tmp/oss-vault-keys
-          fi
-          if [ "${{ matrix.kind }}" = "dax" ]; then
-            printf '%s\n' BL_DAX_API_KEY BL_DAX_WORKSPACE GMN_API_HOST GMN_TOKEN >> /tmp/oss-vault-keys
-          fi
       - name: Prepare Daytona Node 22 image
         if: matrix.provider == 'daytona' && (matrix.kind == 'sandbox' || matrix.kind == 'dax')
         run: |

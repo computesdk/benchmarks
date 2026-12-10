@@ -29,6 +29,41 @@ if [ -z "${KEYS}" ]; then
   return 1 2>/dev/null || exit 1
 fi
 
+# Without Namespace credentials — the workflow's seed step sets
+# NSC_AVAILABLE=0, as in a fork of this repo running in an organization's own
+# ComputeSDK Actions — the keys come from that organization's vault instead.
+# The workflow declares every name it can load (`# computesdk:secrets=`, kept
+# by benchmarks/scripts/workflow-secret-names.mjs). The job's first step,
+# stash-org-secrets.sh, blanked them for every later step and kept, in
+# private files, only the ones this job's matrix leg can load. So here this
+# step gets only the kept keys it asks for, as it would from Namespace. A name the organization hasn't set is
+# simply absent: only the providers it has keys for run, so missing names are
+# not an error.
+if [ "${NSC_AVAILABLE:-}" = "0" ]; then
+  stash="${RUNNER_TEMP:-/tmp}/computesdk-org-vault"
+  resolved_count=0
+  leaked_count=0
+  for file in "$stash"/*; do
+    [ -f "$file" ] || continue
+    key="${file##*/}"
+    if [[ "${key}=" =~ ${KEYS} ]]; then
+      v="$(cat "$file")"
+      echo "::add-mask::$v"
+      export "${key}=${v}"
+      resolved_count=$((resolved_count + 1))
+    elif [ -n "${!key-}" ]; then
+      # Should have been blanked for this step; keep it out of this shell.
+      unset "${key}"
+      leaked_count=$((leaked_count + 1))
+    fi
+  done
+  if [ "$leaked_count" -gt 0 ]; then
+    echo "::warning::load-vault-secrets.sh: removed ${leaked_count} unrequested vault key(s) still in this step's environment"
+  fi
+  echo "::notice::load-vault-secrets.sh: source=organization-vault resolved=${resolved_count}"
+  return 0 2>/dev/null || exit 0
+fi
+
 nsc version ensure --at_least 0.0.550 >/dev/null
 
 # Pull env-var names from `name=` labels (or `description` as a fallback) and

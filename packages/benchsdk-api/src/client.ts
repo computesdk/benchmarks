@@ -77,6 +77,8 @@ import type {
   RunProgress,
   RunAgainInput,
   UpdateBenchmarkInput,
+  ForkBenchmarkInput,
+  ForkBenchmarkResult,
   UpdateParticipantInput,
   UpdateRunInput,
   UpdateWorkerInput,
@@ -457,6 +459,10 @@ export function createBenchmarkClient(config: BenchmarkClientConfig = {}): Bench
         'GET',
         benchmarkPath(slug, sourceOrg),
       );
+    },
+
+    async forkBenchmark(sourceOrg, slug, input: ForkBenchmarkInput = {}) {
+      return request<ForkBenchmarkResult>('POST', `${benchmarkPath(slug, sourceOrg)}/fork`, { ...input });
     },
 
     async updateBenchmark(slug, input: UpdateBenchmarkInput) {

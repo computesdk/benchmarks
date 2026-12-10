@@ -44,6 +44,14 @@ jobs:
       - name: Test daily workflow defaults
         run: node --test benchmarks/scripts/daily/oss-workflow-defaults.test.mjs
 
+      - name: Check workflow secret declarations
+        # Forks of this repo run these workflows from their own vault, which
+        # exports only the key names a workflow declares.
+        run: node benchmarks/scripts/workflow-secret-names.mjs --check
+
+      - name: Test organization vault key isolation
+        run: node --test benchmarks/scripts/org-vault-isolation.test.mjs
+
       - name: Test Wikipedia browser setup
         run: node --import tsx --test benchmarks/browser/wikipedia.test.ts
 

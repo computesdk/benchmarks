@@ -2,6 +2,10 @@ name: Browser Concurrency Benchmark
 
 # computesdk:secrets=NSC_TOKEN
 # computesdk:secrets-env=declared
+# Keys an organization running this from its own vault may hold (node benchmarks/scripts/workflow-secret-names.mjs):
+# computesdk:secrets=BENCHMARKS_PLATFORM_API_KEY, BROWSERBASE_API_KEY, BROWSERBASE_PROJECT_ID, BROWSER_USE_API_KEY
+# computesdk:secrets=HYPERBROWSER_API_KEY, KERNEL_API_KEY, NOTTE_API_KEY, OUTCRAWL_API_KEY, STEEL_API_KEY, STYNE_API_KEY
+# computesdk:secrets=TILION_API_KEY, TILION_BASE_URL
 
 on:
   push:
@@ -147,6 +151,11 @@ jobs:
           - styne
     steps:
       - uses: actions/checkout@v4
+      - name: Keep vault keys out of the job environment
+        env:
+          ORG_VAULT_JOB: browser-concurrent-benchmarks.yml#bench
+          ORG_VAULT_LEG: ${{ matrix.provider }}
+        run: bash benchmarks/scripts/stash-org-secrets.sh
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -173,7 +182,16 @@ jobs:
             echo "NSC_DOCKER_LOGIN=1" >> "$GITHUB_ENV"
             echo "NSC_CONTAINER_REGISTRY=nscr.io" >> "$GITHUB_ENV"
           fi
+          # Without Namespace credentials (a fork of this repo running in an
+          # organization's own ComputeSDK Actions) skip nscloud-setup;
+          # load-vault-secrets.sh then reads that organization's vault keys.
+          if [ -f /var/run/nsc/token.json ] || [ -n "${NSC_TOKEN_FILE:-}" ] || [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            echo "NSC_AVAILABLE=1" >> "$GITHUB_ENV"
+          else
+            echo "NSC_AVAILABLE=0" >> "$GITHUB_ENV"
+          fi
       - uses: namespacelabs/nscloud-setup@v0
+        if: env.NSC_AVAILABLE != '0'
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Build workspace packages
