@@ -78,7 +78,7 @@ jobs:
           - outcrawl
           - styne
           - browseruse
-          # - anchorbrowser
+          - anchorbrowser
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -134,6 +134,12 @@ jobs:
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "styne" ]; then
             . benchmarks/scripts/load-vault-secrets.sh '^(STYNE_API_KEY|BENCHMARKS_PLATFORM_API_KEY)'
+          fi
+
+          # anchorbrowser's credential is loaded only in its own leg, not through
+          # the shared allowlist above.
+          if [ "${{ matrix.provider }}" = "anchorbrowser" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(ANCHORBROWSER_API_KEY|BENCHMARKS_PLATFORM_API_KEY)'
           fi
 
           # All matrix jobs for this workflow run share a single platform run. The
