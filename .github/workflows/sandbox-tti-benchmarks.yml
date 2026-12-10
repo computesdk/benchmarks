@@ -69,6 +69,11 @@ env:
   BENCH_TRIGGER_REQUESTED_BY: ${{ github.event.inputs.trigger_requested_by || '' }}
   BENCH_TRIGGER_REQUEST_ID: ${{ github.event.inputs.trigger_request_id || '' }}
   BENCHMARK_NAME: ${{ github.event.inputs.name || '' }}
+  # Node resolves hostnames with getaddrinfo on the libuv thread pool (4 threads
+  # by default). E2B-style SDKs address every sandbox under a fresh hostname, so
+  # a 100-sandbox burst queues ~200 uncached lookups on 4 threads and TTI then
+  # depends on how far the provider's authoritative DNS is from the runner.
+  UV_THREADPOOL_SIZE: '128'
 
 jobs:
   bench:
