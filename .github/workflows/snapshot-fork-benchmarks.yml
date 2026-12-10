@@ -114,11 +114,6 @@ jobs:
           # - vercel-blob
     steps:
       - uses: actions/checkout@v4
-      - name: Keep vault keys out of the job environment
-        env:
-          ORG_VAULT_JOB: snapshot-fork-benchmarks.yml#snapshot-fork
-          ORG_VAULT_LEG: ${{ matrix.provider }}
-        run: bash benchmarks/scripts/stash-org-secrets.sh
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

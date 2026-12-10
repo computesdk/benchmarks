@@ -145,10 +145,6 @@ jobs:
       throughput_iterations: ${{ steps.matrix.outputs.throughput_iterations }}
     steps:
       - uses: actions/checkout@v4
-      - name: Keep vault keys out of the job environment
-        env:
-          ORG_VAULT_JOB: daily-benchmarks.yml#matrix
-        run: bash benchmarks/scripts/stash-org-secrets.sh
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: package.json
@@ -229,11 +225,6 @@ jobs:
       matrix: ${{ fromJSON(needs.matrix.outputs.include) }}
     steps:
       - uses: actions/checkout@v4
-      - name: Keep vault keys out of the job environment
-        env:
-          ORG_VAULT_JOB: daily-benchmarks.yml#benchmark
-          ORG_VAULT_LEG: ${{ matrix.provider }}
-        run: bash benchmarks/scripts/stash-org-secrets.sh
       - name: Build vault key list from OSS provider manifest
         run: |
           case "${{ matrix.kind }}" in
@@ -259,9 +250,6 @@ jobs:
           if [ "${{ matrix.kind }}" = "dax" ]; then
             printf '%s\n' BL_DAX_API_KEY BL_DAX_WORKSPACE GMN_API_HOST GMN_TOKEN >> /tmp/oss-vault-keys
           fi
-          # Keep only this leg's keys from here on (a fork run without
-          # Namespace; a no-op otherwise).
-          bash benchmarks/scripts/stash-org-secrets.sh --keep-only /tmp/oss-vault-keys
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: package.json
