@@ -184,8 +184,7 @@
     "stealth:test:scoring:active:state": "tsx benchmarks/stealth/sandbox/state-scoring-active.test.ts",
     "stealth:test:scoring:active": "pnpm stealth:test:scoring:active:state && tsx benchmarks/stealth/sandbox/performance-activation.test.ts && tsx benchmarks/stealth/browser/browsers-activation.test.ts && tsx benchmarks/stealth/sandbox/performance-matrix-activation.test.ts",
     "bench:stealth": "tsx benchmarks/stealth/scripts/check-scoring-runner.ts && tsx packages/benchsdk-runner/dist/bin.js run",
-    "test:migration": "node --test tests/migration.test.mjs",
-    "fork-manifest": "tsx benchmarks/scripts/gen-fork-manifest.ts"
+    "test:migration": "node --test tests/migration.test.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1181.0",
@@ -303,8 +302,7 @@
     "@types/pg": "^8.23.1",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3",
-    "yaml": "^2.9.1"
+    "typescript": "^5.9.3"
   },
   "packageManager": "pnpm@10.33.0",
   "pnpm": {

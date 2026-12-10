@@ -571,11 +571,9 @@
       "flags": [
         "--wait",
         "--timeout",
-        "--interval",
-        "--just-me",
-        "--provider"
+        "--interval"
       ],
-      "summary": "Run a daily benchmark again: everyone once per organization and UTC day, or --just-me for only your provider, privately, on its own quota (needs a user login; --wait polls until the run starts)",
+      "summary": "Run a daily benchmark again, once per organization and UTC day (needs a user login; --wait polls until the run starts)",
       "since": "0.9.5",
       "package": "@benchsdk/cli"
     },
@@ -709,35 +707,6 @@
       ],
       "summary": "Fork a catalog benchmark into your org as a private benchmark that tracks the upstream bench file",
       "since": "0.9.0",
-      "package": "@benchsdk/cli"
-    },
-    {
-      "path": [
-        "fork",
-        "providers"
-      ],
-      "args": [
-        "<fork-slug>"
-      ],
-      "flags": [],
-      "summary": "Show which providers your fork can run on ComputeSDK Actions and what each still needs in your vault",
-      "since": "0.9.6",
-      "package": "@benchsdk/cli"
-    },
-    {
-      "path": [
-        "fork",
-        "run"
-      ],
-      "args": [
-        "<fork-slug>"
-      ],
-      "flags": [
-        "--provider",
-        "--iterations"
-      ],
-      "summary": "Run your fork on ComputeSDK Actions with your vault's provider secrets, one run per provider",
-      "since": "0.9.6",
       "package": "@benchsdk/cli"
     }
   ]

@@ -3,6 +3,6 @@
 "@benchsdk/cli": patch
 ---
 
-Run a forked benchmark on ComputeSDK Actions. `bench fork providers <fork>` lists the providers your fork can run and the vault names each still needs; `bench fork run <fork> --provider a,b [--iterations N]` starts one Actions run per provider, each receiving only that provider's keys from your organization's vault, with the results landing in your fork. `bench fork` now forks through the platform's fork route (the dashboard's Fork button), keeping an existing benchmark's settings when you fork onto its slug.
+`bench fork` now forks through the platform's fork route, the same one the dashboard's **Fork** button uses. Forking a benchmark from computesdk/benchmarks also adds that repo to your organization's ComputeSDK Actions, ready to run by hand with your own vault's provider keys, and `bench fork` says where to run it. Forking again opens the fork you have; it never overwrites a different benchmark at that slug.
 
-`@benchsdk/api` adds `forkBenchmark`, `getForkProviders` and `runFork`.
+`@benchsdk/api` adds `forkBenchmark` and the `ForkBenchmarkResult.actions` field.

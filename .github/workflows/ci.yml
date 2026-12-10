@@ -41,13 +41,13 @@ jobs:
       - name: Test repository migration contracts
         run: pnpm test:migration
 
-      # The platform reads this file at a fork run's commit (which providers a
-      # fork can run, the env names each reads); it must match the bench files.
-      - name: Check the fork manifest is current
-        run: pnpm fork-manifest --check
-
       - name: Test daily workflow defaults
         run: node --test benchmarks/scripts/daily/oss-workflow-defaults.test.mjs
+
+      - name: Check workflow secret declarations
+        # Forks of this repo run these workflows from their own vault, which
+        # exports only the key names a workflow declares.
+        run: node benchmarks/scripts/workflow-secret-names.mjs --check
 
       - name: Test Wikipedia browser setup
         run: node --import tsx --test benchmarks/browser/wikipedia.test.ts

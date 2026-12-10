@@ -99,8 +99,6 @@ When installed with `@benchsdk/runner`, these are available through the `bench` 
 - `bench logs <slug> <runId> [--participant <slug>] [--worker <id>] [--max-lines N]`
 - `bench export <slug> [--run <id>] [--out <dir>]`
 - `bench fork <slug> [--as <new-slug>] [--source-org <slug>] [--ref <sha>]`
-- `bench fork providers <fork-slug>`: which providers your fork can run on ComputeSDK Actions, and the vault names each still needs
-- `bench fork run <fork-slug> --provider <id>[,<id>...] [--iterations N]`: run the fork on ComputeSDK Actions, one run per provider, each with only that provider's keys from your organization's vault
 
 Every command accepts `--json`.
 

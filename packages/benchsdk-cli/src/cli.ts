@@ -177,11 +177,6 @@ Commands:
                                      Fork a catalog benchmark into your org —
                                      a private benchmark that tracks the
                                      upstream bench file
-  fork providers <fork-slug>         What your fork can run on ComputeSDK
-                                     Actions, and what each provider needs
-  fork run <fork-slug> --provider <id>[,<id>...] [--iterations N]
-                                     Run your fork on ComputeSDK Actions with
-                                     your vault's provider secrets
 
 Options:
   --base-url <url>                   Platform root URL (default: https://platform.computesdk.com)
@@ -301,7 +296,6 @@ const subcommandOptionSchema: Record<string, { type: OptionType }> = {
   request: { type: 'string' },
   'just-me': { type: 'boolean' },
   provider: { type: 'string' },
-  iterations: { type: 'number' },
   sort: { type: 'string' },
   order: { type: 'string' },
   group: { type: 'string' },
@@ -551,15 +545,7 @@ terminal. With --json and --out it prints {path, bytes, artifact}.`;
     case 'export':
       return `Usage: bench export <benchmark-slug> [--run <id>] [--out <dir>]`;
     case 'fork':
-      return `Usage: bench fork <benchmark-slug> [--as <new-slug>] [--source-org <slug>] [--ref <sha>]
-       bench fork providers <fork-slug>
-       bench fork run <fork-slug> --provider <id>[,<id>...] [--iterations N]
-
-fork copies a catalog benchmark into your org as a private benchmark that
-tracks its bench file (or the commit --ref pins). fork run runs it on
-ComputeSDK Actions: one run per provider, each with only that provider's
-secrets from your org's vault, results landing in your fork. fork providers
-lists which providers can run and the vault names each still needs.`;
+      return `Usage: bench fork <benchmark-slug> [--as <new-slug>] [--source-org <slug>] [--ref <sha>]`;
     default:
       return USAGE;
   }
@@ -1475,128 +1461,60 @@ async function handleExport(
 }
 
 // `bench fork dax` → a private benchmark in your org whose config.upstream
-// points back at the catalog source, through the same route the dashboard's
-// Fork button uses. The fork is a normal org benchmark — it's yours,
-// invisible to others, and tracks the upstream bench file unless --ref pins
-// it. Forking onto a slug you already have keeps that benchmark's settings.
+// points back at the catalog source, through the same platform route as the
+// dashboard's Fork button. Forking a computesdk/benchmarks file also adds
+// that repo to your ComputeSDK Actions, dispatch-only, so you run the same
+// workflow we do with your vault's keys. Forking again opens the fork you
+// have; it never overwrites a different benchmark at that slug.
 async function handleFork(
   slug: string,
   options: SubcommandOptions,
   overrides: { baseUrl?: string; apiKey?: string; org?: string },
   outputOptions: OutputOptions,
 ): Promise<void> {
-  const { api } = await createApiClient(overrides);
+  const { api, auth } = await createApiClient(overrides);
   const sourceOrg = (options['source-org'] as string | undefined) ?? 'computesdk';
-  const newSlug = (options.as as string | undefined) ?? slug;
+  const newSlug = options.as as string | undefined;
   const ref = options.ref as string | undefined;
 
   const forked = await api.forkBenchmark(sourceOrg, slug, {
-    ...(newSlug !== slug ? { slug: newSlug } : {}),
+    ...(newSlug && newSlug !== slug ? { slug: newSlug } : {}),
     ...(ref ? { ref } : {}),
-    replaceExisting: true,
   });
   printData(forked.benchmark, outputOptions);
-  const { source } = forked;
+  const { source, actions } = forked;
+  const forkSlug = forked.benchmark.slug;
   console.log(
-    `Forked ${sourceOrg}/${slug} → ${forked.benchmark.slug}` +
+    `${forked.created ? 'Forked' : 'Already forked'} ${sourceOrg}/${slug} → ${forkSlug}` +
       (ref ? ` (pinned to ${source.ref})` : ` (tracking ${source.githubOwner}/${source.repo}@${source.ref})`),
   );
   console.log(`Source: ${source.githubOwner}/${source.repo} ${source.path}`);
-  console.log(
-    `\nRun it on ComputeSDK Actions with your vault's provider keys:\n` +
-      `  bench fork providers ${forked.benchmark.slug}\n` +
-      `  bench fork run ${forked.benchmark.slug} --provider <id>`,
-  );
-}
 
-/** `bench fork providers <fork>`: what the fork can run on Actions, and what each provider still needs. */
-async function handleForkProviders(
-  slug: string,
-  overrides: { baseUrl?: string; apiKey?: string; org?: string },
-  outputOptions: OutputOptions,
-): Promise<void> {
-  const { api } = await createApiClient(overrides);
-  const options = await api.getForkProviders(slug);
-  if (outputOptions.json || outputOptions.format === 'json') {
-    printData(options, outputOptions);
+  if (actions) {
+    const repoPage = auth.orgSlug
+      ? `${auth.baseUrl.replace(/\/$/, '')}/${auth.orgSlug}/actions/repos/${actions.repoFullName}`
+      : null;
+    console.log(
+      `\n${actions.repoFullName} is ${actions.added ? 'now' : 'already'} in your ComputeSDK Actions, ready to run by hand` +
+        ` (nothing in it runs on a schedule).` +
+        `\nAdd your providers' keys to your organization's vault, then run its workflow` +
+        (repoPage ? `:\n  ${repoPage}` : ' from Actions.'),
+    );
+    if (actions.uploadKey === 'at-limit') {
+      console.log(
+        `\nYour organization is at its API key limit, so no upload key was added.` +
+          ` Put an API key in your vault as BENCHMARKS_PLATFORM_API_KEY for results to reach ${forkSlug}.`,
+      );
+    }
     return;
   }
-  const { source } = options;
-  const pinned = /^[0-9a-f]{40}$/.test(source.ref);
   console.log(
-    `${source.githubOwner}/${source.repo} ${source.path} at ${source.commit.slice(0, 7)}` +
-      (pinned ? ' (pinned)' : ` (latest on ${source.ref})`),
+    `\nRun it: checkout the bench file in your own Actions — ` +
+      `git clone https://github.com/${source.githubOwner}/${source.repo} && ` +
+      `cd ${source.repo}` +
+      (ref ? ` && git checkout ${ref}` : '') +
+      ` && bench run ${source.path} --benchmark ${forkSlug} --provider <your-provider>`,
   );
-  if (options.unsupported) {
-    console.log(`\nCan't run on Actions: ${options.unsupported}`);
-    return;
-  }
-  printData(
-    options.providers.map((provider) => ({
-      provider: provider.name,
-      status: provider.unsupported
-        ? `unsupported: ${provider.unsupported}`
-        : provider.ready
-          ? 'ready'
-          : `add to your vault: ${provider.missing.join(', ')}`,
-    })),
-    outputOptions,
-  );
-  const ready = options.providers.filter((provider) => provider.ready).map((provider) => provider.name);
-  console.log(
-    ready.length > 0
-      ? `\nRun: bench fork run ${options.benchmarkSlug} --provider ${ready.slice(0, 3).join(',')}`
-      : `\nAdd a provider's keys to your organization's vault (Settings → Vault) to run it.`,
-  );
-}
-
-/**
- * `--provider` for `bench fork run`: repeatable, each a comma list. The shared
- * option parser keeps one value per string flag (`run-again --provider` takes
- * one), so these are read from argv directly.
- */
-function forkRunProviderArgs(args: string[]): string[] {
-  const values: string[] = [];
-  args.forEach((arg, i) => {
-    if (arg === '--provider') values.push(args[i + 1] ?? '');
-    else if (arg.startsWith('--provider=')) values.push(arg.slice('--provider='.length));
-  });
-  return values.flatMap((value) => value.split(',')).map((value) => value.trim()).filter(Boolean);
-}
-
-/** `bench fork run <fork> --provider a,b`: one Actions run per provider, joined into one benchmark run. */
-async function handleForkRun(
-  slug: string,
-  forkRunProviders: string[],
-  options: SubcommandOptions,
-  overrides: { baseUrl?: string; apiKey?: string; org?: string },
-  outputOptions: OutputOptions,
-): Promise<void> {
-  const providers = forkRunProviders;
-  if (providers.length === 0) {
-    throw new Error(`Choose providers: bench fork run ${slug} --provider <id>[,<id>...] (see bench fork providers ${slug})`);
-  }
-  let iterations: number | undefined;
-  if (options.iterations !== undefined) {
-    iterations = Number(options.iterations);
-    if (!Number.isInteger(iterations) || iterations < 1) throw new Error('--iterations must be a positive integer');
-  }
-
-  const { api, auth } = await createApiClient(overrides);
-  const result = await api.runFork(slug, { providers, ...(iterations !== undefined ? { iterations } : {}) });
-  if (outputOptions.json || outputOptions.format === 'json') {
-    printData(result, outputOptions);
-    if (result.runs.length === 0) throw new Error('No provider run started');
-    return;
-  }
-  const web = auth.apiBaseUrl.replace(/\/api\/v1\/?$/, '');
-  console.log(`Started ${result.runs.length} run(s) at ${result.commit.slice(0, 7)}, ${result.iterations} iteration(s), run key ${result.runKey}:`);
-  for (const run of result.runs) {
-    console.log(`  ${run.provider}: ${auth.orgSlug ? `${web}/${auth.orgSlug}/actions/runs/${run.actionsRunId}` : run.actionsRunId}`);
-  }
-  for (const failure of result.failed) console.log(`  ${failure.provider}: failed to start — ${failure.error}`);
-  if (result.runs.length === 0) throw new Error('No provider run started');
-  console.log(`\nResults land in ${slug}: bench runs list ${slug}`);
 }
 
 function toOutputOptions(values: GlobalOptions): OutputOptions {
@@ -1866,16 +1784,7 @@ export async function run(argv: string[]): Promise<void> {
         break;
       }
       case 'fork': {
-        const { options, positionals: subPositionals } = parseSubcommandOptions(rest, groupFlags('fork'));
-        if (subPositionals[0] === 'providers' || subPositionals[0] === 'run') {
-          const [sub, forkSlug] = subPositionals;
-          assertCommandFlags(['fork', sub], options);
-          if (!forkSlug) throw new Error(`Fork slug required: bench fork ${sub} <fork-slug>`);
-          if (sub === 'providers') await handleForkProviders(forkSlug, overrides, outputOptions);
-          else await handleForkRun(forkSlug, forkRunProviderArgs(rest), options, overrides, outputOptions);
-          break;
-        }
-        assertCommandFlags(['fork'], options);
+        const { options, positionals: subPositionals } = parseSubcommandOptions(rest, flagsOf('fork'));
         const [slug] = subPositionals;
         if (!slug) throw new Error('Benchmark slug required: bench fork <benchmark-slug>');
         await handleFork(

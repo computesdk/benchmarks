@@ -35,19 +35,17 @@ export E2B_API_KEY=...                       # credentials for the providers you
 pnpm exec tsx packages/benchsdk-runner/dist/bin.js run benchmarks/sandbox/tti.bench.ts --provider e2b --iterations 10
 ```
 
-### Fork a benchmark and run it on ComputeSDK Actions
-
-Fork a published benchmark into your organization: a private benchmark that tracks the upstream `.bench.ts` file. Then run it on ComputeSDK Actions with your own provider keys, without cloning anything:
+To keep your own copy of a published benchmark, fork it into your organization. The fork is a private benchmark that tracks the upstream `.bench.ts` file:
 
 ```bash
 bench fork sandbox-tti --source-org computesdk
-bench fork providers sandbox-tti        # which providers can run, and the vault names each needs
-bench fork run sandbox-tti --provider e2b,modal --iterations 3
 ```
 
-Add each provider's keys (the names `fork providers` lists) to your organization's vault (**Settings → Vault**). Each provider runs as its own Actions run that receives only that provider's keys, and the results land in your fork. Nothing is scheduled; a run starts only when you start it. The dashboard does the same with **Fork** and then **Run on Actions** on the fork. A few providers need a setup step that only ComputeSDK's own workflows run (an image or template build); those show as unsupported. [`benchmarks/fork-manifest.json`](benchmarks/fork-manifest.json) lists them; regenerate it with `pnpm fork-manifest`.
+The dashboard has a **Fork** button on the benchmark overview that does the same thing. Forking a benchmark from this repo also adds this repo to your organization's ComputeSDK Actions, ready to run by hand: its workflows keep **Run workflow** (with the same inputs, such as which provider to run) and drop their schedules and push triggers, so nothing runs until you run it — add your own schedule if you want one. Put your providers' keys in your organization's vault under the names the workflows use (`E2B_API_KEY`, `MODAL_TOKEN_ID`, …; [`benchmarks/scripts/provider-vars.json`](benchmarks/scripts/provider-vars.json) lists them per provider), then run the benchmark's workflow. Results land in your fork.
 
-### Run this repository's workflows in ComputeSDK Actions
+Without Namespace credentials, `benchmarks/scripts/load-vault-secrets.sh` reads keys from the job environment, where ComputeSDK Actions exports the names each workflow declares. `node benchmarks/scripts/workflow-secret-names.mjs` keeps those `# computesdk:secrets=` declarations in step with the loader calls; CI checks it.
+
+### Run a benchmark in ComputeSDK Actions
 
 [ComputeSDK Actions](https://www.computesdk.com/actions) runs supported GitHub workflows on Sandbox Router. Use managed compute or bring your own provider keys (BYOK).
 

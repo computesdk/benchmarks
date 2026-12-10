@@ -79,9 +79,6 @@ import type {
   UpdateBenchmarkInput,
   ForkBenchmarkInput,
   ForkBenchmarkResult,
-  ForkRunInput,
-  ForkRunOptions,
-  ForkRunResult,
   UpdateParticipantInput,
   UpdateRunInput,
   UpdateWorkerInput,
@@ -466,14 +463,6 @@ export function createBenchmarkClient(config: BenchmarkClientConfig = {}): Bench
 
     async forkBenchmark(sourceOrg, slug, input: ForkBenchmarkInput = {}) {
       return request<ForkBenchmarkResult>('POST', `${benchmarkPath(slug, sourceOrg)}/fork`, { ...input });
-    },
-
-    async getForkProviders(slug) {
-      return request<ForkRunOptions>('GET', `/benchmarks/${encodePath(slug)}/fork/providers`);
-    },
-
-    async runFork(slug, input: ForkRunInput) {
-      return request<ForkRunResult>('POST', `/benchmarks/${encodePath(slug)}/fork/runs`, { ...input });
     },
 
     async updateBenchmark(slug, input: UpdateBenchmarkInput) {

@@ -316,55 +316,32 @@ export interface ForkBenchmarkInput {
   slug?: string;
   /** A commit SHA (or other ref) to pin; omitted, the fork tracks the source's branch. */
   ref?: string;
-  /** Fork onto a benchmark you already have at `slug`, keeping its own settings. */
+  /** Fork onto a different benchmark you already have at `slug`, keeping its own settings. */
   replaceExisting?: boolean;
+}
+
+/** computesdk/benchmarks in your org's ComputeSDK Actions, added by a fork of one of its files. */
+export interface ForkActionsSetup {
+  repoFullName: string;
+  /** True when this fork added the repo; its workflows appear after the first sync. */
+  added: boolean;
+  /**
+   * BENCHMARKS_PLATFORM_API_KEY, which uploads results: `existing` (yours),
+   * `created` (a no-spend member key in the repo's vault scope), `at-limit`
+   * (none made: your org is at its API key limit), or null when you
+   * connected the repo yourself.
+   */
+  uploadKey: 'existing' | 'created' | 'at-limit' | null;
 }
 
 export interface ForkBenchmarkResult {
   benchmark: BenchmarkResource;
   /** The `.bench.ts` the fork tracks (ref is the pinned commit when one was sent). */
   source: BenchmarkSourceDescriptor;
-  /** False when it forked onto an existing benchmark. */
+  /** False when the fork already existed, or it forked onto another benchmark. */
   created: boolean;
-}
-
-/** One provider of a fork and what the org's vault still needs for it. */
-export interface ForkRunProvider {
-  name: string;
-  requiredEnvVars: string[];
-  optionalEnvVars: string[];
-  /** Required names the org's vault doesn't hold. */
-  missing: string[];
-  /** Why a fork run can't run this provider at all; null when it can. */
-  unsupported: string | null;
-  ready: boolean;
-}
-
-/** GET /benchmarks/{slug}/fork/providers. */
-export interface ForkRunOptions {
-  benchmarkSlug: string;
-  source: BenchmarkSourceDescriptor & { commit: string };
-  /** Why this fork can't run on Actions at all; null when it can. */
-  unsupported: string | null;
-  uploadKeyReady: boolean;
-  /** The org's Actions source the runs appear under; `id` is null until the first run. */
-  actionsRepo: { id: string | null; fullName: string };
-  providers: ForkRunProvider[];
-}
-
-/** POST /benchmarks/{slug}/fork/runs. */
-export interface ForkRunInput {
-  providers: string[];
-  iterations?: number;
-}
-
-export interface ForkRunResult {
-  runKey: string;
-  commit: string;
-  iterations: number;
-  runs: Array<{ provider: string; actionsRunId: string }>;
-  /** Providers whose dispatch failed after validation. */
-  failed: Array<{ provider: string; error: string }>;
+  /** For a computesdk/benchmarks file; null (or absent on older platforms) otherwise. */
+  actions?: ForkActionsSetup | null;
 }
 
 export type BenchmarkRunStatus = 'planned' | 'in_progress' | 'completed' | 'failed';
@@ -1553,10 +1530,6 @@ export interface BenchmarkClient {
   ): Promise<{ benchmark: BenchmarkResource; source: BenchmarkSourceDescriptor | null }>;
   /** POST /benchmarks/~/{sourceOrg}/{slug}/fork — fork it into your org as a private benchmark tracking its source. */
   forkBenchmark(sourceOrg: string, slug: string, input?: ForkBenchmarkInput): Promise<ForkBenchmarkResult>;
-  /** GET /benchmarks/{slug}/fork/providers — what your fork can run on ComputeSDK Actions, and what each provider needs. */
-  getForkProviders(slug: string): Promise<ForkRunOptions>;
-  /** POST /benchmarks/{slug}/fork/runs — run your fork on Actions, one run per provider, with your vault's secrets. */
-  runFork(slug: string, input: ForkRunInput): Promise<ForkRunResult>;
   listBenchmarks(options?: ListBenchmarksOptions): Promise<BenchmarkResource[]>;
   /** PATCH `{status: "archived" | "active"}`: archives (or restores) the benchmark and its runs. */
   setBenchmarkArchived(slug: string, archived: boolean): Promise<BenchmarkArchiveResult>;
