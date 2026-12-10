@@ -26,8 +26,17 @@ const SECRET_NAME_SEGMENTS = new Set([
   'AUTH',
 ]);
 
+/**
+ * Names shaped like a credential that hold an identifier instead. RUN_KEY is
+ * the GitHub run id the workflows pass as the run's get-or-create key;
+ * redacting it would send every keyed run the same key.
+ */
+const NOT_SECRET_NAMES = new Set(['RUN_KEY']);
+
 function looksSecret(name: string): boolean {
-  return name.toUpperCase().split('_').some((segment) => SECRET_NAME_SEGMENTS.has(segment));
+  const upper = name.toUpperCase();
+  if (NOT_SECRET_NAMES.has(upper)) return false;
+  return upper.split('_').some((segment) => SECRET_NAME_SEGMENTS.has(segment));
 }
 
 /**
