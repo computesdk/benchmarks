@@ -76,6 +76,7 @@ const POSITIONAL_SAMPLES: Record<string, string> = {
   '<day>': '2026-11-01',
   '<workerId>': 'worker-1',
   '<artifactId>': 'artifact-1',
+  '<fork-slug>': 'demo-fork',
 };
 
 /** A sample value per flag; `null` marks a switch that takes no value. */
@@ -122,6 +123,7 @@ const FLAG_SAMPLES: Record<string, string | null> = {
   request: 'req-1',
   'just-me': null,
   provider: 'blaxel',
+  iterations: '3',
   sort: 'name',
   order: 'asc',
   group: 'public',

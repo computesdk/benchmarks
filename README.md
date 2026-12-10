@@ -35,15 +35,19 @@ export E2B_API_KEY=...                       # credentials for the providers you
 pnpm exec tsx packages/benchsdk-runner/dist/bin.js run benchmarks/sandbox/tti.bench.ts --provider e2b --iterations 10
 ```
 
-To keep your own copy of a published benchmark, fork it into your organization. The fork is a private benchmark that tracks the upstream `.bench.ts` file:
+### Fork a benchmark and run it on ComputeSDK Actions
+
+Fork a published benchmark into your organization: a private benchmark that tracks the upstream `.bench.ts` file. Then run it on ComputeSDK Actions with your own provider keys, without cloning anything:
 
 ```bash
 bench fork sandbox-tti --source-org computesdk
+bench fork providers sandbox-tti        # which providers can run, and the vault names each needs
+bench fork run sandbox-tti --provider e2b,modal --iterations 3
 ```
 
-The dashboard has a **Fork** button on the benchmark overview that does the same thing.
+Add each provider's keys (the names `fork providers` lists) to your organization's vault (**Settings → Vault**). Each provider runs as its own Actions run that receives only that provider's keys, and the results land in your fork. Nothing is scheduled; a run starts only when you start it. The dashboard does the same with **Fork** and then **Run on Actions** on the fork. A few providers need a setup step that only ComputeSDK's own workflows run (an image or template build); those show as unsupported. [`benchmarks/fork-manifest.json`](benchmarks/fork-manifest.json) lists them; regenerate it with `pnpm fork-manifest`.
 
-### Run a benchmark in ComputeSDK Actions
+### Run this repository's workflows in ComputeSDK Actions
 
 [ComputeSDK Actions](https://www.computesdk.com/actions) runs supported GitHub workflows on Sandbox Router. Use managed compute or bring your own provider keys (BYOK).
 

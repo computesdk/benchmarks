@@ -334,6 +334,20 @@ export const COMMANDS: readonly BenchCommand[] = [
     since: '0.9.0',
     summary: 'Fork a catalog benchmark into your org as a private benchmark that tracks the upstream bench file',
   },
+  {
+    path: ['fork', 'providers'],
+    args: ['<fork-slug>'],
+    flags: [],
+    since: '0.9.6',
+    summary: 'Show which providers your fork can run on ComputeSDK Actions and what each still needs in your vault',
+  },
+  {
+    path: ['fork', 'run'],
+    args: ['<fork-slug>'],
+    flags: ['provider', 'iterations'],
+    since: '0.9.6',
+    summary: "Run your fork on ComputeSDK Actions with your vault's provider secrets, one run per provider",
+  },
 ];
 
 export function findCommand(path: readonly (string | undefined)[]): BenchCommand | undefined {
