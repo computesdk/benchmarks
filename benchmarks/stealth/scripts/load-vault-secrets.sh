@@ -84,6 +84,9 @@ while IFS= read -r line; do
   v="${!key-}"
   if [ -n "$v" ]; then
     echo "::add-mask::$v"
+    # ::add-mask:: covers the Actions log only; @benchsdk/api redacts these
+    # names' values from everything a benchmark uploads (worker logs, results).
+    export BENCH_REDACT_ENV="${BENCH_REDACT_ENV:+$BENCH_REDACT_ENV,}$key"
     resolved_count=$((resolved_count + 1))
   else
     missing_count=$((missing_count + 1))

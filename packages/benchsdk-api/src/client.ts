@@ -1,6 +1,7 @@
 import { gunzip as gunzipCallback } from 'node:zlib';
 import { promisify } from 'node:util';
 import { getBenchmarkApiKeyFromEnv } from './auth-env';
+import { createEnvSecretRedactor, createSecretRedactor, redactBody } from './redact';
 
 const gunzip = promisify(gunzipCallback);
 import type {
@@ -343,6 +344,7 @@ export function createBenchmarkClient(config: BenchmarkClientConfig = {}): Bench
   const doFetch = fetchImpl;
   const requestTimeoutMs = config.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
   const retryDelaysMs = config.retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS;
+  const redact = config.secrets ? createSecretRedactor(config.secrets) : createEnvSecretRedactor();
 
   async function request<T>(method: string, path: string, body?: JsonObject): Promise<T> {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -350,7 +352,7 @@ export function createBenchmarkClient(config: BenchmarkClientConfig = {}): Bench
     if (config.orgSlug) headers['X-Org-Slug'] = config.orgSlug;
     else if (config.orgId) headers['X-Organization-Id'] = config.orgId;
     const retrySafe = isRetrySafe(method, path, body);
-    const payload = body === undefined ? undefined : JSON.stringify(body);
+    const payload = body === undefined ? undefined : redact(JSON.stringify(body));
 
     for (let attempt = 0; ; attempt++) {
       const retryDelayMs = retrySafe ? retryDelaysMs[attempt] : undefined;
@@ -569,9 +571,11 @@ export function createBenchmarkClient(config: BenchmarkClientConfig = {}): Bench
       );
     },
 
-    async runBenchmarkAgain(slug) {
-      // The route takes no body.
-      return request<RunAgainAccepted>('POST', `/benchmarks/${encodePath(slug)}/run-again`);
+    async runBenchmarkAgain(slug, input) {
+      // No body runs it for everyone; a scope (Just me) is sent as JSON.
+      return input?.scope
+        ? request<RunAgainAccepted>('POST', `/benchmarks/${encodePath(slug)}/run-again`, { ...input })
+        : request<RunAgainAccepted>('POST', `/benchmarks/${encodePath(slug)}/run-again`);
     },
 
     async getRunAgainState(slug) {
@@ -784,7 +788,8 @@ export function createBenchmarkClient(config: BenchmarkClientConfig = {}): Bench
     },
 
     async uploadWorkerArtifact(benchmarkSlug, runId, workerId, input: UploadWorkerArtifactInput) {
-      const sizeBytes = bodySizeBytes(input.body);
+      const body = redactBody(input.body, input.contentType, redact);
+      const sizeBytes = bodySizeBytes(body);
       const artifactInput: CreateWorkerArtifactInput = {
         attemptId: input.attemptId,
         kind: input.kind,
@@ -797,7 +802,7 @@ export function createBenchmarkClient(config: BenchmarkClientConfig = {}): Bench
       if (!uploadUrl) {
         throw new Error('Benchmark artifact upload URL is missing.');
       }
-      await uploadArtifactBody(doFetch, uploadUrl, input.body, input.contentType);
+      await uploadArtifactBody(doFetch, uploadUrl, body, input.contentType);
       return response;
     },
 
@@ -810,7 +815,8 @@ export function createBenchmarkClient(config: BenchmarkClientConfig = {}): Bench
     },
 
     async uploadRunArtifact(benchmarkSlug, runId, input: UploadRunArtifactInput) {
-      const sizeBytes = bodySizeBytes(input.body);
+      const body = redactBody(input.body, input.contentType, redact);
+      const sizeBytes = bodySizeBytes(body);
       const artifactInput: CreateRunArtifactInput = {
         kind: input.kind,
         contentType: input.contentType,
@@ -822,7 +828,7 @@ export function createBenchmarkClient(config: BenchmarkClientConfig = {}): Bench
       if (!uploadUrl) {
         throw new Error('Benchmark artifact upload URL is missing.');
       }
-      await uploadArtifactBody(doFetch, uploadUrl, input.body, input.contentType);
+      await uploadArtifactBody(doFetch, uploadUrl, body, input.contentType);
       return response;
     },
 
