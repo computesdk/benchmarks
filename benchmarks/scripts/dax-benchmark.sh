@@ -121,9 +121,10 @@ timestamp() {
   if [[ "$ns" == *[!0-9]* || ${#ns} -lt 19 ]]; then
     if [[ -n "${EPOCHREALTIME:-}" ]]; then
       local real="${EPOCHREALTIME/,/.}"
-      ns="${real%.*}${real#*.}000"
+      local frac="${real#*.}000000000"
+      ns="${real%.*}${frac:0:9}"
     elif command -v zsh >/dev/null 2>&1; then
-      ns="$(LC_ALL=C zsh -f -c 'zmodload zsh/datetime; r=${EPOCHREALTIME/,/.}; printf "%s%s000" "${r%.*}" "${r#*.}"')"
+      ns="$(LC_ALL=C zsh -f -c 'zmodload zsh/datetime; r=${EPOCHREALTIME/,/.}; f=${r#*.}000000000; printf "%s%s" "${r%.*}" "${f:0:9}"')"
     elif command -v perl >/dev/null 2>&1; then
       ns="$(LC_ALL=C perl -MTime::HiRes=time -e 'printf "%.0f", time()*1e9')"
     elif command -v python3 >/dev/null 2>&1; then
