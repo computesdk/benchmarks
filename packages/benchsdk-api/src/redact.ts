@@ -34,7 +34,7 @@ const SECRET_NAME_SEGMENTS = new Set([
 const NOT_SECRET_NAMES = new Set(['RUN_KEY']);
 
 /** A run id, port or count: never a credential, and it appears in results as a number. */
-const DIGITS_ONLY = /^[\d-]+$/;
+const DIGITS_ONLY = /^\d+$/;
 
 function looksSecret(name: string, value: string): boolean {
   const upper = name.toUpperCase();

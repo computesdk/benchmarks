@@ -48,6 +48,8 @@ describe('secretValuesFromEnv', () => {
   it('never takes RUN_KEY, the per-CI-run identifier, or digit-only ids', () => {
     expect(secretValuesFromEnv({ RUN_KEY: '20123456789-1' })).toEqual([]);
     expect(secretValuesFromEnv({ SOME_KEY: '20123456789' })).toEqual([]);
+    // Digits only: a dashed value under a key-shaped name is still redacted.
+    expect(secretValuesFromEnv({ SOME_KEY: '1234-5678-9012' })).toEqual(['1234-5678-9012']);
     // A listed vault value stays redacted even when it is all digits (a project number).
     expect(secretValuesFromEnv({ GCP_PROJECT_ID: '123456789012', BENCH_REDACT_ENV: 'GCP_PROJECT_ID' })).toEqual([
       '123456789012',
