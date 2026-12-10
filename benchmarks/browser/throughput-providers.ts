@@ -28,6 +28,7 @@ export const throughputProviders: ThroughputProviderConfig[] = [
     sessionCreateOptions: {
       stealth: false,
       proxies: false,
+      recording: false,
       viewport: VIEWPORT,
     },
   },
