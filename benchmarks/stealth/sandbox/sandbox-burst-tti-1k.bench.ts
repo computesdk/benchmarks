@@ -376,13 +376,13 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
       if (!p.supportsCreateNameOption || typeof manager.list !== 'function') return { sweptCount: 0 };
       const listed = await withTimeout(manager.list(), 60_000, 'sweep list timed out');
       const strays = (listed as any[]).filter((e) => {
-        const name = e?.instance?.name ?? e?.name;
+        const name = e?.instance?.name ?? e?.instance?.data?.name ?? e?.name;
         return typeof name === 'string' && name.startsWith(sweepPrefix);
       });
       await mapWithConcurrency(strays, async (entry: any) => {
         const inst = entry?.instance ?? entry;
         const id = entry?.instanceId ?? inst?.id;
-        const label = `stray ${inst?.name ?? id ?? '?'}`;
+        const label = `stray ${inst?.name ?? inst?.data?.name ?? id ?? '?'}`;
         let ok = false;
         if (typeof inst?.destroy === 'function') {
           ok = await destroyWithRetry(-1, label, () => inst.destroy());

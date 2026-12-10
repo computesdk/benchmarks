@@ -79,7 +79,7 @@ const withDeadline = <T>(promise: Promise<T>, ms: number): Promise<T> =>
 const listed = await manager.list();
 const strays = (listed as any[]).filter((e) => {
   if (all) return true;
-  const name = e?.instance?.name ?? e?.name;
+  const name = e?.instance?.name ?? e?.instance?.data?.name ?? e?.name;
   return typeof name === 'string' && name.startsWith(prefix!);
 });
 
@@ -88,7 +88,7 @@ console.log(
 );
 for (const e of strays) {
   const inst = e?.instance ?? e;
-  console.log(`  ${e?.instanceId ?? inst?.id ?? '?'}  ${inst?.name ?? ''}  ${inst?.status ?? ''}`);
+  console.log(`  ${e?.instanceId ?? inst?.id ?? '?'}  ${inst?.name ?? inst?.data?.name ?? ''}  ${inst?.status ?? inst?.data?.state ?? ''}`);
 }
 if (dryRun || strays.length === 0) process.exit(0);
 
@@ -101,7 +101,7 @@ await Promise.all(
       const e = strays[next++];
       const inst = e?.instance ?? e;
       const id = e?.instanceId ?? inst?.id;
-      const label = `${inst?.name ?? id ?? '?'}`;
+      const label = `${inst?.name ?? inst?.data?.name ?? id ?? '?'}`;
       let ok = false;
       for (let attempt = 1; attempt <= maxAttempts && !ok; attempt++) {
         try {

@@ -5,6 +5,7 @@
  */
 
 import { posix } from 'node:path';
+import { withTimeout } from './timeout.js';
 
 export const CREATE_TIMEOUT_MS = 120_000;
 // Populate does an npm install plus several exec roundtrips — inherently
@@ -13,12 +14,16 @@ export const POPULATE_TIMEOUT_MS = 300_000;
 export const DESTROY_TIMEOUT_MS = 15_000;
 export const DEFAULT_DOWNTIME_MS = 60_000;
 
-export interface SnapshotSandbox {
+interface CommandSandbox {
   sandboxId: string;
+  readonly provider?: string;
   runCommand(
     cmd: string,
-    opts?: { timeout?: number },
+    opts?: { timeout?: number; background?: boolean },
   ): Promise<{ exitCode: number; stdout?: string; stderr?: string }>;
+}
+
+export interface SnapshotSandbox extends CommandSandbox {
   filesystem: {
     mkdir(path: string): Promise<void>;
     writeFile(path: string, content: string): Promise<void>;
@@ -345,11 +350,6 @@ export const SOURCE_STOPPED_CODE = 'source_stopped_by_snapshot';
 const HEARTBEAT_SETTLE_MS = 300;
 const HEARTBEAT_GROWTH_MS = 500;
 
-interface CommandSandbox {
-  sandboxId: string;
-  runCommand(cmd: string, opts?: { timeout?: number }): Promise<{ exitCode: number; stdout?: string }>;
-}
-
 export interface SourceHeartbeat {
   pid: number;
   file: string;
@@ -368,13 +368,32 @@ export async function startSourceHeartbeat(
 ): Promise<SourceHeartbeat> {
   const loop =
     'echo "$$" > "$2"; while :; do t=$(date +%s%3N); case "$t" in *N*) t=$(($(date +%s)*1000));; esac; echo "$t" >> "$1"; sleep 0.1; done';
-  const cmd =
-    `f="\${TMPDIR:-/tmp}/bench-src-hb-${runId}"; p="$f.pid"; : > "$f"; : > "$p"; ` +
-    `S=; command -v setsid >/dev/null 2>&1 && S=setsid; ` +
-    `$S nohup sh -c '${loop}' hb "$f" "$p" >/dev/null 2>&1 < /dev/null & ` +
+  const files = `f="\${TMPDIR:-/tmp}/bench-src-hb-${runId}"; p="$f.pid"; `;
+  const readPid =
     `i=0; while [ ! -s "$p" ] && [ "$i" -lt 50 ]; do sleep 0.1; i=$((i+1)); done; ` +
     `cat "$p"; rm -f "$p"; echo "$f"`;
-  const res = await sandbox.runCommand(cmd, { timeout: timeoutMs });
+  let cmd = files;
+  if (sandbox.provider === 'amber') {
+    // Amber kills foreground command cgroups on return; start a detached run
+    // without a per-command `timeout` (Amber enforces `timeout_ms` as the
+    // detached run's total lifetime) and read its PID separately.
+    const launch = await withTimeout(
+      sandbox.runCommand(
+        files + `: > "$f" && exec sh -c '${loop}' hb "$f" "$p"`,
+        { background: true },
+      ),
+      timeoutMs,
+      'source heartbeat detached launch timed out',
+    );
+    if (launch.exitCode !== 0) {
+      throw new Error(`source heartbeat failed to start: detached command exited ${launch.exitCode}`);
+    }
+  } else {
+    cmd +=
+      `: > "$f"; : > "$p"; S=; command -v setsid >/dev/null 2>&1 && S=setsid; ` +
+      `$S nohup sh -c '${loop}' hb "$f" "$p" >/dev/null 2>&1 < /dev/null & `;
+  }
+  const res = await sandbox.runCommand(cmd + readPid, { timeout: timeoutMs });
   const [pidLine, file] = (res.stdout ?? '').trim().split('\n').map((s) => s.trim());
   const pid = Number(pidLine);
   if (res.exitCode !== 0 || !Number.isInteger(pid) || pid <= 0 || !file) {

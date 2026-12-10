@@ -18,6 +18,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { SuiteSpec } from '../src/util/suite.js';
+import { withTimeout } from '../src/util/timeout.js';
 
 export const SUITE_CONFIG = {
   id: 'soak' as const,
@@ -169,11 +170,16 @@ export const SEED_HASH = sha256hex(CHAIN_SEED);
 
 // --- In-sandbox writer ------------------------------------------------------
 
-/** True when pid $1 is alive and (where /proc exists) is a soak writer, not a reused pid. */
+/** True when pid $1 is alive and (where /proc or ps exists) is a soak writer, not a reused pid. */
 const IS_WRITER_FN = `is_writer() {
   kill -0 "$1" 2>/dev/null || return 1
-  [ -r "/proc/$1/cmdline" ] || return 0
-  tr '\\0' ' ' < "/proc/$1/cmdline" | grep -q 'soak-writer'
+  if [ -r "/proc/$1/cmdline" ]; then
+    tr '\\0' ' ' < "/proc/$1/cmdline" | grep -q 'soak-writer'
+  elif ps -p "$1" -o args= >/dev/null 2>&1; then
+    ps -p "$1" -o args= 2>/dev/null | grep -q 'soak-writer'
+  else
+    return 0
+  fi
 }`;
 
 /**
@@ -428,6 +434,49 @@ else echo writer=dead; fi`;
 export function launchWriterCmd(workdir: string): string {
   const run = `nohup sh ${workdir}/${WRITER_SCRIPT} ${workdir}/${CHAIN_FILE} < /dev/null >> ${workdir}/${WRITER_ERR_LOG} 2>&1 &`;
   return `if command -v setsid >/dev/null 2>&1; then setsid ${run} else ${run} fi`;
+}
+
+/**
+ * Command body for providers whose SDK offers native detached execution
+ * (`runCommand(cmd, { background: true })`). Runs in the foreground of the
+ * detached session (no trailing `&`): Amber watches the root PID of each
+ * detached run and kills its cgroup as soon as that PID exits.
+ */
+export function detachedWriterCmd(workdir: string): string {
+  return `exec sh ${workdir}/${WRITER_SCRIPT} ${workdir}/${CHAIN_FILE} >> ${workdir}/${WRITER_ERR_LOG} 2>&1`;
+}
+
+export interface WriterSandbox {
+  readonly provider?: string;
+  runCommand(
+    cmd: string,
+    opts?: { timeout?: number; background?: boolean },
+  ): Promise<{ exitCode: number; stdout?: string; stderr?: string }>;
+}
+
+/**
+ * Launch the detached chain writer inside `workdir`.
+ * - Amber kills foreground command cgroups when `runCommand` returns, so
+ *   start the writer via `{ background: true }` without a per-command
+ *   `timeout` (Amber enforces `timeout_ms` as the detached run's total
+ *   lifetime) and bound the launch RPC with `withTimeout`.
+ * - Other providers detach from a foreground exec via `setsid`/`nohup ... &`.
+ */
+export async function launchWriter(
+  sandbox: WriterSandbox,
+  workdir: string,
+  timeoutMs: number,
+  providerName?: string,
+): Promise<void> {
+  if (providerName === 'amber' || sandbox.provider === 'amber') {
+    await withTimeout(
+      sandbox.runCommand(detachedWriterCmd(workdir), { background: true }),
+      timeoutMs,
+      'Detached writer launch timed out',
+    );
+    return;
+  }
+  await sandbox.runCommand(launchWriterCmd(workdir), { timeout: timeoutMs });
 }
 
 export function tailCmd(workdir: string, fromLine: number): string {
