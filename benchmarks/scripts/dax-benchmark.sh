@@ -128,21 +128,42 @@ render_table() {
     "$result"
 }
 
-if [[ "$(id -u)" -eq 0 ]]; then
-  SUDO=()
-elif command -v sudo >/dev/null; then
-  SUDO=(sudo)
-else
-  printf 'BENCH_ERROR\tprepare\troot_or_sudo_required\n' >&2
-  exit 1
+SUDO=()
+apt_state=
+prepared_debian=false
+if [[ "$(id -u)" -ne 0 ]]; then
+  if command -v sudo >/dev/null && { [[ "$PKG_MANAGER" != apt ]] || sudo -n -l >/dev/null 2>&1; }; then
+    SUDO=(sudo -n)
+  elif [[ "$PKG_MANAGER" == apt ]]; then
+    prepared_debian=true
+  else
+    printf 'BENCH_ERROR\tprepare\troot_or_sudo_required\n' >&2
+    exit 1
+  fi
 fi
 
 prepare() {
   case "$PKG_MANAGER" in
     apt)
-      "${SUDO[@]}" apt-get update -qq
-      "${SUDO[@]}" env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-        bash build-essential ca-certificates curl git python3 python3-setuptools unzip
+      local apt=("${SUDO[@]}" env DEBIAN_FRONTEND=noninteractive apt-get)
+      local install_options=()
+      if [[ "$prepared_debian" == true ]]; then
+        # Refresh signed indexes and run the same install resolution. A prepared
+        # image passes only when dpkg has nothing to install or upgrade.
+        apt_state="$(mktemp -d)" || return 1
+        mkdir -p "$apt_state/lists/partial" "$apt_state/archives/partial" || return 1
+        cp /var/lib/dpkg/status "$apt_state/status" || return 1
+        apt+=(-o "Dir::State=$apt_state" -o "Dir::State::status=$apt_state/status"
+              -o "Dir::Cache=$apt_state" -o "Dir::Log=$apt_state"
+              -o 'Dir::Cache::pkgcache=' -o 'Dir::Cache::srcpkgcache=')
+        install_options=(--no-download -o 'DPkg::Pre-Invoke::=/bin/false')
+      fi
+      "${apt[@]}" -o APT::Update::Error-Mode=any update -qq || return 1
+      if ! "${apt[@]}" install -y -qq "${install_options[@]}" \
+          bash build-essential ca-certificates curl git python3 python3-setuptools unzip; then
+        [[ "$prepared_debian" != true ]] || printf 'BENCH_ERROR\tprepare\tdebian_image_requires_package_changes\n' >&2
+        return 1
+      fi
       ;;
     dnf)
       "${SUDO[@]}" dnf makecache --quiet
@@ -164,6 +185,10 @@ prepare() {
   # keep that. Older ones (E2B `base` ships 20.9) break the native-addon build:
   # `bunx node-gyp@latest` pulls undici 8, which needs Node >= 22.19.
   if ! node_is_recent_enough; then
+    if [[ "$prepared_debian" == true ]]; then
+      printf 'BENCH_ERROR\tprepare\tdebian_image_requires_compatible_node\n' >&2
+      return 1
+    fi
     local existing
     existing="$(node_version_string)"
     if [ -n "$existing" ]; then
@@ -277,6 +302,7 @@ clear_caches() {
 
 cleanup() {
   local status=$?
+  [[ -z "$apt_state" ]] || rm -rf -- "$apt_state"
   if [[ "$KEEP_ROOT" != "true" ]]; then
     rm -rf "$ROOT"
   fi

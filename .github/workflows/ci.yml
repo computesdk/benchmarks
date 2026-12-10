@@ -52,6 +52,9 @@ jobs:
       - name: Test the vault loader and secret declarations
         run: node --test benchmarks/scripts/workflow-secret-names.test.mjs
 
+      - name: Test Tangle Dax image selection
+        run: node --import tsx --test benchmarks/sandbox/tangle-dax-options.test.ts
+
       - name: Test Wikipedia browser setup
         run: node --import tsx --test benchmarks/browser/wikipedia.test.ts
 
