@@ -25,6 +25,7 @@ export const browserProviders: BrowserProviderConfig[] = [
     sessionCreateOptions: {
       proxies: false,
       stealth: false,
+      recording: false,
     },
   },
   {
