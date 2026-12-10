@@ -340,7 +340,7 @@ jobs:
               ;;
             dax)
               export LIGHTNING_INSTANCE_TYPE=cpu-8
-              export ARKER_PLATFORMS=graviton4
+              export ARKER_PLATFORMS=graviton5
               # If dedicated DAX Blaxel credentials are provisioned, route them to the
               # standard names that providers.ts expects, so no provider fork is needed.
               if [ -n "${BL_DAX_API_KEY:-}" ] && [ -n "${BL_DAX_WORKSPACE:-}" ]; then
