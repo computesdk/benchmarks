@@ -46,7 +46,6 @@ import { heaven } from '@computesdk/heaven';
 import { kubi } from '@computesdk/kubi';
 import { lithosbox } from '@computesdk/lithosbox';
 import { offstage } from '@computesdk/offstage';
-import { boxlite } from '@computesdk/boxlite';
 import { amber } from '@computesdk/amber';
 import { tangle } from '@computesdk/tangle';
 import { superserve } from '@computesdk/superserve';
@@ -391,11 +390,6 @@ export const providers: ProviderConfig[] = [
     name: 'offstage',
     requiredEnvVars: ['OFFSTAGE_API_KEY'],
     createCompute: () => offstage({ apiKey: process.env.OFFSTAGE_API_KEY! }),
-  },
-  {
-    name: 'boxlite',
-    requiredEnvVars: ['BOXLITE_API_KEY'],
-    createCompute: () => boxlite({ apiKey: process.env.BOXLITE_API_KEY! }),
   },
   {
     name: 'amber',

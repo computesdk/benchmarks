@@ -124,7 +124,6 @@ jobs:
           - kubi
           - lithosbox
           - offstage
-          - boxlite
           - amber
           - tangle
           - superserve
@@ -285,12 +284,6 @@ jobs:
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "offstage" ]; then
             . benchmarks/scripts/load-vault-secrets.sh '^(OFFSTAGE_API_KEY)'
-          fi
-
-          # boxlite's credential is loaded only in its own leg, not through the
-          # shared allowlist above.
-          if [ "${{ matrix.provider }}" = "boxlite" ]; then
-            . benchmarks/scripts/load-vault-secrets.sh '^(BOXLITE_API_KEY)'
           fi
 
           # amber's credential is loaded only in its own leg, not through the
