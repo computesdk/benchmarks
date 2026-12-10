@@ -151,6 +151,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         if: env.SHOULD_RUN == 'true'
+      - name: Keep vault keys out of the job environment
+        if: env.SHOULD_RUN == 'true'
+        run: bash benchmarks/scripts/stash-org-secrets.sh
       - uses: pnpm/action-setup@v4
         if: env.SHOULD_RUN == 'true'
       - uses: actions/setup-node@v4

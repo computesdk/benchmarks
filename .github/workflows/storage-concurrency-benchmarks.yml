@@ -63,6 +63,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Keep vault keys out of the job environment
+        run: bash benchmarks/scripts/stash-org-secrets.sh
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
