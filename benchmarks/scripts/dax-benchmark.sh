@@ -40,6 +40,12 @@ case "$OS" in
     ;;
   Darwin)
     BUN_OS="darwin"
+    # Under Rosetta 2 on Apple Silicon, `uname -m` reports x86_64 even though
+    # native arm64 binaries can run directly; switch to arm64 assets instead of
+    # benchmarking translated x64 binaries.
+    if [[ "$ARCH" == "x86_64" && "$(sysctl -n sysctl.proc_translated 2>/dev/null || true)" == "1" ]]; then
+      ARCH="arm64"
+    fi
     case "$ARCH" in
       x86_64)
         NODE_ARCH="darwin-x64"
@@ -117,7 +123,7 @@ timestamp() {
       local real="${EPOCHREALTIME/,/.}"
       ns="${real%.*}${real#*.}000"
     elif command -v zsh >/dev/null 2>&1; then
-      ns="$(LC_ALL=C zsh -c 'zmodload zsh/datetime; r=${EPOCHREALTIME/,/.}; printf "%s%s000" "${r%.*}" "${r#*.}"')"
+      ns="$(LC_ALL=C zsh -f -c 'zmodload zsh/datetime; r=${EPOCHREALTIME/,/.}; printf "%s%s000" "${r%.*}" "${r#*.}"')"
     elif command -v perl >/dev/null 2>&1; then
       ns="$(LC_ALL=C perl -MTime::HiRes=time -e 'printf "%.0f", time()*1e9')"
     elif command -v python3 >/dev/null 2>&1; then
@@ -238,6 +244,10 @@ prepare() {
           return 1
         fi
       done
+      if ! xcode-select -p >/dev/null 2>&1; then
+        printf 'BENCH_ERROR\tprepare\tmissing_xcode_command_line_tools\n' >&2
+        return 1
+      fi
       ;;
     apt)
       run_priv apt-get update -qq
