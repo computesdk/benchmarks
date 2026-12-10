@@ -233,8 +233,10 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // lifetime is set explicitly as the build backstop.
   offstage:     { timeout: 900_000 },
   // BoxLite defaults to node:22-alpine (no bash); pass Debian node:22 so
-  // bash/build workloads run. sizeClass xs-2xl (up to 16 vCPUs); xl is 8 vCPU / 16 GiB.
-  boxlite:      { image: 'node:22', sizeClass: 'xl' },
+  // bash/build workloads run. Explicit vcpus/memoryMiB (8 vCPU / 16 GiB)
+  // overrides the 128 MiB TTI shape in providers.ts without combining
+  // sizeClass and memoryMiB.
+  boxlite:      { image: 'node:22', vcpus: 8, memoryMiB: 16384 },
   // Amber sizeClass xl is its l shape: 8 vCPU / 16 GiB.
   amber:        { sizeClass: 'xl' },
   tangle:       { cpu: 8, memory: 16384, timeout: 900_000 },
