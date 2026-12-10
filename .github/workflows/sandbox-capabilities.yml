@@ -53,7 +53,70 @@ env:
   BENCHMARK_NAME: ${{ github.event.inputs.name || '' }}
 
 jobs:
+  # One matrix job per provider. A dispatch that names a provider starts just
+  # that one job, instead of starting every job and skipping the rest.
+  providers:
+    name: Providers
+    runs-on: namespace-profile-default
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - id: list
+        env:
+          PICKED: ${{ github.event.inputs.provider || '' }}
+        run: |
+          all=(
+            archil
+            arker
+            beam
+            blaxel
+            buddy
+            cloud-run
+            cloudflare
+            codesandbox
+            createos
+            daytona
+            e2b
+            # ec2-firecrab  # pending @computesdk/ec2-firecrab publish + host/vault
+            sfcompute
+            # hopx  # parked — not benchmarked yet
+            isorun
+            # lightning
+            modal
+            microsandbox
+            miosa
+            mosaic
+            namespace
+            # northflank  # parked — not benchmarked yet
+            # opencomputer  # parked — re-activate with the registry
+            # runloop
+            run-cloud
+            sandbox0
+            sail
+            # sprites  # daily+stealth only
+            superserve
+            luxor
+            tensorlake
+            upstash
+            vercel
+          )
+          if [ -n "$PICKED" ]; then
+            if ! printf '%s\n' "${all[@]}" | grep -qxF -- "$PICKED"; then
+              echo "::error::Unknown provider '$PICKED'. Known: ${all[*]}"
+              exit 1
+            fi
+            picked=("$PICKED")
+          else
+            picked=()
+            for p in "${all[@]}"; do
+              :
+              picked+=("$p")
+            done
+          fi
+          printf 'list=%s\n' "$(printf '%s\n' "${picked[@]}" | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+
   bench:
+    needs: providers
     name: Capabilities ${{ matrix.provider }}
     permissions:
       contents: read
@@ -61,54 +124,16 @@ jobs:
     runs-on: namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal
     # runs-on: self-hosted
     timeout-minutes: 30
-    env:
-      SHOULD_RUN: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.provider == '' || github.event.inputs.provider == matrix.provider }}
     strategy:
       fail-fast: false
       matrix:
-        provider:
-          - archil
-          - arker
-          - beam
-          - blaxel
-          - buddy
-          - cloud-run
-          - cloudflare
-          - codesandbox
-          - createos
-          - daytona
-          - e2b
-          # - ec2-firecrab  # pending @computesdk/ec2-firecrab publish + host/vault
-          - sfcompute
-          # - hopx  # parked — not benchmarked yet
-          - isorun
-          # - lightning
-          - modal
-          - microsandbox
-          - miosa
-          - mosaic
-          - namespace
-          # - northflank  # parked — not benchmarked yet
-          # - opencomputer  # parked — re-activate with the registry
-          # - runloop
-          - run-cloud
-          - sandbox0
-          - sail
-          # - sprites  # daily+stealth only
-          - superserve
-          - luxor
-          - tensorlake
-          - upstash
-          - vercel
+        provider: ${{ fromJSON(needs.providers.outputs.list) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        if: env.SHOULD_RUN == 'true'
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
-        if: env.SHOULD_RUN == 'true'
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        if: env.SHOULD_RUN == 'true'
         with:
           node-version: 24
           cache: 'pnpm'
@@ -142,14 +167,12 @@ jobs:
             echo "NSC_AVAILABLE=0" >> "$GITHUB_ENV"
           fi
       - uses: namespacelabs/nscloud-setup@df198f982fcecfb8264bea3f1274b56a61b6dfdc # v0.0.12
-        if: env.SHOULD_RUN == 'true' && env.NSC_AVAILABLE != '0'
+        if: env.NSC_AVAILABLE != '0'
       - name: Install dependencies
-        if: env.SHOULD_RUN == 'true'
         run: |
           pnpm install --frozen-lockfile --ignore-scripts
           pnpm -r --filter './packages/**' run build
       - name: Run capabilities benchmark
-        if: env.SHOULD_RUN == 'true'
         env:
           ITERATIONS: ${{ github.event.inputs.iterations || '1' }}
           CONCURRENCY: ${{ github.event.inputs.concurrency || '1' }}

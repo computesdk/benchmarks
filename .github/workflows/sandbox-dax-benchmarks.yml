@@ -81,80 +81,102 @@ env:
   BENCHMARK_NAME: ${{ github.event.inputs.name || '' }}
 
 jobs:
+  # One matrix job per provider. A dispatch that names a provider starts just
+  # that one job, instead of starting every job and skipping the rest.
+  providers:
+    name: Providers
+    runs-on: namespace-profile-default
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - id: list
+        env:
+          PICKED: ${{ github.event.inputs.provider || '' }}
+        run: |
+          all=(
+            agent37
+            archil
+            arker
+            beam
+            blaxel
+            boat
+            briq
+            buddy
+            cloud-run
+            cloudflare
+            codesandbox
+            createos
+            daytona
+            e2b
+            # ec2-firecrab  # pending @computesdk/ec2-firecrab publish + host/vault
+            freestyle
+            sfcompute
+            gravixlayer
+            # hopx  # parked — kept out of weekly tti/dax
+            isorun
+            kosa8
+            # lightning
+            modal
+            microsandbox
+            miosa
+            mosaic
+            namespace
+            # northflank  # parked — kept out of weekly tti/dax
+            novita
+            # opencomputer  # parked — re-activate with the registry
+            promigence
+            railway
+            sail
+            run-cloud
+            sandbox0
+            sprites
+            styne
+            groundbox
+            orble
+            pethost
+            heaven
+            kubi
+            lithosbox
+            offstage
+            boxlite
+            amber
+            tangle
+            superserve
+            luxor
+            tensorlake
+            uno
+            upstash
+            vercel
+          )
+          if [ -n "$PICKED" ]; then
+            if ! printf '%s\n' "${all[@]}" | grep -qxF -- "$PICKED"; then
+              echo "::error::Unknown provider '$PICKED'. Known: ${all[*]}"
+              exit 1
+            fi
+            picked=("$PICKED")
+          else
+            picked=()
+            for p in "${all[@]}"; do
+              :
+              picked+=("$p")
+            done
+          fi
+          printf 'list=%s\n' "$(printf '%s\n' "${picked[@]}" | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+
   dax:
+    needs: providers
     name: Dax ${{ matrix.provider }}
     runs-on: namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal
     # runs-on: self-hosted
     timeout-minutes: 60
-    env:
-      # A single-provider dispatch still starts every matrix job; the ones that
-      # don't match skip all their steps, including setup (whose cache-save post
-      # step otherwise fails the job because nothing was installed).
-      SHOULD_RUN: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.provider == '' || github.event.inputs.provider == matrix.provider }}
     strategy:
       fail-fast: false
       matrix:
-        provider:
-          - agent37
-          - archil
-          - arker
-          - beam
-          - blaxel
-          - boat
-          - briq
-          - buddy
-          - cloud-run
-          - cloudflare
-          - codesandbox
-          - createos
-          - daytona
-          - e2b
-          # - ec2-firecrab  # pending @computesdk/ec2-firecrab publish + host/vault
-          - freestyle
-          - sfcompute
-          - gravixlayer
-          # - hopx  # parked — kept out of weekly tti/dax
-          - isorun
-          - kosa8
-          # - lightning
-          - modal
-          - microsandbox
-          - miosa
-          - mosaic
-          - namespace
-          # - northflank  # parked — kept out of weekly tti/dax
-          - novita
-          # - opencomputer  # parked — re-activate with the registry
-          - promigence
-          - railway
-          - sail
-          - run-cloud
-          - sandbox0
-          - sprites
-          - styne
-          - groundbox
-          - orble
-          - pethost
-          - heaven
-          - kubi
-          - lithosbox
-          - offstage
-          - boxlite
-          - amber
-          - tangle
-          - superserve
-          - luxor
-          - tensorlake
-          - uno
-          - upstash
-          - vercel
+        provider: ${{ fromJSON(needs.providers.outputs.list) }}
     steps:
       - uses: actions/checkout@v4
-        if: env.SHOULD_RUN == 'true'
       - uses: pnpm/action-setup@v4
-        if: env.SHOULD_RUN == 'true'
       - uses: actions/setup-node@v4
-        if: env.SHOULD_RUN == 'true'
         with:
           node-version: 24
           cache: 'pnpm'
@@ -188,9 +210,8 @@ jobs:
             echo "NSC_AVAILABLE=0" >> "$GITHUB_ENV"
           fi
       - uses: namespacelabs/nscloud-setup@v0
-        if: env.SHOULD_RUN == 'true' && env.NSC_AVAILABLE != '0'
+        if: env.NSC_AVAILABLE != '0'
       - name: Install dependencies
-        if: env.SHOULD_RUN == 'true'
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
             pnpm -r update --ignore-scripts
@@ -199,22 +220,22 @@ jobs:
           fi
           pnpm -r --filter './packages/**' run build
       - name: Build E2B template with 8 vCPU / 16 GiB
-        if: env.SHOULD_RUN == 'true' && matrix.provider == 'e2b'
+        if: matrix.provider == 'e2b'
         run: |
           . benchmarks/scripts/load-vault-secrets.sh '^(E2B_API_KEY)'
           npx tsx benchmarks/scripts/build-e2b-template.ts
       - name: Build Superserve template with 8 vCPU / 16 GiB
-        if: env.SHOULD_RUN == 'true' && matrix.provider == 'superserve'
+        if: matrix.provider == 'superserve'
         run: |
           . benchmarks/scripts/load-vault-secrets.sh '^(SUPERSERVE_API_KEY)'
           npx tsx benchmarks/scripts/build-superserve-template.ts
       - name: Ensure GravixLayer default egress policy
-        if: env.SHOULD_RUN == 'true' && matrix.provider == 'gravixlayer'
+        if: matrix.provider == 'gravixlayer'
         run: |
           . benchmarks/scripts/load-vault-secrets.sh '^(GRAVIXLAYER_API_KEY)'
           npx tsx benchmarks/scripts/prepare-gravixlayer.ts
       - name: Build Novita template with 8 vCPU / 16 GiB
-        if: env.SHOULD_RUN == 'true' && matrix.provider == 'novita'
+        if: matrix.provider == 'novita'
         run: |
           # Tolerate a missing vault entry: without NOVITA_API_KEY the
           # benchmark reports skipped rather than failing the whole job here.
@@ -225,12 +246,11 @@ jobs:
           fi
           npx tsx benchmarks/scripts/build-novita-template.ts
       - name: Find Northflank plan for 8 vCPU / 16 GiB
-        if: env.SHOULD_RUN == 'true' && matrix.provider == 'northflank'
+        if: matrix.provider == 'northflank'
         run: |
           . benchmarks/scripts/load-vault-secrets.sh '^(NORTHFLANK_TOKEN|NORTHFLANK_PROJECT_ID)'
           npx tsx benchmarks/scripts/find-northflank-plan.ts
       - name: Run dax benchmark
-        if: env.SHOULD_RUN == 'true'
         env:
           LIGHTNING_INSTANCE_TYPE: cpu-8 # 8 vCPU / 16 GiB, matching the standardized dax profile
           ARKER_PLATFORMS: graviton5 # dax only; elsewhere Arker picks the platform automatically

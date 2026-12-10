@@ -89,88 +89,110 @@ env:
   BENCHMARK_NAME: ${{ github.event.inputs.name || '' }}
 
 jobs:
+  # One matrix job per provider. A dispatch that names a provider starts just
+  # that one job, instead of starting every job and skipping the rest.
+  providers:
+    name: Providers
+    runs-on: namespace-profile-default
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - id: list
+        env:
+          PICKED: ${{ github.event.inputs.provider || '' }}
+        run: |
+          all=(
+            agent37
+            archil
+            arker
+            beam
+            blaxel
+            boat
+            briq
+            buddy
+            cloud-run
+            cloudflare
+            codesandbox
+            # collimate
+            createos
+            daytona
+            e2b
+            ec2-firecrab  # manual dispatch only (see named_only)
+            freestyle
+            sfcompute
+            gravixlayer
+            # hopx  # parked — kept out of weekly tti/dax
+            isorun
+            kosa8
+            # lelantos
+            # lightning  # parked — re-activate with the registry
+            modal
+            microsandbox
+            miosa
+            mosaic
+            # namespace  # parked — kept out of weekly tti
+            # northflank  # parked — kept out of weekly tti/dax
+            novita
+            # opencomputer  # parked — re-activate with the registry
+            promigence
+            # quilt
+            railway
+            sail
+            run-cloud
+            sandbox0
+            sprites
+            styne
+            groundbox
+            orble
+            pethost
+            heaven
+            kubi
+            lithosbox
+            offstage
+            boxlite
+            amber
+            tangle
+            superserve
+            luxor
+            tensorlake
+            # uno  # parked — dax only for now (3-machine account cap)
+            upstash
+            vercel
+          )
+          # Run only when a dispatch names it (its hosts are set up per run).
+          named_only=(ec2-firecrab)
+          if [ -n "$PICKED" ]; then
+            if ! printf '%s\n' "${all[@]}" | grep -qxF -- "$PICKED"; then
+              echo "::error::Unknown provider '$PICKED'. Known: ${all[*]}"
+              exit 1
+            fi
+            picked=("$PICKED")
+          else
+            picked=()
+            for p in "${all[@]}"; do
+              case " ${named_only[*]} " in *" $p "*) continue ;; esac
+              picked+=("$p")
+            done
+          fi
+          printf 'list=%s\n' "$(printf '%s\n' "${picked[@]}" | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+
   bench:
+    needs: providers
     name: Bench ${{ matrix.provider }}
     runs-on: namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal
     # runs-on: self-hosted
     timeout-minutes: 60
     env:
-      # A single-provider dispatch still starts every matrix job; the ones that
-      # don't match skip all their steps, including setup (whose cache-save post
-      # step otherwise fails the job because nothing was installed).
-      # ec2-firecrab is dispatch-only and only when named: its host pool is
-      # spun up per manual run, so it never runs on push/schedule, and a
-      # blank-provider "all" dispatch skips it too.
-      SHOULD_RUN: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.provider == matrix.provider) || (matrix.provider != 'ec2-firecrab' && (github.event_name != 'workflow_dispatch' || github.event.inputs.provider == '')) }}
       # Launch a fresh host pool for this run when dispatch asks for one.
       FIRECRAB_POOL: ${{ github.event_name == 'workflow_dispatch' && matrix.provider == 'ec2-firecrab' && github.event.inputs.host_count != '0' }}
     strategy:
       fail-fast: false
       matrix:
-        provider:
-          - agent37
-          - archil
-          - arker
-          - beam
-          - blaxel
-          - boat
-          - briq
-          - buddy
-          - cloud-run
-          - cloudflare
-          - codesandbox
-          # - collimate
-          - createos
-          - daytona
-          - e2b
-          - ec2-firecrab  # manual dispatch only (gated in SHOULD_RUN)
-          - freestyle
-          - sfcompute
-          - gravixlayer
-          # - hopx  # parked — kept out of weekly tti/dax
-          - isorun
-          - kosa8
-          # - lelantos
-          # - lightning  # parked — re-activate with the registry
-          - modal
-          - microsandbox
-          - miosa
-          - mosaic
-          # - namespace  # parked — kept out of weekly tti
-          # - northflank  # parked — kept out of weekly tti/dax
-          - novita
-          # - opencomputer  # parked — re-activate with the registry
-          - promigence
-          # - quilt
-          - railway
-          - sail
-          - run-cloud
-          - sandbox0
-          - sprites
-          - styne
-          - groundbox
-          - orble
-          - pethost
-          - heaven
-          - kubi
-          - lithosbox
-          - offstage
-          - boxlite
-          - amber
-          - tangle
-          - superserve
-          - luxor
-          - tensorlake
-          # - uno  # parked — dax only for now (3-machine account cap)
-          - upstash
-          - vercel
+        provider: ${{ fromJSON(needs.providers.outputs.list) }}
     steps:
       - uses: actions/checkout@v4
-        if: env.SHOULD_RUN == 'true'
       - uses: pnpm/action-setup@v4
-        if: env.SHOULD_RUN == 'true'
       - uses: actions/setup-node@v4
-        if: env.SHOULD_RUN == 'true'
         with:
           node-version: 24
           cache: 'pnpm'
@@ -204,9 +226,8 @@ jobs:
             echo "NSC_AVAILABLE=0" >> "$GITHUB_ENV"
           fi
       - uses: namespacelabs/nscloud-setup@v0
-        if: env.SHOULD_RUN == 'true' && env.NSC_AVAILABLE != '0'
+        if: env.NSC_AVAILABLE != '0'
       - name: Install dependencies
-        if: env.SHOULD_RUN == 'true'
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
             pnpm -r update --ignore-scripts
@@ -255,14 +276,13 @@ jobs:
           echo "$LINE"
           echo "POOL_SSH_TARGETS=${LINE#EC2_FIRECRAB_SSH_TARGETS=}" >> "$GITHUB_ENV"
       - name: Build Archil image
-        if: env.SHOULD_RUN == 'true' && matrix.provider == 'archil'
+        if: matrix.provider == 'archil'
         # Without ARCHIL_IMAGE_ID the bench boots the image by tag instead.
         continue-on-error: true
         run: |
           . benchmarks/scripts/load-vault-secrets.sh '^(ARCHIL_API_KEY|ARCHIL_REGION)'
           npx tsx benchmarks/scripts/build-archil-image.ts
       - name: Run benchmark
-        if: env.SHOULD_RUN == 'true'
         env:
           # Sandbox family: dedicated VM per create() instead of shared-disk exec.
           ARCHIL_EXECUTION: persistent
