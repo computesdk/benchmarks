@@ -20,6 +20,11 @@
  *       is NOT the test.
  */
 
+import { createEnvSecretRedactor } from '@benchsdk/api';
+
+// This client bypasses @benchsdk/api's, so it redacts its own uploads.
+const redactSecrets = createEnvSecretRedactor();
+
 const DAY_MS = 86_400_000;
 const FETCH_TIMEOUT_MS = 30_000;
 const LIST_PAGE_SIZE = 500;
@@ -570,7 +575,7 @@ export class PlatformApi {
     const put = await fetch(created.uploadUrl, {
       method: 'PUT',
       headers: { 'Content-Type': input.contentType },
-      body,
+      body: redactSecrets(body),
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
     if (!put.ok) throw new HttpError(put.status);

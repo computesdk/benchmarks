@@ -1,4 +1,5 @@
 import { writeFile, mkdir, readFile } from 'node:fs/promises';
+import { exitWhenFlushed } from './exit.js';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BenchmarkApiError } from '@benchsdk/api';
@@ -293,6 +294,8 @@ const subcommandOptionSchema: Record<string, { type: OptionType }> = {
   days: { type: 'number' },
   interval: { type: 'number' },
   request: { type: 'string' },
+  'just-me': { type: 'boolean' },
+  provider: { type: 'string' },
   sort: { type: 'string' },
   order: { type: 'string' },
   group: { type: 'string' },
@@ -1795,7 +1798,7 @@ export async function run(argv: string[]): Promise<void> {
       default:
         throw new Error(USAGE);
     }
-    process.exit(0);
+    await exitWhenFlushed(0);
   } catch (err) {
     await printErrorAndExit(err, values.verbose);
   }

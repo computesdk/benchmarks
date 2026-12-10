@@ -22,6 +22,12 @@ export interface BenchmarkClientConfig {
    * timeout, or 408/429/502/503/504. Defaults to [1000, 3000]; [] disables retries.
    */
   retryDelaysMs?: number[];
+  /**
+   * Values redacted from every request body and text artifact before it is
+   * sent. Defaults to the credentials in the process environment (see
+   * secretValuesFromEnv); [] disables redaction.
+   */
+  secrets?: string[];
 }
 
 export interface BenchmarkResource {
@@ -260,6 +266,17 @@ export interface RunAgainAccepted {
   runAgainId: string;
   /** Path of the request-status route: `/api/v1/benchmarks/{slug}/run-again/{runAgainId}`. */
   statusUrl: string;
+  /** "self" for Just me (older platforms omit it: everyone). */
+  scope?: 'everyone' | 'self';
+  /** Just me: the provider that runs. */
+  provider?: string | null;
+}
+
+/** Options for `runBenchmarkAgain`: Just me runs only your org's provider, privately. */
+export interface RunBenchmarkAgainInput {
+  scope?: 'everyone' | 'self';
+  /** Just me: which linked provider, when the org has several. */
+  provider?: string;
 }
 
 /** `GET /benchmarks/{slug}/run-again`: whether the org may run the benchmark again today. */
@@ -270,6 +287,14 @@ export interface RunAgainState {
   available: boolean;
   disabledReason: string | null;
   quota: { day: string; used: number; limit: number; resetsAt: string };
+  /** Run again → Just me: only your provider, visible only to your org, on its own daily quota. */
+  justMe?: {
+    available: boolean;
+    disabledReason: string | null;
+    provider: string | null;
+    providers: string[];
+    quota: { day: string; used: number; limit: number; resetsAt: string };
+  };
 }
 
 /**
@@ -1495,7 +1520,7 @@ export interface BenchmarkClient {
    * per org, benchmark and UTC day). Needs a user credential; org API keys get
    * 403 `user_credential_required`.
    */
-  runBenchmarkAgain(slug: string): Promise<RunAgainAccepted>;
+  runBenchmarkAgain(slug: string, input?: RunBenchmarkAgainInput): Promise<RunAgainAccepted>;
   /**
    * GET /benchmarks/{slug}/run-again — availability and today's quota. Poll a
    * request from `runBenchmarkAgain` with `getRunAgain`.
