@@ -19,7 +19,7 @@ import { defineBenchmarkConfig, defineTask, TaskError } from '@benchsdk/runner';
 import { reciprocalScoring } from '../src/util/scoring.js';
 import { withTimeout } from '../src/util/timeout.js';
 import { formatError } from '../src/util/error.js';
-import { providers } from './providers.js';
+import { lithosboxDefaultSandbox, providers } from './providers.js';
 import type { ProviderConfig } from './types.js';
 import { getVolumeAdapter, MOUNT_PATH } from './volumes-adapters.js';
 import { NOW_NS_FN } from './shell-timing.js';
@@ -53,7 +53,7 @@ export const config = defineBenchmarkConfig({
   benchmarkName: process.env.BENCHMARK_NAME ?? 'Sandbox Volumes',
   iterations: 2,
   concurrency: 1,
-  participants: providers,
+  participants: providers.map(lithosboxDefaultSandbox),
   display: {
     metrics: [
       { key: 'mountedReadyMs', label: 'Mounted create', unit: 'ms', direction: 'lower-better' as const, decimals: 0 },
