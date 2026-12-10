@@ -1,17 +1,18 @@
 // A fork of this repo running in an organization's own ComputeSDK Actions gets
 // that organization's declared keys in the whole job's environment. These
-// tests pin that a step still sees only the keys it asks for, as with our
-// Namespace vault: stash-org-secrets.sh blanks them for every later step, and
-// load-vault-secrets.sh hands a step back only the names it requests.
+// tests pin that a step still sees only what it would from our Namespace
+// vault: stash-org-secrets.sh blanks every key for later steps and keeps only
+// the ones this job's leg can load; load-vault-secrets.sh hands a step only
+// the kept keys it requests.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { loaderNames, withStashSteps, STASH_STEP_NAME } from './workflow-secret-names.mjs';
+import { jobKeyLegs, loaderNames, withStashSteps, STASH_STEP_NAME } from './workflow-secret-names.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -19,33 +20,81 @@ function run(script, env) {
   return execFileSync('bash', ['-c', script], { cwd: ROOT, env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' });
 }
 
-test('a fork-mode step gets only the keys it requests', () => {
+function forkJob(extra) {
   const temp = mkdtempSync(path.join(tmpdir(), 'org-vault-'));
   const githubEnv = path.join(temp, 'github_env');
+  const map = path.join(temp, 'map.json');
   writeFileSync(githubEnv, '');
-  // Two providers' keys the organization holds, as the platform exports them.
-  const job = { RUNNER_TEMP: temp, GITHUB_ENV: githubEnv, E2B_API_KEY: 'e2b-secret', MODAL_TOKEN_ID: 'modal-secret' };
-
+  writeFileSync(
+    map,
+    JSON.stringify({
+      'bench.yml': {
+        bench: { BENCHMARKS_PLATFORM_API_KEY: ['*'], E2B_API_KEY: ['*'], UNO_API_KEY: ['uno'], BRIQ_API_KEY: ['briq'] },
+        setup: {},
+      },
+    }),
+  );
+  // Keys the organization holds, as the platform exports them to the job.
+  const job = {
+    RUNNER_TEMP: temp,
+    GITHUB_ENV: githubEnv,
+    ORG_VAULT_MAP: map,
+    BENCHMARKS_PLATFORM_API_KEY: 'upload-secret',
+    E2B_API_KEY: 'e2b-secret',
+    UNO_API_KEY: 'uno-secret',
+    BRIQ_API_KEY: 'briq-secret',
+    ...extra,
+  };
   run('bash benchmarks/scripts/stash-org-secrets.sh', job);
   const blanked = Object.fromEntries(
-    readFileSync(githubEnv, 'utf8').trim().split('\n').map((line) => line.split('=')),
+    readFileSync(githubEnv, 'utf8').trim().split('\n').filter(Boolean).map((line) => line.split('=')),
   );
-  assert.deepEqual(blanked, { E2B_API_KEY: '', MODAL_TOKEN_ID: '' });
+  return { job, blanked, stash: path.join(temp, 'computesdk-org-vault') };
+}
 
-  // A later step: GITHUB_ENV's blanks over the job env, then the E2B leg loads.
+test('a later step sees no key in its environment, and a step gets only the keys it requests', () => {
+  const { job, blanked } = forkJob({ ORG_VAULT_JOB: 'bench.yml#bench', ORG_VAULT_LEG: 'uno' });
+  assert.deepEqual(blanked, { BENCHMARKS_PLATFORM_API_KEY: '', BRIQ_API_KEY: '', E2B_API_KEY: '', UNO_API_KEY: '' });
+
   const step = { ...job, ...blanked, NSC_AVAILABLE: '0' };
   const out = run(
-    `. benchmarks/scripts/load-vault-secrets.sh '^(E2B_API_KEY)=' >/dev/null; echo "e2b=$E2B_API_KEY modal=\${MODAL_TOKEN_ID-}"`,
+    `. benchmarks/scripts/load-vault-secrets.sh '^(UNO_API_KEY)=' >/dev/null; echo "uno=$UNO_API_KEY e2b=\${E2B_API_KEY-}"`,
     step,
   );
-  assert.equal(out.trim(), 'e2b=e2b-secret modal=');
+  assert.equal(out.trim(), 'uno=uno-secret e2b=');
 
-  // Had the blank not applied, the loader still keeps the other key out.
+  // Had the blank not applied, the loader still drops an unrequested key.
   const leaky = run(
-    `. benchmarks/scripts/load-vault-secrets.sh '^(E2B_API_KEY)=' >/dev/null; echo "modal=\${MODAL_TOKEN_ID-}"`,
+    `. benchmarks/scripts/load-vault-secrets.sh '^(UNO_API_KEY)=' >/dev/null; echo "e2b=\${E2B_API_KEY-}"`,
     { ...job, NSC_AVAILABLE: '0' },
   );
-  assert.equal(leaky.trim(), 'modal=');
+  assert.equal(leaky.trim(), 'e2b=');
+});
+
+test("a leg never holds another leg's own key, on disk or by request", () => {
+  const { job, blanked, stash } = forkJob({ ORG_VAULT_JOB: 'bench.yml#bench', ORG_VAULT_LEG: 'uno' });
+  assert.ok(existsSync(path.join(stash, 'UNO_API_KEY')));
+  assert.ok(existsSync(path.join(stash, 'E2B_API_KEY')));
+  assert.ok(!existsSync(path.join(stash, 'BRIQ_API_KEY')));
+  const out = run(
+    `. benchmarks/scripts/load-vault-secrets.sh '^(BRIQ_API_KEY)=' >/dev/null; echo "briq=\${BRIQ_API_KEY-}"`,
+    { ...job, ...blanked, NSC_AVAILABLE: '0' },
+  );
+  assert.equal(out.trim(), 'briq=');
+});
+
+test('a job that loads no keys keeps none', () => {
+  const { blanked, stash } = forkJob({ ORG_VAULT_JOB: 'bench.yml#setup' });
+  assert.equal(Object.keys(blanked).length, 4);
+  assert.deepEqual(readdir(stash), []);
+});
+
+function readdir(dir) {
+  return execFileSync('ls', ['-A', dir], { encoding: 'utf8' }).split('\n').filter(Boolean);
+}
+
+test('a job missing from the map fails rather than keeping everything', () => {
+  assert.throws(() => forkJob({ ORG_VAULT_JOB: 'bench.yml#other' }));
 });
 
 test('a loader pattern is expanded from provider-vars.json, and one matching nothing fails', () => {
@@ -57,6 +106,40 @@ test('a loader pattern is expanded from provider-vars.json, and one matching not
   assert.throws(() => loaderNames(source, ['E2B_API_KEY']), /matches no name/);
 });
 
+test('keys are attributed to the legs that load them', () => {
+  const source = [
+    'jobs:',
+    '  bench:',
+    '    steps:',
+    '      - uses: actions/checkout@v4',
+    '      - name: Build E2B template',
+    "        if: matrix.provider == 'e2b'",
+    "        run: . benchmarks/scripts/load-vault-secrets.sh '^(E2B_TEMPLATE_KEY)'",
+    '      - name: Run',
+    '        env:',
+    '          PROVIDER: ${{ matrix.provider }}',
+    '        run: |',
+    "          . benchmarks/scripts/load-vault-secrets.sh \"^($(cat /tmp/keys)|BENCHMARKS_PLATFORM_API_KEY)\"",
+    '          if [ "${{ matrix.provider }}" = "uno" ]; then',
+    "            . benchmarks/scripts/load-vault-secrets.sh '^(UNO_API_KEY)'",
+    '          fi',
+    '          case "$PROVIDER" in',
+    "            modal) KEYS='MODAL_TOKEN_ID' ;;",
+    "            *) KEYS='OTHER_KEY' ;;",
+    '          esac',
+    '',
+  ].join('\n');
+  assert.deepEqual(jobKeyLegs(source, [], new Map()), {
+    bench: {
+      BENCHMARKS_PLATFORM_API_KEY: ['*'],
+      E2B_TEMPLATE_KEY: ['e2b'],
+      MODAL_TOKEN_ID: ['modal'],
+      OTHER_KEY: ['*'],
+      UNO_API_KEY: ['uno'],
+    },
+  });
+});
+
 test('every job that checks out gets the stash step right after, under the same condition', () => {
   const source = [
     'jobs:',
@@ -64,17 +147,48 @@ test('every job that checks out gets the stash step right after, under the same 
     '    steps:',
     '      - uses: actions/checkout@v4',
     "        if: env.SHOULD_RUN == 'true'",
-    '      - run: pnpm install',
+    '      - run: echo ${{ matrix.provider }}',
     '  b:',
     '    steps:',
     '      - run: curl example.com',
     '',
   ].join('\n');
-  const once = withStashSteps(source);
-  assert.equal(withStashSteps(once), once);
+  const once = withStashSteps(source, 'w.yml');
+  assert.equal(withStashSteps(once, 'w.yml'), once);
   const lines = once.split('\n');
   const at = lines.indexOf(`      - name: ${STASH_STEP_NAME}`);
   assert.equal(at, 5);
-  assert.equal(lines[at + 1], "        if: env.SHOULD_RUN == 'true'");
+  assert.deepEqual(lines.slice(at + 1, at + 6), [
+    "        if: env.SHOULD_RUN == 'true'",
+    '        env:',
+    '          ORG_VAULT_JOB: w.yml#a',
+    '          ORG_VAULT_LEG: ${{ matrix.provider }}',
+    '        run: bash benchmarks/scripts/stash-org-secrets.sh',
+  ]);
   assert.equal(lines.filter((line) => line.includes(STASH_STEP_NAME)).length, 1);
+});
+
+test('our own Namespace path still loads keys under bash -e', () => {
+  const bin = mkdtempSync(path.join(tmpdir(), 'nsc-stub-'));
+  // A stub nsc that rejects anything the loader shouldn't call.
+  writeFileSync(
+    path.join(bin, 'nsc'),
+    [
+      '#!/usr/bin/env bash',
+      'case "$1 $2" in',
+      '  "version ensure") exit 0 ;;',
+      '  "vault list") echo \'[{"object_id":"o1","labels":[{"name":"name","value":"E2B_API_KEY"}]}]\' ;;',
+      '  "vault export") echo "export E2B_API_KEY=namespace-secret" ;;',
+      '  *) echo "unknown: $*" >&2; exit 3 ;;',
+      'esac',
+      '',
+    ].join('\n'),
+    { mode: 0o755 },
+  );
+  const out = execFileSync(
+    'bash',
+    ['-e', '-c', `. benchmarks/scripts/load-vault-secrets.sh '^(E2B_API_KEY)=' >/dev/null; echo "e2b=$E2B_API_KEY"`],
+    { cwd: ROOT, env: { PATH: `${bin}:${process.env.PATH}`, NSC_AVAILABLE: '1' }, encoding: 'utf8' },
+  );
+  assert.equal(out.trim(), 'e2b=namespace-secret');
 });

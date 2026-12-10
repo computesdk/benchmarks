@@ -34,9 +34,9 @@ fi
 # ComputeSDK Actions — the keys come from that organization's vault instead.
 # The workflow declares every name it can load (`# computesdk:secrets=`, kept
 # by benchmarks/scripts/workflow-secret-names.mjs). The job's first step,
-# stash-org-secrets.sh, moved the ones the organization holds out of the job
-# environment into private files, so here this step gets only the keys it
-# asks for, as it would from Namespace. A name the organization hasn't set is
+# stash-org-secrets.sh, blanked them for every later step and kept, in
+# private files, only the ones this job's matrix leg can load. So here this
+# step gets only the kept keys it asks for, as it would from Namespace. A name the organization hasn't set is
 # simply absent: only the providers it has keys for run, so missing names are
 # not an error.
 if [ "${NSC_AVAILABLE:-}" = "0" ]; then
@@ -60,47 +60,6 @@ if [ "${NSC_AVAILABLE:-}" = "0" ]; then
   if [ "$leaked_count" -gt 0 ]; then
     echo "::warning::load-vault-secrets.sh: removed ${leaked_count} unrequested vault key(s) still in this step's environment"
   fi
-  echo "::notice::load-vault-secrets.sh: source=organization-vault resolved=${resolved_count}"
-  return 0 2>/dev/null || exit 0
-fi
-
-nsc version ensure` -> `nsc vault
-# list | jq | grep > envdef` -> `nsc vault export --shell=bash` -> eval), just
-# with the env-var-shaped jq projection, the per-mode KEYS filter, the
-# privacy-safe diagnostic, and the post-eval mask registration all routed to
-# one place.
-#
-# After this script returns successfully:
-#   - every KEY in KEYS that the vault carries is exported into the caller.
-#   - each exported value is registered with GH Actions `::add-mask::` so a
-#     downstream echo or error message is redacted.
-
-set -uo pipefail
-
-KEYS="${1:-${KEYS-}}"
-if [ -z "${KEYS}" ]; then
-  echo "::error::load-vault-secrets.sh: KEYS regex required (pass as \$1 or export KEYS=)" >&2
-  return 1 2>/dev/null || exit 1
-fi
-
-# Without Namespace credentials — the workflow's seed step sets
-# NSC_AVAILABLE=0, as in a fork of this repo running in an organization's own
-# ComputeSDK Actions — the keys come from that organization's vault instead.
-# The workflow declares every name it can load (`# computesdk:secrets=`,
-# kept by benchmarks/scripts/workflow-secret-names.mjs) and exports them
-# (`# computesdk:secrets-env=declared`), so the ones the organization holds
-# are already in the environment. A name it hasn't set is simply absent: only
-# the providers it has keys for run, so missing names are not an error here.
-if [ "${NSC_AVAILABLE:-}" = "0" ]; then
-  resolved_count=0
-  while IFS= read -r key; do
-    [[ "${key}=" =~ ${KEYS} ]] || continue
-    v="${!key-}"
-    [ -n "$v" ] || continue
-    echo "::add-mask::$v"
-    export "${key?}"
-    resolved_count=$((resolved_count + 1))
-  done < <(compgen -e)
   echo "::notice::load-vault-secrets.sh: source=organization-vault resolved=${resolved_count}"
   return 0 2>/dev/null || exit 0
 fi

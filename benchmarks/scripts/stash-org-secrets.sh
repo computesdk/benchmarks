@@ -1,57 +1,74 @@
 #!/usr/bin/env bash
 #
-# Keep an organization's vault keys out of the job environment.
+# Keep an organization's vault keys out of the job environment, and out of
+# the matrix legs that don't use them.
 #
-# Run as the first step after checkout in every job of a workflow that
-# declares keys (`# computesdk:secrets=` under
-# `# computesdk:secrets-env=declared`):
+# The first step after checkout in every job of a workflow that declares keys
+# (`# computesdk:secrets=` under `# computesdk:secrets-env=declared`), kept
+# there by benchmarks/scripts/workflow-secret-names.mjs:
 #
 #   - name: Keep vault keys out of the job environment
+#     env:
+#       ORG_VAULT_JOB: sandbox-tti-benchmarks.yml#bench
+#       ORG_VAULT_LEG: ${{ matrix.provider }}
 #     run: bash benchmarks/scripts/stash-org-secrets.sh
 #
 # ComputeSDK Actions exports every declared key an organization holds to the
-# whole job. Our workflows, though, give each step only the keys it asks for:
-# a provider's key reaches that provider's matrix leg and nothing else, and
-# no install script ever sees one. So this step moves each declared key that
-# is set into a private file under $RUNNER_TEMP, masks it, and blanks it for
-# every later step. load-vault-secrets.sh then hands a step only the keys
-# that step requests (see its organization-vault branch).
+# whole job. From our Namespace vault, though, a step gets only the keys it
+# asks for, and a key one provider's leg loads never reaches another leg,
+# where every provider package runs in-process. So this step:
 #
-# The names come from the generated declaration blocks in
-# .github/workflows/*.yml (benchmarks/scripts/workflow-secret-names.mjs), so
-# a key the workflows don't name is never touched.
+#   - blanks every declared key for every later step;
+#   - keeps, in private files under $RUNNER_TEMP, only the keys this job's
+#     loader calls can ask for in this leg (workflow-vault-keys.json): the
+#     keys every leg loads, plus this leg's own. A job that loads no keys
+#     keeps none.
+#
+# load-vault-secrets.sh then hands each step only the kept keys it requests.
 
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-marker='# Keys an organization running this from its own vault may hold'
+map="${ORG_VAULT_MAP:-$root/benchmarks/scripts/workflow-vault-keys.json}"
+job="${ORG_VAULT_JOB:?ORG_VAULT_JOB (<workflow file>#<job id>) is required}"
+leg="${ORG_VAULT_LEG:-}"
+workflow="${job%%#*}"
+job_id="${job#*#}"
 stash="${RUNNER_TEMP:-/tmp}/computesdk-org-vault"
-umask 077
-mkdir -p "$stash"
-chmod 700 "$stash"
 
-shopt -s nullglob
-workflows=("$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml)
-names=$(awk -v marker="$marker" '
-  index($0, marker) == 1 { inblock = 1; next }
-  inblock && /^# computesdk:secrets=/ {
-    sub(/^# computesdk:secrets=/, ""); gsub(/[ \t]/, "");
-    n = split($0, parts, ","); for (i = 1; i <= n; i++) if (parts[i] != "") print parts[i];
-    next
-  }
-  { inblock = 0 }
-' "${workflows[@]}" | sort -u)
+if ! jq -e --arg w "$workflow" --arg j "$job_id" '.[$w][$j] != null' "$map" >/dev/null; then
+  echo "::error::stash-org-secrets.sh: ${job} is not in ${map##*/}; run node benchmarks/scripts/workflow-secret-names.mjs" >&2
+  exit 1
+fi
+
+# Every name any job of this workflow declares, and the ones this leg keeps.
+# No leg (a job without a provider matrix) or the "all" leg keeps them all.
+declared=$(jq -r --arg w "$workflow" '[.[$w][] | keys[]] | unique[]' "$map")
+kept=$(jq -r --arg w "$workflow" --arg j "$job_id" --arg leg "$leg" '
+  .[$w][$j] | to_entries[]
+  | select($leg == "" or $leg == "all" or (.value | index("*")) or (.value | index($leg)))
+  | .key
+' "$map")
+
+umask 077
+rm -rf "$stash"
+mkdir -p "$stash"
 
 moved=0
-for name in $names; do
+dropped=0
+for name in $declared; do
   [[ "$name" =~ ^[A-Z][A-Z0-9_]*$ ]] || continue
   value="${!name-}"
   [ -n "$value" ] || continue
   echo "::add-mask::$value"
-  printf '%s' "$value" > "$stash/$name"
-  # An empty value for every later step; the next step's env is built from
-  # GITHUB_ENV on top of the job's.
+  if grep -qxF "$name" <<< "$kept"; then
+    printf '%s' "$value" > "$stash/$name"
+    moved=$((moved + 1))
+  else
+    dropped=$((dropped + 1))
+  fi
+  # An empty value for every later step: GITHUB_ENV applies on top of the
+  # job's environment.
   echo "$name=" >> "${GITHUB_ENV:-/dev/null}"
-  moved=$((moved + 1))
 done
-echo "::notice::stash-org-secrets.sh: kept ${moved} vault key(s) out of the job environment"
+echo "::notice::stash-org-secrets.sh: kept ${moved} vault key(s) for this leg, dropped ${dropped}; none stay in the job environment"

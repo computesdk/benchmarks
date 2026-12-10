@@ -146,6 +146,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Keep vault keys out of the job environment
+        env:
+          ORG_VAULT_JOB: daily-benchmarks.yml#matrix
         run: bash benchmarks/scripts/stash-org-secrets.sh
       - uses: pnpm/action-setup@v4
         with:
@@ -228,6 +230,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Keep vault keys out of the job environment
+        env:
+          ORG_VAULT_JOB: daily-benchmarks.yml#benchmark
+          ORG_VAULT_LEG: ${{ matrix.provider }}
         run: bash benchmarks/scripts/stash-org-secrets.sh
       - uses: pnpm/action-setup@v4
         with:
@@ -273,7 +278,9 @@ jobs:
       - uses: namespacelabs/nscloud-setup@v0
         if: env.NSC_AVAILABLE != '0'
       - name: Install OSS dependencies
-        run: pnpm install --frozen-lockfile
+        # Install scripts never run with vault keys around; the next step
+        # builds the workspace packages.
+        run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Build workspace packages
         run: pnpm -r --filter './packages/**' run build
       - name: Clear stale OSS results
