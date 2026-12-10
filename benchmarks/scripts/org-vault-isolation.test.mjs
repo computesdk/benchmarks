@@ -217,3 +217,20 @@ test('a variable passed to the loader is not declared as a key', () => {
   const source = "steps:\n  - run: |\n      KEYS='^(E2B_API_KEY)'\n      . benchmarks/scripts/load-vault-secrets.sh \"$KEYS\"\n";
   assert.deepEqual(loaderNames(source, []), ['E2B_API_KEY']);
 });
+
+test('a leg that knows its exact key list drops every other kept key', () => {
+  const { stash, job } = forkJob({ ORG_VAULT_JOB: 'bench.yml#bench', ORG_VAULT_LEG: 'all' });
+  assert.equal(readdir(stash).length, 4);
+  const list = path.join(job.RUNNER_TEMP, 'keys');
+  writeFileSync(list, 'E2B_API_KEY\nBENCHMARKS_PLATFORM_API_KEY\n');
+  run(`bash benchmarks/scripts/stash-org-secrets.sh --keep-only ${list}`, job);
+  assert.deepEqual(readdir(stash).sort(), ['BENCHMARKS_PLATFORM_API_KEY', 'E2B_API_KEY']);
+});
+
+test('daily-benchmarks narrows its stash to the leg key list before anything else runs', () => {
+  const source = readFileSync(path.join(ROOT, '.github/workflows/daily-benchmarks.yml'), 'utf8');
+  const job = source.slice(source.indexOf('ORG_VAULT_JOB: daily-benchmarks.yml#benchmark'));
+  const narrow = job.indexOf('stash-org-secrets.sh --keep-only /tmp/oss-vault-keys');
+  assert.ok(narrow > 0);
+  assert.ok(narrow < job.indexOf('pnpm/action-setup'));
+});

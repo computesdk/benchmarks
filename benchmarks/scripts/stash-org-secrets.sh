@@ -28,6 +28,25 @@
 
 set -euo pipefail
 
+# `--keep-only FILE`: a later step that knows exactly which keys its leg
+# loads (daily-benchmarks builds that list per leg) drops every other kept
+# key. Nothing stashed, nothing to do.
+if [ "${1:-}" = "--keep-only" ]; then
+  list="${2:?--keep-only needs a file of key names}"
+  stash="${RUNNER_TEMP:-/tmp}/computesdk-org-vault"
+  [ -d "$stash" ] || exit 0
+  dropped=0
+  for file in "$stash"/*; do
+    [ -f "$file" ] || continue
+    if ! grep -qxF "${file##*/}" "$list"; then
+      rm -f "$file"
+      dropped=$((dropped + 1))
+    fi
+  done
+  echo "::notice::stash-org-secrets.sh: dropped ${dropped} vault key(s) this leg doesn't load"
+  exit 0
+fi
+
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 map="${ORG_VAULT_MAP:-$root/benchmarks/scripts/workflow-vault-keys.json}"
 job="${ORG_VAULT_JOB:?ORG_VAULT_JOB (<workflow file>#<job id>) is required}"

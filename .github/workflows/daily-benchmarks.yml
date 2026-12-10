@@ -234,6 +234,34 @@ jobs:
           ORG_VAULT_JOB: daily-benchmarks.yml#benchmark
           ORG_VAULT_LEG: ${{ matrix.provider }}
         run: bash benchmarks/scripts/stash-org-secrets.sh
+      - name: Build vault key list from OSS provider manifest
+        run: |
+          case "${{ matrix.kind }}" in
+            dax) manifest_kind=sandbox ;;
+            browser-throughput) manifest_kind=throughput ;;
+            ai-gateway|ai-gateway-model-index) manifest_kind="${{ matrix.vaultKind }}" ;;
+            *) manifest_kind="${{ matrix.kind }}" ;;
+          esac
+
+          if [ "${{ matrix.provider }}" = "all" ]; then
+            jq -r --arg kind "$manifest_kind" \
+              '.[$kind] | to_entries[] | .value[]?' \
+              benchmarks/scripts/provider-vars.json
+          else
+            jq -r --arg kind "$manifest_kind" --arg provider "${{ matrix.provider }}" \
+              '.[$kind][$provider][]?' \
+              benchmarks/scripts/provider-vars.json
+          fi | sort -u > /tmp/oss-vault-keys
+          printf '%s\n' BENCHMARKS_PLATFORM_API_KEY >> /tmp/oss-vault-keys
+          if [ "${{ matrix.kind }}" = "sandbox" ] || [ "${{ matrix.kind }}" = "dax" ]; then
+            printf '%s\n' ARCHIL_DISK_ID_SANDBOX >> /tmp/oss-vault-keys
+          fi
+          if [ "${{ matrix.kind }}" = "dax" ]; then
+            printf '%s\n' BL_DAX_API_KEY BL_DAX_WORKSPACE GMN_API_HOST GMN_TOKEN >> /tmp/oss-vault-keys
+          fi
+          # Keep only this leg's keys from here on (a fork run without
+          # Namespace; a no-op otherwise).
+          bash benchmarks/scripts/stash-org-secrets.sh --keep-only /tmp/oss-vault-keys
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: package.json
@@ -285,31 +313,6 @@ jobs:
         run: pnpm -r --filter './packages/**' run build
       - name: Clear stale OSS results
         run: rm -rf results/
-      - name: Build vault key list from OSS provider manifest
-        run: |
-          case "${{ matrix.kind }}" in
-            dax) manifest_kind=sandbox ;;
-            browser-throughput) manifest_kind=throughput ;;
-            ai-gateway|ai-gateway-model-index) manifest_kind="${{ matrix.vaultKind }}" ;;
-            *) manifest_kind="${{ matrix.kind }}" ;;
-          esac
-
-          if [ "${{ matrix.provider }}" = "all" ]; then
-            jq -r --arg kind "$manifest_kind" \
-              '.[$kind] | to_entries[] | .value[]?' \
-              benchmarks/scripts/provider-vars.json
-          else
-            jq -r --arg kind "$manifest_kind" --arg provider "${{ matrix.provider }}" \
-              '.[$kind][$provider][]?' \
-              benchmarks/scripts/provider-vars.json
-          fi | sort -u > /tmp/oss-vault-keys
-          printf '%s\n' BENCHMARKS_PLATFORM_API_KEY >> /tmp/oss-vault-keys
-          if [ "${{ matrix.kind }}" = "sandbox" ] || [ "${{ matrix.kind }}" = "dax" ]; then
-            printf '%s\n' ARCHIL_DISK_ID_SANDBOX >> /tmp/oss-vault-keys
-          fi
-          if [ "${{ matrix.kind }}" = "dax" ]; then
-            printf '%s\n' BL_DAX_API_KEY BL_DAX_WORKSPACE GMN_API_HOST GMN_TOKEN >> /tmp/oss-vault-keys
-          fi
       - name: Prepare Daytona Node 22 image
         if: matrix.provider == 'daytona' && (matrix.kind == 'sandbox' || matrix.kind == 'dax')
         run: |
