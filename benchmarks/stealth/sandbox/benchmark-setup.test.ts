@@ -10,7 +10,7 @@ import { providers as publicProviders } from '../../sandbox/providers.js';
 import { providers as stealthProviders } from './providers.js';
 import { providers as reliabilityProviders } from './sandbox-reliability.providers.js';
 import { getSandboxOptionsWithResources } from './sizes.js';
-import { OCI_PARTICIPANTS, REFERENCE_IMAGE } from './oci-tti.js';
+import { OCI_PARTICIPANTS, REFERENCE_IMAGE, ociUnsupportedReason, resolveOciParticipants } from './oci-tti.js';
 import { buildRestoreOptions } from '../src/util/snapshot.js';
 import { amber, AmberClient, AmberSandbox, amberProviderTestHooks } from '@computesdk/amber';
 
@@ -137,5 +137,17 @@ const wrappedAmber = (amber({ apiKey: 'ak_test', network: 'public' }).sandbox as
   instanceId: 'box_aaaaaaaaaaaaaaaa',
 });
 assert.equal(wrappedAmber?.instance?.name ?? wrappedAmber?.instance?.data?.name ?? wrappedAmber?.name, 'tti1k-run-i0');
+
+// Amber boots the OCI reference from its prebuilt `ubuntu-24-04` template:
+// no artifact to materialize, and the leg still needs AMBER_API_KEY to run.
+assert.equal(OCI_PARTICIPANTS.amber.mechanism, 'template');
+assert.deepEqual(OCI_PARTICIPANTS.amber.resolve({ artifacts: {} }), {
+  sandboxOptions: { templateId: 'ubuntu-24-04' },
+  imageRef: 'ubuntu-24-04',
+});
+assert.equal(ociUnsupportedReason('amber', {}), undefined);
+const amberOci = resolveOciParticipants(stealthProviders, {}).find((p) => p.name === 'amber')!;
+assert.deepEqual(amberOci.requiredEnvVars, ['AMBER_API_KEY']);
+assert.equal(amberProviderTestHooks.amberCreateOptions({ network: 'public' }, amberOci.sandboxOptions).template, 'ubuntu-24-04');
 
 console.log('shared benchmark setup tests passed');
