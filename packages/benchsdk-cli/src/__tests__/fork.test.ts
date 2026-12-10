@@ -109,5 +109,8 @@ describe('bench fork run edge cases', () => {
     });
     const result = await cli.invoke(['fork', 'run', 'my-dax', '--provider', 'blaxel']);
     expect(result.exitCode).toBe(1);
+    const json = await cli.invoke(['fork', 'run', 'my-dax', '--provider', 'blaxel', '--json']);
+    expect(json.exitCode).toBe(1);
+    expect(json.stdout).toContain('"failed"');
   });
 });

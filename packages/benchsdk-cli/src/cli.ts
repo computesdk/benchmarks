@@ -1586,6 +1586,7 @@ async function handleForkRun(
   const result = await api.runFork(slug, { providers, ...(iterations !== undefined ? { iterations } : {}) });
   if (outputOptions.json || outputOptions.format === 'json') {
     printData(result, outputOptions);
+    if (result.runs.length === 0) throw new Error('No provider run started');
     return;
   }
   const web = auth.apiBaseUrl.replace(/\/api\/v1\/?$/, '');
