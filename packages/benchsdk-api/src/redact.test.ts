@@ -12,6 +12,11 @@
 //    the longer one's tail exposed.
 // 6. A vault-loaded value whose name doesn't look secret (BL_WORKSPACE) is
 //    missed unless the loader lists it in BENCH_REDACT_ENV.
+// 7. An identifier named like a key (RUN_KEY = the GitHub run id) is redacted,
+//    so every keyed run sends runKey "[redacted]" and the platform merges or
+//    rejects runs that should be separate.
+// 8. A digit-only value under a key-shaped name (a run id, a port, a count)
+//    is redacted wherever that number appears in results.
 
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { describe, expect, it, vi } from 'vitest';
@@ -38,6 +43,15 @@ describe('secretValuesFromEnv', () => {
     expect(values).not.toContain('aws-us-east-1');
     expect(values).not.toContain('blaxel');
     expect(values).not.toContain('/usr/bin:/bin');
+  });
+
+  it('never takes RUN_KEY, the per-CI-run identifier, or digit-only ids', () => {
+    expect(secretValuesFromEnv({ RUN_KEY: '20123456789-1' })).toEqual([]);
+    expect(secretValuesFromEnv({ SOME_KEY: '20123456789' })).toEqual([]);
+    // A listed vault value stays redacted even when it is all digits (a project number).
+    expect(secretValuesFromEnv({ GCP_PROJECT_ID: '123456789012', BENCH_REDACT_ENV: 'GCP_PROJECT_ID' })).toEqual([
+      '123456789012',
+    ]);
   });
 
   it('ignores values too short to redact safely', () => {
@@ -121,6 +135,21 @@ describe('client redaction', () => {
     });
     const uploaded = await bodyText(fetchMock.mock.calls[1][1].body);
     expect(uploaded).toBe(`[error] provider said: invalid key ${REDACTED}\n`);
+  });
+
+  it('sends each CI run its own runKey when RUN_KEY is set in env', async () => {
+    vi.stubEnv('RUN_KEY', '20123456789-1');
+    vi.stubEnv('BL_API_KEY', secret);
+    try {
+      const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ id: 'run-1' }));
+      const client = createBenchmarkClient({ apiKey: 'key', fetch: fetchMock as typeof fetch, retryDelaysMs: [] });
+      await client.createRun('sandbox-tti', { runKey: '20123456789-1', config: { note: `key ${secret}` } } as never);
+      const sent = JSON.parse(await bodyText(fetchMock.mock.calls[0][1].body));
+      expect(sent.runKey).toBe('20123456789-1');
+      expect(JSON.stringify(sent)).not.toContain(secret);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('redacts gzipped artifact bodies (the worker compresses its log)', async () => {
