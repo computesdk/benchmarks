@@ -15,8 +15,8 @@
 // 7. An identifier named like a key (RUN_KEY = the GitHub run id) is redacted,
 //    so every keyed run sends runKey "[redacted]" and the platform merges or
 //    rejects runs that should be separate.
-// 8. A digit-only value under a key-shaped name (a run id, a port, a count)
-//    is redacted wherever that number appears in results.
+// 8. Exempting identifiers too broadly (e.g. every digit-only value) lets a
+//    numeric password or token through.
 
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { describe, expect, it, vi } from 'vitest';
@@ -45,15 +45,15 @@ describe('secretValuesFromEnv', () => {
     expect(values).not.toContain('/usr/bin:/bin');
   });
 
-  it('never takes RUN_KEY, the per-CI-run identifier, or digit-only ids', () => {
+  it('never takes RUN_KEY, the per-CI-run identifier', () => {
     expect(secretValuesFromEnv({ RUN_KEY: '20123456789-1' })).toEqual([]);
-    expect(secretValuesFromEnv({ SOME_KEY: '20123456789' })).toEqual([]);
-    // Digits only: a dashed value under a key-shaped name is still redacted.
+    expect(secretValuesFromEnv({ RUN_KEY: '20123456789' })).toEqual([]);
+  });
+
+  it('still redacts digit-only credentials under secret-shaped names', () => {
+    const numeric = { DB_PASSWORD: '12345678', SOME_TOKEN: '123456789', CLIENT_SECRET: '1234567890', SOME_KEY: '20123456789' };
+    expect(secretValuesFromEnv(numeric)).toEqual(expect.arrayContaining(Object.values(numeric)));
     expect(secretValuesFromEnv({ SOME_KEY: '1234-5678-9012' })).toEqual(['1234-5678-9012']);
-    // A listed vault value stays redacted even when it is all digits (a project number).
-    expect(secretValuesFromEnv({ GCP_PROJECT_ID: '123456789012', BENCH_REDACT_ENV: 'GCP_PROJECT_ID' })).toEqual([
-      '123456789012',
-    ]);
   });
 
   it('ignores values too short to redact safely', () => {

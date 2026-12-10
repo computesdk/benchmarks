@@ -33,12 +33,9 @@ const SECRET_NAME_SEGMENTS = new Set([
  */
 const NOT_SECRET_NAMES = new Set(['RUN_KEY']);
 
-/** A run id, port or count: never a credential, and it appears in results as a number. */
-const DIGITS_ONLY = /^\d+$/;
-
-function looksSecret(name: string, value: string): boolean {
+function looksSecret(name: string): boolean {
   const upper = name.toUpperCase();
-  if (NOT_SECRET_NAMES.has(upper) || DIGITS_ONLY.test(value)) return false;
+  if (NOT_SECRET_NAMES.has(upper)) return false;
   return upper.split('_').some((segment) => SECRET_NAME_SEGMENTS.has(segment));
 }
 
@@ -57,7 +54,7 @@ export function secretValuesFromEnv(env: Record<string, string | undefined>): st
   const values = new Set<string>();
   for (const [name, value] of Object.entries(env)) {
     if (name === REDACT_ENV_LIST || !value || value.length < MIN_SECRET_LENGTH) continue;
-    if (listed.has(name) || looksSecret(name, value)) values.add(value);
+    if (listed.has(name) || looksSecret(name)) values.add(value);
   }
   return [...values];
 }
