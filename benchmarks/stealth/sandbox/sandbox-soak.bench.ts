@@ -61,7 +61,7 @@ import {
   freshState,
   soakLifetime,
   declaredLifetime,
-  launchWriterCmd,
+  launchWriter,
   writerAliveCmd,
   readState,
   stateFilePath,
@@ -358,7 +358,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     const workdir = await resolveWorkdir(sandbox, createTimeout);
     state.workdir = workdir;
     await uploadWriter(sandbox, workdir);
-    await sandbox.runCommand(launchWriterCmd(workdir), { timeout: createTimeout });
+    await launchWriter(sandbox, workdir, createTimeout, provider);
     await waitForChain(sandbox, workdir);
     writeState(stateFile, state);
   }
@@ -538,7 +538,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         state.headHash = '';
         state.headTs = 0;
         await uploadWriter(sandbox, state.workdir);
-        await sandbox.runCommand(launchWriterCmd(state.workdir), { timeout: createTimeout });
+        await launchWriter(sandbox, state.workdir, createTimeout, provider);
         await waitForChain(sandbox, state.workdir);
       }
       // Reap ids earlier shifts replaced but could not destroy — persisted
@@ -580,7 +580,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         return;
       }
       state.writerRestarts++;
-      await sandbox!.runCommand(launchWriterCmd(state.workdir!), { timeout: createTimeout });
+      await launchWriter(sandbox!, state.workdir!, createTimeout, provider);
       await waitForChain(sandbox!, state.workdir!);
       writeState(stateFile, state);
     });

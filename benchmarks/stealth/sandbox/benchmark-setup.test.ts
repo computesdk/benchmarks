@@ -12,6 +12,7 @@ import { providers as reliabilityProviders } from './sandbox-reliability.provide
 import { getSandboxOptionsWithResources } from './sizes.js';
 import { OCI_PARTICIPANTS, REFERENCE_IMAGE } from './oci-tti.js';
 import { buildRestoreOptions } from '../src/util/snapshot.js';
+import { amber, AmberClient, AmberSandbox, amberProviderTestHooks } from '@computesdk/amber';
 
 const lease = 3_600_000;
 const base = { timeout: 600_000, hardTtl: 900, templateId: 'custom' };
@@ -118,4 +119,23 @@ async function pauseFixture(snapshotWorkdir?: string, capabilityPath?: string) {
 await pauseFixture('/workspace');
 await pauseFixture('/ignored', '/volume');
 await pauseFixture();
+
+for (const registry of [stealthProviders, reliabilityProviders]) {
+  const amberProvider = registry.find((p) => p.name === 'amber')!;
+  assert.equal(amberProvider.supportsCreateNameOption, true);
+  assert.equal(amberProvider.snapshotWorkdir, undefined);
+}
+assert.equal(
+  amberProviderTestHooks.amberCreateOptions({ network: 'public' }, { name: 'tti1k-run-i0' }).name,
+  'tti1k-run-i0',
+);
+const wrappedAmber = (amber({ apiKey: 'ak_test', network: 'public' }).sandbox as any).wrap({
+  instance: new AmberSandbox(
+    new AmberClient({ apiKey: 'ak_test' }, { siteRequest: async () => ({}) }),
+    { id: 'box_aaaaaaaaaaaaaaaa', name: 'tti1k-run-i0', state: 'running' },
+  ),
+  instanceId: 'box_aaaaaaaaaaaaaaaa',
+});
+assert.equal(wrappedAmber?.instance?.name ?? wrappedAmber?.instance?.data?.name ?? wrappedAmber?.name, 'tti1k-run-i0');
+
 console.log('shared benchmark setup tests passed');

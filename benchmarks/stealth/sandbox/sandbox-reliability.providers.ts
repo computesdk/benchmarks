@@ -364,6 +364,7 @@ export const providers: ProviderConfig[] = [
     requiredEnvVars: ['AMBER_API_KEY'],
     // Amber's default network only reaches its model gateway; benchmarks need public egress.
     createCompute: () => amber({ apiKey: process.env.AMBER_API_KEY!, network: 'public' }),
+    supportsCreateNameOption: true,
   },
   {
     name: 'tangle',
