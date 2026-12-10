@@ -68,6 +68,7 @@ jobs:
       fail-fast: false
       matrix:
         provider:
+          - anchorbrowser
           - browserbase
           - browseruse
           - hyperbrowser
@@ -143,6 +144,7 @@ jobs:
             steel) PROVIDER_KEYS='STEEL_API_KEY' ;;
             outcrawl) PROVIDER_KEYS='OUTCRAWL_API_KEY' ;;
             styne) PROVIDER_KEYS='STYNE_API_KEY' ;;
+            anchorbrowser) PROVIDER_KEYS='ANCHORBROWSER_API_KEY' ;;
             tilion) PROVIDER_KEYS='TILION_API_KEY|TILION_BASE_URL' ;;
             *) PROVIDER_KEYS='' ;;
           esac
