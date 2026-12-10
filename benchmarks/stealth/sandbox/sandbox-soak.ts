@@ -50,6 +50,7 @@ export const SOAK_ROLLOVER_CREATE_DELAY_MS = (() => {
   // 0 is allowed so manual/local runs can skip the wait.
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 10 * 60_000;
 })();
+export const DAY_CHECK_REREAD_DELAY_MS = 5_000;
 
 /** Writer line rate used for coverage credit (the writer appends ~1 line/sec). */
 export const LINE_RATE_SECONDS = 1;
