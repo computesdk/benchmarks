@@ -149,5 +149,12 @@ assert.equal(ociUnsupportedReason('amber', {}), undefined);
 const amberOci = resolveOciParticipants(stealthProviders, {}).find((p) => p.name === 'amber')!;
 assert.deepEqual(amberOci.requiredEnvVars, ['AMBER_API_KEY']);
 assert.equal(amberProviderTestHooks.amberCreateOptions({ network: 'public' }, amberOci.sandboxOptions).template, 'ubuntu-24-04');
+// @computesdk/amber 1.0.4 checks templateId before it reaches Amber: a
+// registry-style ref is refused, and a blank one falls back to the default box.
+assert.throws(
+  () => amberProviderTestHooks.amberCreateOptions({ network: 'public' }, { templateId: 'ubuntu:24.04' }),
+  /Amber template must match/,
+);
+assert.equal(amberProviderTestHooks.amberCreateOptions({ network: 'public' }, { templateId: '  ' }).template, undefined);
 
 console.log('shared benchmark setup tests passed');

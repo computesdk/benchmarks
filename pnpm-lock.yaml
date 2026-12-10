@@ -50,8 +50,8 @@ importers:
         specifier: ^0.1.14
         version: 0.1.14
       '@computesdk/amber':
-        specifier: ^1.0.2
-        version: 1.0.2
+        specifier: ^1.0.4
+        version: 1.0.4
       '@computesdk/anchorbrowser':
         specifier: ^0.2.33
         version: 0.2.33(bufferutil@4.2.0)(utf-8-validate@6.0.6)
@@ -859,8 +859,8 @@ packages:
   '@computesdk/agent37@0.1.14':
     resolution: {integrity: sha512-eZYoxQiCvw70hqpP5F0zNQlay9wEQUEMzH1tmvJm0xqPNYmwqLVFfyfGNVNcy3jxz8b9p6/iUNfA8xXzvRJM/Q==}
 
-  '@computesdk/amber@1.0.2':
-    resolution: {integrity: sha512-MYJrRgrdcOoO27yRnSjE/yTncpspWJwSM9KfojN6449Gb5AHdf+yoWQwLOzGPG0i7/DoX5pi0FvIjT05ErjZxg==}
+  '@computesdk/amber@1.0.4':
+    resolution: {integrity: sha512-u9V0oIFH64wge5ONn0MIbkURg9jCAeyDLerkmgqhODL/V0IjjkVCXiyeaEkIMv6g0/4N6dUc/5D7aisbPoloww==}
 
   '@computesdk/anchorbrowser@0.2.33':
     resolution: {integrity: sha512-takpqyOQ0f8Sb4HHtGHbvrQ34bAGklMAMrXiY+sjKVkeaYTYSokXHOMnb3ayoqZKObS4FMe98A0mVEY2Nj0m4w==}
@@ -6796,7 +6796,7 @@ snapshots:
       '@computesdk/provider': 2.1.31
       computesdk: 4.1.25
 
-  '@computesdk/amber@1.0.2':
+  '@computesdk/amber@1.0.4':
     dependencies:
       '@computesdk/provider': 2.1.38
       computesdk: 4.1.32
