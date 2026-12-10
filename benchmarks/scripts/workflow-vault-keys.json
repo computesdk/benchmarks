@@ -62,123 +62,11 @@
   },
   "ai-gateway-model-index.yml": {
     "model-index": {
-      "AGENT37_API_KEY": [
-        "agent37"
-      ],
-      "AMBER_API_KEY": [
-        "amber"
-      ],
-      "ANTHROPIC_API_KEY": [
-        "anthropic-direct",
-        "cloudflare-ai-gateway"
-      ],
-      "ARCHIL_API_KEY": [
-        "archil"
-      ],
-      "ARCHIL_BUCKET": [
-        "archil"
-      ],
-      "ARCHIL_DISK_ID": [
-        "archil"
-      ],
-      "ARCHIL_REGION": [
-        "archil"
-      ],
-      "ARCHIL_S3_ACCESS_KEY_ID": [
-        "archil"
-      ],
-      "ARCHIL_S3_SECRET_ACCESS_KEY": [
-        "archil"
-      ],
-      "ARKER_API_KEY": [
-        "arker"
-      ],
-      "AWS_ACCESS_KEY_ID": [
-        "aws-s3",
-        "ec2-firecrab"
-      ],
-      "AWS_REGION": [
-        "aws-s3",
-        "ec2-firecrab"
-      ],
-      "AWS_SECRET_ACCESS_KEY": [
-        "aws-s3",
-        "ec2-firecrab"
-      ],
-      "AWS_SESSION_TOKEN": [
-        "ec2-firecrab"
-      ],
-      "AZURE_ACCOUNT_KEY": [
-        "azure-blob"
-      ],
-      "AZURE_ACCOUNT_NAME": [
-        "azure-blob"
-      ],
-      "AZURE_CONTAINER": [
-        "azure-blob"
-      ],
-      "AZURE_SNAPSHOT_ACCOUNT_KEY": [
-        "azure-blob"
-      ],
-      "AZURE_SNAPSHOT_ACCOUNT_NAME": [
-        "azure-blob"
-      ],
-      "AZURE_SNAPSHOT_CONTAINER": [
-        "azure-blob"
-      ],
-      "BEAM_TOKEN": [
-        "beam"
-      ],
-      "BEAM_WORKSPACE_ID": [
-        "beam"
-      ],
       "BENCHMARKS_PLATFORM_API_KEY": [
         "*"
       ],
-      "BL_API_KEY": [
-        "blaxel"
-      ],
-      "BL_WORKSPACE": [
-        "blaxel"
-      ],
       "BLAZERAIL_API_KEY": [
         "blazerail"
-      ],
-      "BLOB_READ_WRITE_TOKEN": [
-        "vercel-blob"
-      ],
-      "BOAT_API_KEY": [
-        "boat"
-      ],
-      "BOXLITE_API_KEY": [
-        "boxlite"
-      ],
-      "BRIQ_API_KEY": [
-        "briq"
-      ],
-      "BROWSER_USE_API_KEY": [
-        "browseruse"
-      ],
-      "BROWSERBASE_API_KEY": [
-        "browserbase"
-      ],
-      "BROWSERBASE_PROJECT_ID": [
-        "browserbase"
-      ],
-      "BUDDY_PROJECT": [
-        "buddy"
-      ],
-      "BUDDY_TOKEN": [
-        "buddy"
-      ],
-      "BUDDY_WORKSPACE": [
-        "buddy"
-      ],
-      "CLOUD_RUN_SANDBOX_SECRET": [
-        "cloud-run"
-      ],
-      "CLOUD_RUN_SANDBOX_URL": [
-        "cloud-run"
       ],
       "CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID": [
         "cloudflare-ai-gateway"
@@ -189,108 +77,8 @@
       "CLOUDFLARE_AI_GATEWAY_TOKEN": [
         "cloudflare-ai-gateway"
       ],
-      "CLOUDFLARE_SANDBOX_URL": [
-        "cloudflare"
-      ],
       "CONCENTRATE_AI_GATEWAY_API_KEY": [
         "concentrate-ai-gateway"
-      ],
-      "CREATEOS_SANDBOX_API_KEY": [
-        "createos"
-      ],
-      "CSB_API_KEY": [
-        "codesandbox"
-      ],
-      "DAYTONA_API_KEY": [
-        "daytona"
-      ],
-      "E2B_API_KEY": [
-        "e2b"
-      ],
-      "EC2_FIRECRAB_MICRO_NETWORK": [
-        "ec2-firecrab"
-      ],
-      "EC2_FIRECRAB_SSH_KEY": [
-        "ec2-firecrab"
-      ],
-      "EC2_FIRECRAB_SSH_TARGETS": [
-        "ec2-firecrab"
-      ],
-      "EC2_FIRECRAB_TEMPLATE": [
-        "ec2-firecrab"
-      ],
-      "FIRECRAB_AMI_ID": [
-        "ec2-firecrab"
-      ],
-      "FIRECRAB_KEY_NAME": [
-        "ec2-firecrab"
-      ],
-      "FIRECRAB_REPO_TOKEN": [
-        "ec2-firecrab"
-      ],
-      "FIRECRAB_SG_ID": [
-        "ec2-firecrab"
-      ],
-      "FIRECRAB_SUBNET_ID": [
-        "ec2-firecrab"
-      ],
-      "FREESTYLE_API_KEY": [
-        "freestyle"
-      ],
-      "GCS_BUCKET": [
-        "gcs"
-      ],
-      "GCS_CLIENT_EMAIL": [
-        "gcs"
-      ],
-      "GCS_PRIVATE_KEY": [
-        "gcs"
-      ],
-      "GCS_PROJECT_ID": [
-        "gcs"
-      ],
-      "GEMINI_API_KEY": [
-        "cloudflare-ai-gateway",
-        "gemini-direct"
-      ],
-      "GMN_TOKEN": [
-        "sfcompute"
-      ],
-      "GRAVIXLAYER_API_KEY": [
-        "gravixlayer"
-      ],
-      "GROUNDBOX_API_KEY": [
-        "groundbox"
-      ],
-      "HEAVEN_API_KEY": [
-        "heaven"
-      ],
-      "HOPX_API_KEY": [
-        "hopx"
-      ],
-      "HYPERBROWSER_API_KEY": [
-        "hyperbrowser"
-      ],
-      "ISORUN_API_KEY": [
-        "isorun"
-      ],
-      "KERNEL_API_KEY": [
-        "kernel"
-      ],
-      "KIMI_API_KEY": [
-        "kimi-direct"
-      ],
-      "KOSA8_API_KEY": [
-        "kosa8"
-      ],
-      "KUBI_API_KEY": [
-        "kubi"
-      ],
-      "LIGHTNING_API_KEY": [
-        "lightning"
-      ],
-      "LITHOSBOX_API_KEY": [
-        "lithosbox"
       ],
       "LLM_GATEWAY_API_KEY": [
         "llmgateway"
@@ -298,222 +86,33 @@
       "LLMAPI_API_KEY": [
         "llmapi"
       ],
-      "MIOSA_API_KEY": [
-        "miosa"
-      ],
-      "MODAL_TOKEN_ID": [
-        "modal"
-      ],
-      "MODAL_TOKEN_SECRET": [
-        "modal"
-      ],
-      "MOSAIC_ACCESS_KEY_ID": [
-        "mosaic"
-      ],
-      "MOSAIC_API_TOKEN": [
-        "mosaic"
-      ],
-      "MOSAIC_API_URL": [
-        "mosaic"
-      ],
-      "MOSAIC_BUCKET": [
-        "mosaic"
-      ],
-      "MOSAIC_SECRET_ACCESS_KEY": [
-        "mosaic"
-      ],
-      "MSB_API_KEY": [
-        "microsandbox"
-      ],
-      "NEON_ACCESS_KEY_ID": [
-        "neon"
-      ],
       "NEON_AI_GATEWAY_BASE_URL": [
         "neon"
       ],
       "NEON_AI_GATEWAY_TOKEN": [
         "neon"
       ],
-      "NEON_BUCKET": [
-        "neon"
-      ],
-      "NEON_ENDPOINT": [
-        "neon"
-      ],
-      "NEON_SECRET_ACCESS_KEY": [
-        "neon"
-      ],
       "NGROK_AI_GATEWAY_API_KEY": [
         "ngrok"
       ],
-      "NORTHFLANK_PROJECT_ID": [
-        "northflank"
-      ],
-      "NORTHFLANK_TOKEN": [
-        "northflank"
-      ],
-      "NOTTE_API_KEY": [
-        "notte"
-      ],
       "NOVITA_API_KEY": [
         "novita"
-      ],
-      "OFFSTAGE_API_KEY": [
-        "offstage"
       ],
       "OPENAI_API_KEY": [
         "cloudflare-ai-gateway",
         "openai-direct"
       ],
-      "OPENCOMPUTER_API_KEY": [
-        "opencomputer"
-      ],
-      "OPENCOMPUTER_API_URL": [
-        "opencomputer"
-      ],
       "OPENROUTER_API_KEY": [
         "openrouter"
-      ],
-      "ORBLE_API_KEY": [
-        "orble"
-      ],
-      "OUTCRAWL_API_KEY": [
-        "outcrawl"
-      ],
-      "PETHOST_TOKEN": [
-        "pethost"
-      ],
-      "PROMIGENCE_API_KEY": [
-        "promigence"
       ],
       "PYDANTIC_AI_GATEWAY_API_KEY": [
         "pydantic-ai-gateway"
       ],
-      "R2_ACCESS_KEY_ID": [
-        "cloudflare-r2"
-      ],
-      "R2_ACCOUNT_ID": [
-        "cloudflare-r2"
-      ],
-      "R2_BUCKET": [
-        "cloudflare-r2"
-      ],
-      "R2_SECRET_ACCESS_KEY": [
-        "cloudflare-r2"
-      ],
-      "R2_SNAPSHOT_ACCESS_KEY_ID": [
-        "cloudflare-r2"
-      ],
-      "R2_SNAPSHOT_BUCKET": [
-        "cloudflare-r2"
-      ],
-      "R2_SNAPSHOT_SECRET_ACCESS_KEY": [
-        "cloudflare-r2"
-      ],
-      "RAILWAY_API_TOKEN": [
-        "railway"
-      ],
-      "RAILWAY_ENVIRONMENT_ID": [
-        "railway"
-      ],
       "RAMP_ROUTER_API_KEY": [
         "ramp"
       ],
-      "RUNLOOP_API_KEY": [
-        "runloop"
-      ],
-      "S3_BUCKET": [
-        "aws-s3"
-      ],
-      "S3_SNAPSHOT_ACCESS_KEY_ID": [
-        "aws-s3"
-      ],
-      "S3_SNAPSHOT_BUCKET": [
-        "aws-s3"
-      ],
-      "S3_SNAPSHOT_SECRET_ACCESS_KEY": [
-        "aws-s3"
-      ],
-      "SAIL_API_KEY": [
-        "sail"
-      ],
-      "SANDBOX_API_KEY": [
-        "cloudflare"
-      ],
-      "SANDBOX0_TOKEN": [
-        "sandbox0"
-      ],
-      "SPRITES_TOKEN": [
-        "sprites"
-      ],
-      "STEEL_API_KEY": [
-        "steel"
-      ],
-      "STYNE_API_KEY": [
-        "styne"
-      ],
-      "SUPERSERVE_API_KEY": [
-        "superserve"
-      ],
-      "TANGLE_API_KEY": [
-        "tangle"
-      ],
-      "TENKI_API_KEY": [
-        "luxor"
-      ],
-      "TENSORLAKE_API_KEY": [
-        "tensorlake"
-      ],
-      "TENSORLAKE_FILESYSTEM": [
-        "tensorlake"
-      ],
-      "TENSORLAKE_ORGANIZATION_ID": [
-        "tensorlake"
-      ],
-      "TENSORLAKE_PROJECT_ID": [
-        "tensorlake"
-      ],
-      "TIGRIS_SNAPSHOT_ACCESS_KEY": [
-        "tigris"
-      ],
-      "TIGRIS_SNAPSHOT_SECRET_KEY": [
-        "tigris"
-      ],
-      "TIGRIS_SNAPSHOT_STORAGE_BUCKET": [
-        "tigris"
-      ],
-      "TIGRIS_STORAGE_ACCESS_KEY_ID": [
-        "tigris"
-      ],
-      "TIGRIS_STORAGE_BUCKET": [
-        "tigris"
-      ],
-      "TIGRIS_STORAGE_SECRET_ACCESS_KEY": [
-        "tigris"
-      ],
-      "TILION_API_KEY": [
-        "tilion"
-      ],
-      "TILION_BASE_URL": [
-        "tilion"
-      ],
-      "UNO_API_KEY": [
-        "uno"
-      ],
-      "UPSTASH_BOX_API_KEY": [
-        "upstash"
-      ],
       "VERCEL_AI_GATEWAY_API_KEY": [
         "vercel-ai-gateway"
-      ],
-      "VERCEL_PROJECT_ID": [
-        "vercel"
-      ],
-      "VERCEL_TEAM_ID": [
-        "vercel"
-      ],
-      "VERCEL_TOKEN": [
-        "vercel"
       ]
     }
   },

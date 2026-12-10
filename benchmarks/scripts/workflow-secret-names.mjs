@@ -75,7 +75,17 @@ function quoted(line) {
 }
 
 /** Every key name the workflow's loader calls can ask for, or null when it calls none. */
-export function loaderNames(source, providerVarNames) {
+// The provider-vars.json names a workflow (or job) reads: only the kinds it
+// names literally (`.["ai-gateway-model-index"]`), or every kind when it
+// picks one at run time (`.[$kind]`).
+function manifestNamesFor(text, providerVarNames, kindNames) {
+  if (!kindNames || /\.\[\$kind\]|--arg kind\b/.test(text)) return providerVarNames;
+  const kinds = [...text.matchAll(/\.\["([a-z0-9-]+)"\]/g)].map((m) => m[1]).filter((kind) => kindNames.has(kind));
+  if (kinds.length === 0) return providerVarNames;
+  return [...new Set(kinds.flatMap((kind) => kindNames.get(kind)))];
+}
+
+export function loaderNames(source, providerVarNames, kindNames) {
   if (!source.includes('load-vault-secrets.sh')) return null;
   const names = new Set();
   for (const line of source.split('\n')) {
@@ -90,7 +100,9 @@ export function loaderNames(source, providerVarNames) {
       for (const name of namesIn(line.replace(/printf\s+'[^']*'/, ''))) names.add(name);
     }
   }
-  if (source.includes('provider-vars.json')) for (const name of providerVarNames) names.add(name);
+  if (source.includes('provider-vars.json')) {
+    for (const name of manifestNamesFor(source, providerVarNames, kindNames)) names.add(name);
+  }
   return [...names].sort();
 }
 
@@ -150,7 +162,7 @@ const STEP_PROVIDER = /matrix\.provider\s*==\s*'([^']+)'/;
  * can. A name only one leg loads, like a provider's own SSH key, reaches only
  * that leg, as it does from our Namespace vault.
  */
-export function jobKeyLegs(source, providerVarNames, providersOf) {
+export function jobKeyLegs(source, providerVarNames, providersOf, kindNames) {
   const lines = source.split('\n');
   const result = {};
   for (const job of jobRanges(lines)) {
@@ -250,7 +262,9 @@ export function jobKeyLegs(source, providerVarNames, providersOf) {
     // Names read from provider-vars.json at run time belong to the providers
     // that list them.
     if (usesManifest) {
-      for (const name of providerVarNames) for (const provider of providersOf.get(name) ?? [SHARED]) add(name, provider);
+      for (const name of manifestNamesFor(body.join('\n'), providerVarNames, kindNames)) {
+        for (const provider of providersOf.get(name) ?? [SHARED]) add(name, provider);
+      }
     }
     result[job.name] = Object.fromEntries(
       [...legs.entries()]
@@ -307,29 +321,32 @@ export function withStashSteps(source, file) {
 function providerManifest() {
   const manifest = JSON.parse(readFileSync(PROVIDER_VARS, 'utf8'));
   const providersOf = new Map();
-  for (const providers of Object.values(manifest)) {
+  const kindNames = new Map();
+  for (const [kind, providers] of Object.entries(manifest)) {
+    kindNames.set(kind, []);
     for (const [provider, vars] of Object.entries(providers)) {
       for (const name of vars ?? []) {
         if (SKIP(name)) continue;
+        kindNames.get(kind).push(name);
         if (!providersOf.has(name)) providersOf.set(name, new Set());
         providersOf.get(name).add(provider);
       }
     }
   }
-  return { names: [...providersOf.keys()], providersOf };
+  return { names: [...providersOf.keys()], providersOf, kindNames };
 }
 
 function main() {
   const check = process.argv.includes('--check');
-  const { names: fromManifest, providersOf } = providerManifest();
+  const { names: fromManifest, providersOf, kindNames } = providerManifest();
   const drifted = [];
   const keyMap = {};
   for (const file of readdirSync(WORKFLOWS).filter((name) => /\.ya?ml$/.test(name)).sort()) {
     const full = path.join(WORKFLOWS, file);
     const source = readFileSync(full, 'utf8');
-    const names = loaderNames(source, fromManifest);
+    const names = loaderNames(source, fromManifest, kindNames);
     if (names === null) continue;
-    const jobs = jobKeyLegs(source, fromManifest, providersOf);
+    const jobs = jobKeyLegs(source, fromManifest, providersOf, kindNames);
     const mapped = new Set(Object.values(jobs).flatMap((job) => Object.keys(job)));
     const unmapped = names.filter((name) => !mapped.has(name));
     if (unmapped.length > 0) throw new Error(`${file}: declared but not attributed to a job: ${unmapped.join(', ')}`);

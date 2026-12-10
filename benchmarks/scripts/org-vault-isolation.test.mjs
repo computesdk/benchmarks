@@ -234,3 +234,12 @@ test('daily-benchmarks narrows its stash to the leg key list before anything els
   assert.ok(narrow > 0);
   assert.ok(narrow < job.indexOf('pnpm/action-setup'));
 });
+
+test('a workflow reading one provider-vars.json kind declares only that kind', () => {
+  const kinds = new Map([['ai-gateway-model-index', ['OPENAI_API_KEY']], ['storage', ['AWS_SECRET_ACCESS_KEY']]]);
+  const all = ['OPENAI_API_KEY', 'AWS_SECRET_ACCESS_KEY'];
+  const literal = `run: . benchmarks/scripts/load-vault-secrets.sh "^($(jq -r '.["ai-gateway-model-index"] | .[]' benchmarks/scripts/provider-vars.json))"`;
+  assert.deepEqual(loaderNames(literal, all, kinds), ['OPENAI_API_KEY']);
+  const dynamic = `run: jq -r --arg kind "$k" '.[$kind][]' benchmarks/scripts/provider-vars.json > /tmp/k; . benchmarks/scripts/load-vault-secrets.sh "$K"`;
+  assert.deepEqual(loaderNames(dynamic, all, kinds), ['AWS_SECRET_ACCESS_KEY', 'OPENAI_API_KEY']);
+});
