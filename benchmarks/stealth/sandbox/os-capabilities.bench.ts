@@ -32,6 +32,7 @@ import {
   type BenchmarkRunOutcome,
   type BenchmarkScoringConfig,
 } from '@benchsdk/runner';
+import { tenki } from '@computesdk/tenki';
 import { providers } from './providers.js';
 import type { ProviderConfig, ProviderCapabilityMatrix } from './types.js';
 import {
@@ -119,13 +120,26 @@ const scoringMetrics: BenchmarkScoringConfig['metrics'] = [
   { key: 'checksPassedPct', label: 'Supported %', unit: 'score', ceiling: 100, higherIsBetter: true, weights: { median: 0, p95: 0, p99: 0 } },
 ];
 
+/**
+ * Luxor runs commands as the image's non-root user (`tenki`) by default, and
+ * docker-preflight.sh does not use sudo, so the probe would report the user's
+ * privileges rather than the VM's. For this suite only, Luxor runs as root
+ * through the provider's `user` option. providers.ts stays unchanged, so other
+ * suites keep the default user (HOME, file ownership).
+ */
+const participants: ProviderConfig[] = providers.map((p) =>
+  p.name === 'luxor'
+    ? { ...p, createCompute: () => tenki({ apiKey: process.env.TENKI_API_KEY!, user: 'root' }) }
+    : p,
+);
+
 export const config = defineBenchmarkConfig({
   benchmarkSlug: process.env.BENCHMARK_SLUG ?? 'os-capabilities',
   benchmarkName: process.env.BENCHMARK_NAME ?? 'Sandbox OS Capabilities',
   concurrency: 1,
   // Each iteration is a complete probe in a fresh sandbox — no shared state.
   iterations: 3,
-  participants: providers,
+  participants,
   dimensions: {
     script: 'docker-preflight.sh',
     capabilities: CAPABILITY_CHECKS.map((c) => c.key).join(','),
