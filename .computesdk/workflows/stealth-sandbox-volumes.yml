@@ -117,6 +117,7 @@ jobs:
           - offstage
           - boxlite
           - amber
+          - codewire
           - tangle
           - superserve
           - luxor
@@ -299,6 +300,7 @@ jobs:
             offstage) PROVIDER_KEYS='OFFSTAGE_API_KEY' ;;
             boxlite) PROVIDER_KEYS='BOXLITE_API_KEY' ;;
             amber) PROVIDER_KEYS='AMBER_API_KEY' ;;
+            codewire) PROVIDER_KEYS='CODEWIRE_API_KEY' ;;
             tangle) PROVIDER_KEYS='TANGLE_API_KEY' ;;
             superserve) PROVIDER_KEYS='SUPERSERVE_API_KEY|SUPERSERVE_VOLUME_TEMPLATE_ID' ;;
             luxor) PROVIDER_KEYS='TENKI_API_KEY' ;;

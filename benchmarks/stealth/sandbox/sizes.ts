@@ -252,6 +252,8 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   },
   // Amber sizeClass sm/md/lg/xl are its mu/s/m/l shapes: 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
   amber: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // Codewire sizeClass sm/md/lg/xl are 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  codewire: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // Boat sizes via fixed machine `type` (same as dax.bench.ts): small 2/4,
   // default 4/8, large 8/16 (vCPU/GB). No 1-vCPU type, so market small is
   // unsupported. Without this entry xlarge ran the 4 vCPU default type.

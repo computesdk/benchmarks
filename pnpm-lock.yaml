@@ -91,6 +91,9 @@ importers:
       '@computesdk/codesandbox':
         specifier: ^1.5.79
         version: 1.5.79(@hey-api/openapi-ts@0.99.0(magicast@0.3.5)(typescript@5.9.3))(@xterm/xterm@5.5.0)(ink@7.1.1(bufferutil@4.2.0)(react@19.2.8)(utf-8-validate@6.0.6))
+      '@computesdk/codewire':
+        specifier: ^0.1.2
+        version: 0.1.2
       '@computesdk/collimate':
         specifier: ^0.1.28
         version: 0.1.28
@@ -852,6 +855,12 @@ packages:
     resolution: {integrity: sha512-pwz/+xNPLiCEvIYLxk2VJwiAFuy28V3J6FuO+xIB5U3AV/EylHlm77Lsi/WNYeXoSljIlaLLU7IemAjw3ojNfg==}
     hasBin: true
 
+  '@codewire/sdk@0.2.1':
+    resolution: {integrity: sha512-rcAJcZkWklVJIshAlV5yNTEHbdAuxMHFbAedWen10gNeoEDSn+TjHSwc5Cy2Q9h3pnSmM7+HwmE313hGCKLFLQ==}
+    engines: {node: '>=22'}
+    bundledDependencies:
+      - '@codewire/proto-ts'
+
   '@colors/colors@1.5.0':
     resolution: {integrity: sha512-ooWCrlZP11i8GImSjTHYHLkvFDP48nS4+204nGb1RiX/WXYHmJA2III9/e2DWVabCESdW7hBAEzHRqUn9OUVvQ==}
     engines: {node: '>=0.1.90'}
@@ -907,6 +916,10 @@ packages:
 
   '@computesdk/codesandbox@1.5.79':
     resolution: {integrity: sha512-7BT6cB/WD/Ax6tcELq5fbEIDI89nFgzi/BpVBNnLkrDNAFNeNj76fjjzVokQt1Cfrwh63tFzFNBm6/DwDrEBaw==}
+
+  '@computesdk/codewire@0.1.2':
+    resolution: {integrity: sha512-v+jOgv1wWQkEeN8zoaqCftKik3wPFFzpMbGe+f18HFVyM1WJcFlPTYt9aZ/qkRbxGXHiSvYUuAN0+KV4UMYK/g==}
+    engines: {node: '>=22.0.0'}
 
   '@computesdk/collimate@0.1.28':
     resolution: {integrity: sha512-AAsGt8nfXfAuIv6JkDfhWBox2rmbOLtEdkT/zqTHlBuRy+r8ZmiMPvwvynUhwOAaamHrT+RdRYSiraiGXu6Eaw==}
@@ -1043,6 +1056,9 @@ packages:
   '@computesdk/provider@2.1.38':
     resolution: {integrity: sha512-0ZCTSmUJia+gpgwiUrHIkBowii+8Wse5aL2yKZgMpMliDA3Di7jATl4AVi8HyJej0qm2/LOTcwMeTR8vYpB3aQ==}
 
+  '@computesdk/provider@2.1.39':
+    resolution: {integrity: sha512-ddG54epE4Bwj1hkJICMjcBmo9JqPtHdXrG/ykUfKMpXAHHp4jSOd+gACHXI6ileX9fPRZ9yusXySR9xkziVTBw==}
+
   '@computesdk/quilt@1.0.29':
     resolution: {integrity: sha512-yFyhHpISLGVeBDkavyaqUON/rhbtf6wCrQAHQJAbpdh3zvEeBbLtAAtiRlw813LpFGXDFOJNbVvqJlLHi7rsoQ==}
     engines: {node: '>=22'}
@@ -1115,6 +1131,12 @@ packages:
     peerDependencies:
       '@bufbuild/protobuf': ^2.2.0
       '@connectrpc/connect': 2.0.0-rc.3
+
+  '@connectrpc/connect-web@2.1.2':
+    resolution: {integrity: sha512-1tfaK85MU+gJjwwmL31d2rzdf0XCYX99chZf63uG89SGBUd4XuZ4ZzhGo2u79TPXOE6nLIZQ2okrpyey42PYdg==}
+    peerDependencies:
+      '@bufbuild/protobuf': ^2.7.0
+      '@connectrpc/connect': 2.1.2
 
   '@connectrpc/connect-web@2.2.0':
     resolution: {integrity: sha512-uuBUcBTYfb/r1o98LzCCZk1H90yx0vmZ5m21dpw/q4EUwsKwkCDGI8H0aEdjcZld+Q2jJ5A5ADvPqfb6lzQ/sg==}
@@ -3398,6 +3420,9 @@ packages:
 
   computesdk@4.1.32:
     resolution: {integrity: sha512-ZkWB5Ds+nPJ81evTwod10Ez7nEXu/Mhtre7TZiK5Fhu7JOtRYzL89lGTM1ByV84NI3laW7baUPuufYZxxgd5Xg==}
+
+  computesdk@4.1.33:
+    resolution: {integrity: sha512-ARn1x+j2RCdLH+5oc064kSbmpPIO3LP8z54qADkz2FB+d586EshBoTKH53UTp86GmyZNloecov1dtxF3gljYoA==}
 
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
@@ -6788,6 +6813,13 @@ snapshots:
       - ink
       - supports-color
 
+  '@codewire/sdk@0.2.1':
+    dependencies:
+      '@bufbuild/protobuf': 2.12.1
+      '@connectrpc/connect': 2.1.2(@bufbuild/protobuf@2.12.1)
+      '@connectrpc/connect-node': 2.1.2(@bufbuild/protobuf@2.12.1)(@connectrpc/connect@2.1.2(@bufbuild/protobuf@2.12.1))
+      '@connectrpc/connect-web': 2.1.2(@bufbuild/protobuf@2.12.1)(@connectrpc/connect@2.1.2(@bufbuild/protobuf@2.12.1))
+
   '@colors/colors@1.5.0':
     optional: true
 
@@ -6926,6 +6958,12 @@ snapshots:
       - '@xterm/xterm'
       - ink
       - supports-color
+
+  '@computesdk/codewire@0.1.2':
+    dependencies:
+      '@codewire/sdk': 0.2.1
+      '@computesdk/provider': 2.1.39
+      computesdk: 4.1.33
 
   '@computesdk/collimate@0.1.28':
     dependencies:
@@ -7204,6 +7242,12 @@ snapshots:
       computesdk: 4.1.32
       daemond: 0.1.12
 
+  '@computesdk/provider@2.1.39':
+    dependencies:
+      '@computesdk/cmd': 0.4.2
+      computesdk: 4.1.33
+      daemond: 0.1.12
+
   '@computesdk/quilt@1.0.29':
     dependencies:
       '@computesdk/provider': 2.1.31
@@ -7350,6 +7394,11 @@ snapshots:
     dependencies:
       '@bufbuild/protobuf': 2.17.0
       '@connectrpc/connect': 2.0.0-rc.3(@bufbuild/protobuf@2.17.0)
+
+  '@connectrpc/connect-web@2.1.2(@bufbuild/protobuf@2.12.1)(@connectrpc/connect@2.1.2(@bufbuild/protobuf@2.12.1))':
+    dependencies:
+      '@bufbuild/protobuf': 2.12.1
+      '@connectrpc/connect': 2.1.2(@bufbuild/protobuf@2.12.1)
 
   '@connectrpc/connect-web@2.2.0(@bufbuild/protobuf@2.16.0)(@connectrpc/connect@2.2.0(@bufbuild/protobuf@2.16.0))':
     dependencies:
@@ -9687,6 +9736,13 @@ snapshots:
       undici: 7.30.5
 
   computesdk@4.1.32:
+    dependencies:
+      '@benchsdk/cli': 0.9.5
+      '@computesdk/cmd': 0.4.2
+      daemond: 0.1.12
+      undici: 7.30.5
+
+  computesdk@4.1.33:
     dependencies:
       '@benchsdk/cli': 0.9.5
       '@computesdk/cmd': 0.4.2

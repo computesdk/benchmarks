@@ -140,6 +140,7 @@ jobs:
             offstage
             boxlite
             amber
+            codewire
             tangle
             superserve
             luxor
@@ -340,6 +341,12 @@ jobs:
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "amber" ]; then
             . benchmarks/scripts/load-vault-secrets.sh '^(AMBER_API_KEY)'
+          fi
+
+          # codewire's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "codewire" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(CODEWIRE_API_KEY)'
           fi
 
           # tangle's credential is loaded only in its own leg, not through the

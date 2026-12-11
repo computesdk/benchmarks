@@ -239,6 +239,8 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   boxlite:      { image: 'node:22', vcpus: 8, memoryMiB: 16384 },
   // Amber sizeClass xl is its l shape: 8 vCPU / 16 GiB.
   amber:        { sizeClass: 'xl' },
+  // Codewire sizeClass xs-2xl (up to 16 vCPU / 32 GiB); xl is 8 vCPU / 16 GiB.
+  codewire:     { sizeClass: 'xl' },
   tangle:       { cpu: 8, memory: 16384, timeout: 900_000 },
   // Railway sizes via `resources` on create(); matches the 8 vCPU / 16 GiB
   // DAX shape used in the stealth suite.
