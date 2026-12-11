@@ -1,8 +1,9 @@
 // Resolve once outside the timer. BusyBox and BSD sync versions can ignore
-// arguments and flush the whole host. Only invoke a known file-aware command.
+// arguments and flush the whole host. Read the GNU file-aware implementation's
+// usage string without executing an unknown sync, even with --help.
 export const FILE_SYNC_SETUP = `if command -v fsync >/dev/null 2>&1; then
   flush_file() { fsync "$1"; }
-elif command -v sync >/dev/null 2>&1 && LC_ALL=C grep -Fq 'GNU coreutils' "$(command -v sync)" 2>/dev/null; then
+elif command -v sync >/dev/null 2>&1 && LC_ALL=C grep -Fq 'If one or more files are specified, sync only them,' "$(command -v sync)" 2>/dev/null; then
   flush_file() { sync -- "$1"; }
 elif command -v python3 >/dev/null 2>&1; then
   flush_file() { python3 -c 'import os,sys; f=open(sys.argv[1], "r+b"); os.fsync(f.fileno()); f.close()' "$1"; }

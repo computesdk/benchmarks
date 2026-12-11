@@ -26,7 +26,8 @@ try {
   const reset = () => writeFileSync(trace, '');
   const sync = join(dir, 'sync');
   const traceSync = '#!/bin/sh\nprintf "sync:%s:%s:%s\\n" "$#" "$1" "$2" >> "$TRACE"\nexit "$FLUSH_STATUS"\n';
-  writeFileSync(sync, traceSync, { mode: 0o755 });
+  // Older GNU sync also lacks file scope. A brand string alone proves nothing.
+  writeFileSync(sync, traceSync + '# GNU coreutils\n', { mode: 0o755 });
   reset();
   assert.notEqual(execute('0').status, 0);
   assert.equal(readFileSync(trace, 'utf8'), ''); // Unknown sync was never called.
@@ -40,7 +41,7 @@ try {
     assert.equal(execute('27').status, 0);
     assert.equal(readFileSync(trace, 'utf8'), '');
   }
-  writeFileSync(sync, traceSync + '# GNU coreutils\n');
+  writeFileSync(sync, traceSync + '# If one or more files are specified, sync only them,\n');
   for (const code of ['0', '27']) {
     reset();
     assert.equal(execute(code).status, Number(code));
