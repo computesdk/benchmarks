@@ -35,7 +35,7 @@ import { sandboxId } from '../src/util/sandbox-id.js';
 import { providers } from './providers.js';
 import type { ProviderConfig, ProviderCapabilityMatrix } from './types.js';
 import { getCiSandboxOptions } from './resource-options.js';
-import { checkConcurrentExec, checkDetachedExec } from './ci-process-checks.js';
+import { checkConcurrentExec, checkDetachedExec, execResponseTimeoutMs } from './ci-process-checks.js';
 import {
   DOCKER_BIN_DIR,
   buildDockerBringUpScript,
@@ -170,7 +170,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     const timeoutMs = opts.timeoutMs ?? EXEC_TIMEOUT_MS;
     return (await withTimeout(
       sandbox!.runCommand(command, { timeout: timeoutMs, env: opts.env, ...(opts.background ? { background: true } : {}) }),
-      timeoutMs + 15_000,
+      execResponseTimeoutMs(timeoutMs),
       `exec timed out after ${timeoutMs}ms`,
     )) as CommandResult;
   }

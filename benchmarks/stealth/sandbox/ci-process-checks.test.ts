@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { checkConcurrentExec, checkDetachedExec } from './ci-process-checks.js';
 
@@ -35,6 +36,16 @@ test('a successful response without command output is insufficient', async () =>
 
 test('shell detachment survives the launch call', async () => {
   await checkDetachedExec(shell, false);
+});
+
+test('a detached worker survives an eleven-second launch response delay', async () => {
+  let calls = 0;
+  await checkDetachedExec(async (command) => {
+    const isLaunch = calls++ === 0;
+    const result = await shell(command);
+    if (isLaunch) await delay(11_000);
+    return result;
+  }, false);
 });
 
 test('ignoring the native background option cannot pass as detached', async () => {
