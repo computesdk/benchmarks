@@ -35,6 +35,7 @@ import { sandboxId } from '../src/util/sandbox-id.js';
 import { providers } from './providers.js';
 import type { ProviderConfig, ProviderCapabilityMatrix } from './types.js';
 import { getCiSandboxOptions } from './resource-options.js';
+import { checkConcurrentExec, checkDetachedExec } from './ci-process-checks.js';
 import {
   DOCKER_BIN_DIR,
   buildDockerBringUpScript,
@@ -164,11 +165,11 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
 
   async function exec(
     command: string,
-    opts: { timeoutMs?: number; env?: Record<string, string> } = {},
+    opts: { timeoutMs?: number; env?: Record<string, string>; background?: boolean } = {},
   ): Promise<CommandResult> {
     const timeoutMs = opts.timeoutMs ?? EXEC_TIMEOUT_MS;
     return (await withTimeout(
-      sandbox!.runCommand(command, { timeout: timeoutMs, env: opts.env }),
+      sandbox!.runCommand(command, { timeout: timeoutMs, env: opts.env, ...(opts.background ? { background: true } : {}) }),
       timeoutMs + 15_000,
       `exec timed out after ${timeoutMs}ms`,
     )) as CommandResult;
@@ -333,34 +334,8 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
       mustExit(await withTimeout(handle.runCommand('echo reconnect-ok'), EXEC_TIMEOUT_MS, 'reconnect exec timed out'), 'reconnect exec');
     });
 
-    await check('concurrent', async () => {
-      const started = Date.now();
-      const [a, b] = await Promise.all([
-        exec('sleep 2; echo leg-a', { timeoutMs: 30_000 }),
-        exec('sleep 4; echo leg-b', { timeoutMs: 30_000 }),
-      ]);
-      const wallMs = Date.now() - started;
-      mustExit(a, 'concurrent exec leg a');
-      mustExit(b, 'concurrent exec leg b');
-      return { wallMs, overlapped: wallMs < 5_500 };
-    });
-
-    await check('detached', async () => {
-      const marker = 'detached-ok-9f3c';
-      const detachedFile = `${WORK_DIR}-detached`;
-      mustExit(
-        await exec(
-          `rm -f ${detachedFile}; nohup setsid sh -c 'sleep 3; echo ${marker} > ${detachedFile}' >/dev/null 2>&1 </dev/null & echo launched`,
-          { timeoutMs: 15_000 },
-        ),
-        'detached launch',
-      );
-      await sleep(5_000);
-      const result = mustExit(await exec(`cat ${detachedFile}`), 'detached file read');
-      if (!result.stdout.includes(marker)) {
-        throw new Error('detached process did not survive exec teardown');
-      }
-    });
+    await check('concurrent', () => checkConcurrentExec(exec));
+    await check('detached', () => checkDetachedExec(exec, provider === 'tangle'));
 
     await check('workspace', async () => {
       const result = mustExit(
