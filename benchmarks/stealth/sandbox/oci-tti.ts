@@ -106,6 +106,8 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   // --- 'image': create() takes the OCI ref directly ---
   'run-cloud': { mechanism: 'image', resolve: image({ templateId: REFERENCE_IMAGE }) },
   arker: { mechanism: 'image', resolve: image() },
+  // Sprites S2: create({ image }) -> config.image_url (needs the org's custom-images feature).
+  sprites: { mechanism: 'image', resolve: image() },
   // groundbox turns a public Docker image into a disk at create.
   groundbox: { mechanism: 'image', resolve: image() },
   // tangle's create() sends `image` as its `environment` (a container image ref).
