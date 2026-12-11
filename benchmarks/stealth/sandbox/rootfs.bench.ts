@@ -22,7 +22,8 @@ import { continuousScoring } from './performance-runtime-scoring.js';
 import { drainLateCleanups, withTimeout } from '../src/util/timeout.js';
 import { formatError } from '../src/util/error.js';
 import { lithosboxDefaultSandbox, providers } from './providers.js';
-import { NOW_NS_FN } from './shell-timing.js';
+import { timed } from './shell-timing.js';
+import { FILE_SYNC_SETUP, writeZeroFile } from './file-durability.js';
 import type { ProviderConfig } from './types.js';
 
 const CREATE_TIMEOUT_MS = 240_000;
@@ -74,22 +75,6 @@ export const config = defineBenchmarkConfig({
     ],
   }, { createMs: 4000, seqWriteMBps: 500, seqReadMBps: 1000, smallFileOpsPerSec: 500, destroyMs: 3000 }),
 });
-
-/** Timed shell wrapper: prints `NS=<elapsed-nanoseconds>` for parsing. */
-function timed(script: string): string {
-  // Propagate the inner command's exit code — ending on `echo` would mask a
-  // failed write and record throughput for a write that never happened.
-  return `${NOW_NS_FN}; start=$(now_ns); ${script}; rc=$?; end=$(now_ns); echo "NS=$((end-start))"; exit $rc`;
-}
-
-// dd is deliberately avoided: some providers' exec gateways block the `dd`
-// name outright (403 "storage access"). `head -c` streams the
-// same bytes and is portable everywhere. Flush each write the way
-// `conv=fsync` would: util-linux `fsync` when present, `sync` otherwise.
-const FSYNC = `((command -v fsync >/dev/null 2>&1 && fsync "$f") || sync)`;
-function zeroFill(path: string, bytes: number): string {
-  return `f=${path} && head -c ${bytes} /dev/zero > "$f" && ${FSYNC}`;
-}
 
 function parseNs(stdout: string): number {
   const m = stdout.match(/NS=(\d+)/);
@@ -147,7 +132,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
       withTimeout(
         (async () => {
           const r = await sandbox.runCommand(
-            timed(zeroFill(`${dir}/seq.bin`, SEQ_MB * 1048576)),
+            timed(writeZeroFile(`${dir}/seq.bin`, SEQ_MB * 1048576), FILE_SYNC_SETUP),
           );
           if (r.exitCode !== 0) throw new Error(`seq write failed: ${r.stderr}`);
           return parseNs(r.stdout);
@@ -178,7 +163,8 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         (async () => {
           const r = await sandbox.runCommand(
             timed(
-              `mkdir -p ${dir}/small && cd ${dir}/small && for i in $(seq 1 ${SMALL_FILES}); do ${zeroFill('f$i', SMALL_FILE_KB * 1024)} || exit 1; done`,
+              `mkdir -p ${dir}/small && cd ${dir}/small && for i in $(seq 1 ${SMALL_FILES}); do ${writeZeroFile('f$i', SMALL_FILE_KB * 1024)} || exit 1; done`,
+              FILE_SYNC_SETUP,
             ),
           );
           if (r.exitCode !== 0) throw new Error(`small files failed: ${r.stderr}`);
