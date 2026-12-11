@@ -170,7 +170,9 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   freestyle:    { cpu: 8, memory: 16384 },
   // Sprites S2 sizes via CreateSpriteRequest.config {max_cpus, max_ram_gb};
   // default is 8 vCPU / 4 GiB. v1 Sprites ignore these (fixed 8 vCPU / 16 GiB).
-  sprites:      { config: { max_cpus: 8, max_ram_gb: 16 } },
+  // ephemeral_disk: a scratch disk that isn't kept across stops, like
+  // northflank's ephemeralStorageSize; Dax never stops or snapshots the sandbox.
+  sprites:      { config: { max_cpus: 8, max_ram_gb: 16, ephemeral_disk: true } },
   cloudflare:   { vcpu: 8, memoryMib: 16384, diskMb: 20000, image: 'builder' },
   codesandbox:  { vmTier: VMTier.Small },                  // Small = 8 CPU, 16 GiB
   northflank:   { deploymentPlan: process.env.NORTHFLANK_DEPLOYMENT_PLAN || 'nf-compute-50', ephemeralStorageSize: 5120 },  // 5 GiB ephemeral storage
