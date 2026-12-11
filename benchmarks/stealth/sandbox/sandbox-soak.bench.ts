@@ -61,6 +61,7 @@ import {
   WRITER_SCRIPT_BODY,
   freshState,
   soakLifetime,
+  soakCreateOptions,
   declaredLifetime,
   launchWriter,
   writerAliveCmd,
@@ -234,9 +235,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
   let maxClockSkewS = 0;
   const declared = declaredLifetime(compute);
   const lifetime = soakLifetime(provider, undefined, declared);
-  const createOptions = provider === 'briq'
-    ? p.sandboxOptions
-    : lifetime ? { ...p.sandboxOptions, timeout: lifetime.lifetimeMs } : p.sandboxOptions;
+  const createOptions = soakCreateOptions(provider, p.sandboxOptions, lifetime.lifetimeMs);
   let attachError: string | undefined;
   /** Replaced ids this shift confirmed destroyed via the orphan path. */
   let orphansReaped = 0;

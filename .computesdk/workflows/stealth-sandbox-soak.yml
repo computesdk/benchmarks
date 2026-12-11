@@ -187,6 +187,10 @@ jobs:
           old=$dir/${{ matrix.provider == 'luxor' && 'tenki' || 'givemeanode' }}.json
           new=$dir/${{ matrix.provider }}.json
           if [ ! -f "$new" ] && [ -f "$old" ]; then mv "$old" "$new"; fi
+      - name: Verify the Tangle adapter sends the Soak runtime selection
+        if: env.SHOULD_RUN == 'true' && matrix.provider == 'tangle'
+        run: pnpm exec tsx benchmarks/stealth/sandbox/tangle-soak-runtime.test.ts
+
       - name: Run benchmark
         if: env.SHOULD_RUN == 'true'
         env:

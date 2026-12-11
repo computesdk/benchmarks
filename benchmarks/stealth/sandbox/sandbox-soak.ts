@@ -119,6 +119,12 @@ export function declaredLifetime(compute: unknown): DeclaredLifetime | undefined
 const posMs = (v: unknown): number | undefined =>
   typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined;
 
+/** The managed writer needs Tangle's Docker backend. Other providers keep their usual placement. */
+export function soakCreateOptions(provider: string, options: Record<string, unknown> | undefined, lifetimeMs: number) {
+  if (provider === 'briq') return options;
+  return { ...options, timeout: lifetimeMs, ...(provider === 'tangle' ? { runtimeBackend: 'docker' } : {}) };
+}
+
 export interface SoakLifetime {
   /** Lifetime requested at create: min(provider max, epoch + headroom). */
   lifetimeMs: number;
