@@ -41,6 +41,18 @@ async function main() {
       const output = execFileSync(process.execPath, ['-e', command[1]], { cwd: root, encoding: 'utf8' });
       const names: string[] = JSON.parse(output.trim().replace(/^providers=/, ''));
       assert.equal(names.filter((p) => p === 'run-cloud').length, 1, label);
+    } else if (workflow.includes('provider: ${{ fromJSON(needs.providers.outputs.list) }}')) {
+      const allArray = workflow.match(/^[ \t]+all=\(\n([\s\S]*?)^[ \t]+\)/m);
+      assert.ok(allArray, `${label}: missing providers all=() array`);
+      const names = allArray[1]
+        .split('\n')
+        .map((line) => line.replace(/#.*$/, '').trim())
+        .filter(Boolean);
+      assert.equal(names.filter((p) => p === 'run-cloud').length, 1, label);
+      const namedOnly = workflow.match(/^[ \t]+named_only=\(([^)]*)\)/m);
+      if (namedOnly) {
+        assert.ok(!namedOnly[1].split(/\s+/).includes('run-cloud'), `${label}: run-cloud must not be named_only`);
+      }
     } else {
       const source = workflow.split('\n').filter((line) => !line.trimStart().startsWith('#')).join('\n');
       const matrices = [...source.matchAll(/matrix:\n[ \t]+provider:\n((?:[ \t]*(?:-[^\n]*)?\n)+)/g)];
