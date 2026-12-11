@@ -353,7 +353,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     const workdir = await resolveWorkdir(sandbox, createTimeout);
     state.workdir = workdir;
     await uploadWriter(sandbox, workdir);
-    await launchWriter(sandbox, workdir, createTimeout, provider, Date.parse(state.epochStartedAt));
+    await launchWriter(sandbox, workdir, createTimeout, provider, state);
     await waitForChain(sandbox, workdir);
     writeState(stateFile, state);
   }
@@ -537,7 +537,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         state.headHash = '';
         state.headTs = 0;
         await uploadWriter(sandbox, state.workdir);
-        await launchWriter(sandbox, state.workdir, createTimeout, provider, Date.parse(state.epochStartedAt));
+        await launchWriter(sandbox, state.workdir, createTimeout, provider, state);
         await waitForChain(sandbox, state.workdir);
       }
       // Reap ids earlier shifts replaced but could not destroy — persisted
@@ -579,7 +579,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         return;
       }
       state.writerRestarts++;
-      await launchWriter(sandbox!, state.workdir!, createTimeout, provider, Date.parse(state.epochStartedAt));
+      await launchWriter(sandbox!, state.workdir!, createTimeout, provider, state);
       await waitForChain(sandbox!, state.workdir!);
       writeState(stateFile, state);
     });
