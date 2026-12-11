@@ -139,13 +139,13 @@ async function testStandardLaunch() {
   }
 }
 
-async function testAmberDetachedLaunch() {
-  const dir = mkdtempSync(path.join(tmpdir(), "soak-amber-"));
+async function testDetachedLaunch(provider: "amber" | "tangle") {
+  const dir = mkdtempSync(path.join(tmpdir(), `soak-${provider}-`));
   writeFileSync(path.join(dir, WRITER_SCRIPT), WRITER_SCRIPT_BODY);
   const detachedPids: number[] = [];
   let detachedCalls = 0;
-  const amberBox = {
-    provider: "amber",
+  const box = {
+    provider,
     async runCommand(cmd: string, opts?: { timeout?: number; background?: boolean }) {
       if (opts?.background) {
         detachedCalls++;
@@ -157,7 +157,7 @@ async function testAmberDetachedLaunch() {
         child.unref();
         return { exitCode: 0, stdout: "" };
       }
-      // Simulate Amber's per-command cgroup kill on foreground return: any
+      // Simulate foreground cleanup on return: any
       // child left in the foreground command's process group is reaped.
       const fg = spawn("sh", ["-c", cmd], { detached: true, stdio: ["ignore", "pipe", "pipe"] });
       let stdout = "";
@@ -171,38 +171,38 @@ async function testAmberDetachedLaunch() {
   };
 
   try {
-    // 1. Initial launch via providerName === 'amber'.
-    await launchWriter({ ...amberBox, provider: undefined }, dir, 15_000, "amber");
+    // Initial launch from the task's provider name.
+    await launchWriter({ ...box, provider: undefined }, dir, 15_000, provider);
     assert.equal(detachedCalls, 1);
     await sleep(1_500);
-    assert.match((await amberBox.runCommand(writerAliveCmd(dir))).stdout, /writer=alive/);
+    assert.match((await box.runCommand(writerAliveCmd(dir))).stdout, /writer=alive/);
 
-    // 2. Duplicate launch via sandbox.provider === 'amber' (no providerName) must keep 1 writer.
-    await launchWriter(amberBox, dir, 15_000);
+    // Duplicate launch from the handle's provider must keep one writer.
+    await launchWriter(box, dir, 15_000);
     assert.equal(detachedCalls, 2);
     await sleep(2_500);
     const writers = sh(
       `ps -eo args | grep -c '[s]oak-writer.sh ${dir}' || true`,
     ).trim();
-    assert.equal(writers, "1", "exactly one detached Amber writer process");
+    assert.equal(writers, "1", `exactly one detached ${provider} writer process`);
     const chain = readFileSync(path.join(dir, CHAIN_FILE), "utf8");
     const v = verifyTail(chain, 0, SEED_HASH, 0);
-    assert.ok(v.newLines >= 3, `Amber detached chain grew (${v.newLines})`);
-    assert.equal(v.badLines, 0, "Amber detached chain has no bad links");
+    assert.ok(v.newLines >= 3, `${provider} detached chain grew (${v.newLines})`);
+    assert.equal(v.badLines, 0, `${provider} detached chain has no bad links`);
 
     // 3. Writer-dead restart (`writer-check` step) relaunches via background: true and resumes chain.
     sh(`kill -9 $(cat ${dir}/${CHAIN_FILE}.lock/pid) 2>/dev/null || true`);
     await sleep(200);
-    assert.match((await amberBox.runCommand(writerAliveCmd(dir))).stdout, /writer=dead/);
+    assert.match((await box.runCommand(writerAliveCmd(dir))).stdout, /writer=dead/);
     const beforeLines = v.newLines;
-    await launchWriter(amberBox, dir, 15_000, "amber");
+    await launchWriter(box, dir, 15_000, provider);
     assert.equal(detachedCalls, 3);
     await sleep(2_500);
-    assert.match((await amberBox.runCommand(writerAliveCmd(dir))).stdout, /writer=alive/);
+    assert.match((await box.runCommand(writerAliveCmd(dir))).stdout, /writer=alive/);
     const resumedChain = readFileSync(path.join(dir, CHAIN_FILE), "utf8");
     const v2 = verifyTail(resumedChain, 0, SEED_HASH, 0);
-    assert.ok(v2.newLines > beforeLines, `relaunched Amber writer advanced chain (${beforeLines} -> ${v2.newLines})`);
-    assert.equal(v2.badLines, 0, "relaunched Amber chain remains valid");
+    assert.ok(v2.newLines > beforeLines, `relaunched ${provider} writer advanced chain (${beforeLines} -> ${v2.newLines})`);
+    assert.equal(v2.badLines, 0, `relaunched ${provider} chain remains valid`);
   } finally {
     sh(`kill -9 $(cat ${dir}/${CHAIN_FILE}.lock/pid) 2>/dev/null || true`);
     for (const pid of detachedPids) {
@@ -214,7 +214,8 @@ async function testAmberDetachedLaunch() {
 
 async function main() {
   await testStandardLaunch();
-  await testAmberDetachedLaunch();
+  await testDetachedLaunch("amber");
+  await testDetachedLaunch("tangle");
   console.log("sandbox-soak tests passed");
 }
 

@@ -457,10 +457,9 @@ export interface WriterSandbox {
 
 /**
  * Launch the detached chain writer inside `workdir`.
- * - Amber kills foreground command cgroups when `runCommand` returns, so
- *   start the writer via `{ background: true }` without a per-command
- *   `timeout` (Amber enforces `timeout_ms` as the detached run's total
- *   lifetime) and bound the launch RPC with `withTimeout`.
+ * - Amber and Tangle reap children when a foreground command exits. Start
+ *   the writer as the root of a background command with no lifetime cap
+ *   and bound only the launch RPC.
  * - Other providers detach from a foreground exec via `setsid`/`nohup ... &`.
  */
 export async function launchWriter(
@@ -469,7 +468,8 @@ export async function launchWriter(
   timeoutMs: number,
   providerName?: string,
 ): Promise<void> {
-  if (providerName === 'amber' || sandbox.provider === 'amber') {
+  const nativeBackground = (provider?: string) => provider === 'amber' || provider === 'tangle';
+  if (nativeBackground(providerName) || nativeBackground(sandbox.provider)) {
     await withTimeout(
       sandbox.runCommand(detachedWriterCmd(workdir), { background: true }),
       timeoutMs,
