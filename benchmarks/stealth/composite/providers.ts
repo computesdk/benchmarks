@@ -61,6 +61,7 @@ const SANDBOX_PROVIDERS = [
   'boxlite',
   'amber',
   'codewire',
+  'digitalocean',
   'tangle',
   'superserve',
   'luxor',

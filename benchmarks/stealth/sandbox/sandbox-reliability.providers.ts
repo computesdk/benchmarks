@@ -44,6 +44,7 @@ import { offstage } from '@computesdk/offstage';
 import { boxlite } from '@computesdk/boxlite';
 import { amber } from '@computesdk/amber';
 import { codewire } from '@computesdk/codewire';
+import { digitalocean } from '@computesdk/digitalocean';
 import { tangle } from '@computesdk/tangle';
 import { superserve } from '@computesdk/superserve';
 import { tenki } from '@computesdk/tenki';
@@ -372,6 +373,11 @@ export const providers: ProviderConfig[] = [
     requiredEnvVars: ['CODEWIRE_API_KEY'],
     createCompute: () => codewire({ apiKey: process.env.CODEWIRE_API_KEY! }),
     supportsCreateNameOption: true,
+  },
+  {
+    name: 'digitalocean',
+    requiredEnvVars: ['DIGITALOCEAN_ACCESS_TOKEN'],
+    createCompute: () => digitalocean({ token: process.env.DIGITALOCEAN_ACCESS_TOKEN! }),
   },
   {
     name: 'tangle',

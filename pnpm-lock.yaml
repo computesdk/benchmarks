@@ -103,6 +103,9 @@ importers:
       '@computesdk/daytona':
         specifier: ^1.7.62
         version: 1.7.62(@opentelemetry/api@1.10.0)(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+      '@computesdk/digitalocean':
+        specifier: ^1.0.2
+        version: 1.0.2
       '@computesdk/e2b':
         specifier: ^1.7.80
         version: 1.7.80
@@ -930,6 +933,10 @@ packages:
 
   '@computesdk/daytona@1.7.62':
     resolution: {integrity: sha512-w8ALf42oiif+4yKaitkoHGYMZRZsOC2Yafl4kxE5yB8eep5GJLCMrcWH11jjZC1WyX26vm+cXuFWBoXkvEj8tQ==}
+
+  '@computesdk/digitalocean@1.0.2':
+    resolution: {integrity: sha512-q+5vIYqESBGTduSsmtSV44iPWTnC0PSUY8mTMH7h1mW95grzORNlC0zLY5HYfHRQKXIijdWr3syZU9ap3OJoqw==}
+    engines: {node: '>=20.10.0'}
 
   '@computesdk/e2b@1.7.80':
     resolution: {integrity: sha512-j0N3+GvPWNuD6Xbd2x37pPOSKkrFfBml7KZjDQlxOePspaZkRoC+vxnBHH5GSowjiACcwpNDGrbhmAjS2r9GFw==}
@@ -6986,6 +6993,11 @@ snapshots:
       - debug
       - supports-color
       - utf-8-validate
+
+  '@computesdk/digitalocean@1.0.2':
+    dependencies:
+      '@computesdk/provider': 2.1.39
+      computesdk: 4.1.33
 
   '@computesdk/e2b@1.7.80':
     dependencies:
