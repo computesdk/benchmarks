@@ -63,6 +63,14 @@ import type { ProviderConfig } from './types.js';
  * Direct mode providers use ComputeSDK's open source package directly.
  * Automatic mode providers route through the ComputeSDK gateway.
  */
+/**
+ * Luxor's compute config, shared so a suite can add options (such as `user`)
+ * without copying the rest of it.
+ */
+export function luxorCompute(options: { user?: string } = {}) {
+  return tenki({ apiKey: process.env.TENKI_API_KEY!, ...options });
+}
+
 export const providers: ProviderConfig[] = [
   // --- Direct mode (provider SDK packages) ---
   {
@@ -430,7 +438,7 @@ export const providers: ProviderConfig[] = [
   {
     name: 'luxor',
     requiredEnvVars: ['TENKI_API_KEY'],
-    createCompute: () => tenki({ apiKey: process.env.TENKI_API_KEY! }),
+    createCompute: () => luxorCompute(),
   },
   {
     name: 'tensorlake',

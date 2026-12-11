@@ -32,7 +32,7 @@ import {
   type BenchmarkRunOutcome,
   type BenchmarkScoringConfig,
 } from '@benchsdk/runner';
-import { providers } from './providers.js';
+import { luxorCompute, providers } from './providers.js';
 import type { ProviderConfig, ProviderCapabilityMatrix } from './types.js';
 import {
   CAPABILITY_CHECKS,
@@ -119,13 +119,27 @@ const scoringMetrics: BenchmarkScoringConfig['metrics'] = [
   { key: 'checksPassedPct', label: 'Supported %', unit: 'score', ceiling: 100, higherIsBetter: true, weights: { median: 0, p95: 0, p99: 0 } },
 ];
 
+/**
+ * Luxor runs commands as the image's non-root user (`tenki`) by default, and
+ * docker-preflight.sh does not use sudo, so the probe would report the user's
+ * privileges rather than the VM's. For this suite only, Luxor runs as root
+ * through the provider's `user` option; other suites keep the default user
+ * (HOME, file ownership). The task fails a probe that did not run as root and
+ * records the user in the run's meta.
+ */
+const RUN_AS_ROOT = new Set(['luxor']);
+
+const participants: ProviderConfig[] = providers.map((p) =>
+  p.name === 'luxor' ? { ...p, createCompute: () => luxorCompute({ user: 'root' }) } : p,
+);
+
 export const config = defineBenchmarkConfig({
   benchmarkSlug: process.env.BENCHMARK_SLUG ?? 'os-capabilities',
   benchmarkName: process.env.BENCHMARK_NAME ?? 'Sandbox OS Capabilities',
   concurrency: 1,
   // Each iteration is a complete probe in a fresh sandbox — no shared state.
   iterations: 3,
-  participants: providers,
+  participants,
   dimensions: {
     script: 'docker-preflight.sh',
     capabilities: CAPABILITY_CHECKS.map((c) => c.key).join(','),
@@ -213,6 +227,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
   let failedStage = 'create';
   let failure: { stage: string; message: string } | undefined;
   const meta: Record<string, number | string | boolean> = { taskIndex };
+  if (RUN_AS_ROOT.has(p.name)) meta.runAsUser = 'root';
   const asyncErrors: AsyncSdkError[] = [];
   const rStart = performance.now();
   measure({ taskIndex });
@@ -281,6 +296,12 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         parsed = parsePreflightOutput(rawOutput, res.exitCode);
         if (parsed.checksTotal === 0) {
           throw new Error(`probe_empty: preflight produced no verdict lines (exit ${res.exitCode}) — output: ${rawOutput.slice(0, 300)}`);
+        }
+        if (RUN_AS_ROOT.has(p.name) && !parsed.capabilities.root) {
+          // Not a capability result: the provider ignored the run-as-root
+          // option (e.g. an older adapter), so the probe measured another user.
+          parsed = undefined;
+          throw new Error('not_root: the preflight did not run as root although this suite runs this provider as root');
         }
         meta.preflightRan = true;
         meta.dockerdReady = res.exitCode === 0;
