@@ -129,6 +129,8 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   sfcompute: { mechanism: 'image', resolve: artifact('sfcompute', (ref) => ({ image: ref })) },
   // boxlite's create() boots an OCI `image` ref directly.
   boxlite: { mechanism: 'image', resolve: image() },
+  // codewire's create() boots an OCI container `image` ref directly.
+  codewire: { mechanism: 'image', resolve: image() },
   // buddy maps image → its `os` field; only the two Ubuntu refs are valid,
   // which is all REFERENCE_IMAGE needs.
   buddy: { mechanism: 'image', resolve: image() },

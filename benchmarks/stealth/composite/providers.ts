@@ -60,6 +60,7 @@ const SANDBOX_PROVIDERS = [
   'offstage',
   'boxlite',
   'amber',
+  'codewire',
   'tangle',
   'superserve',
   'luxor',
