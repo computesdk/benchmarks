@@ -8,18 +8,18 @@ name: Sandbox TTI Benchmark
 # computesdk:secrets=AWS_SESSION_TOKEN, BEAM_TOKEN, BEAM_WORKSPACE_ID, BENCHMARKS_PLATFORM_API_KEY, BL_API_KEY
 # computesdk:secrets=BL_WORKSPACE, BOAT_API_KEY, BOXLITE_API_KEY, BRIQ_API_KEY, BUDDY_PROJECT, BUDDY_TOKEN
 # computesdk:secrets=BUDDY_WORKSPACE, CLOUDFLARE_SANDBOX_URL, CLOUD_RUN_SANDBOX_SECRET, CLOUD_RUN_SANDBOX_URL
-# computesdk:secrets=CREATEOS_SANDBOX_API_KEY, CSB_API_KEY, DAYTONA_API_KEY, DECLAW_API_KEY, E2B_API_KEY
-# computesdk:secrets=EC2_FIRECRAB_MICRO_NETWORK, EC2_FIRECRAB_SSH_KEY, EC2_FIRECRAB_SSH_TARGETS, EC2_FIRECRAB_TEMPLATE
-# computesdk:secrets=FIRECRAB_AMI_ID, FIRECRAB_INSTANCE_TYPE, FIRECRAB_KEY_NAME, FIRECRAB_REPO_TOKEN, FIRECRAB_SG_ID
-# computesdk:secrets=FIRECRAB_SSH_USER, FIRECRAB_SUBNET_ID, FREESTYLE_API_KEY, GMN_API_HOST, GMN_TOKEN
-# computesdk:secrets=GRAVIXLAYER_API_KEY, GROUNDBOX_API_KEY, HEAVEN_API_KEY, HOPX_API_KEY, ISORUN_API_KEY, KOSA8_API_KEY
-# computesdk:secrets=KUBI_API_KEY, LIGHTNING_API_KEY, LITHOSBOX_API_KEY, MIOSA_API_KEY, MODAL_TOKEN_ID
-# computesdk:secrets=MODAL_TOKEN_SECRET, MOSAIC_API_TOKEN, MOSAIC_API_URL, MSB_API_KEY, NORTHFLANK_PROJECT_ID
-# computesdk:secrets=NORTHFLANK_TOKEN, NOVITA_API_KEY, OFFSTAGE_API_KEY, OPENCOMPUTER_API_KEY, OPENCOMPUTER_API_URL
-# computesdk:secrets=ORBLE_API_KEY, PETHOST_TOKEN, PROMIGENCE_API_KEY, RAILWAY_API_TOKEN, RAILWAY_ENVIRONMENT_ID
-# computesdk:secrets=RUNLOOP_API_KEY, RUN_CLOUD_API_KEY, SAIL_API_KEY, SANDBOX0_TOKEN, SANDBOX_API_KEY, SPRITES_TOKEN
-# computesdk:secrets=STYNE_API_KEY, SUPERSERVE_API_KEY, TANGLE_API_KEY, TENKI_API_KEY, TENSORLAKE_API_KEY
-# computesdk:secrets=UPSTASH_BOX_API_KEY, VERCEL_PROJECT_ID, VERCEL_TEAM_ID, VERCEL_TOKEN
+# computesdk:secrets=CODEWIRE_API_KEY, CREATEOS_SANDBOX_API_KEY, CSB_API_KEY, DAYTONA_API_KEY, DECLAW_API_KEY
+# computesdk:secrets=DIGITALOCEAN_ACCESS_TOKEN, E2B_API_KEY, EC2_FIRECRAB_MICRO_NETWORK, EC2_FIRECRAB_SSH_KEY
+# computesdk:secrets=EC2_FIRECRAB_SSH_TARGETS, EC2_FIRECRAB_TEMPLATE, FIRECRAB_AMI_ID, FIRECRAB_INSTANCE_TYPE
+# computesdk:secrets=FIRECRAB_KEY_NAME, FIRECRAB_REPO_TOKEN, FIRECRAB_SG_ID, FIRECRAB_SSH_USER, FIRECRAB_SUBNET_ID
+# computesdk:secrets=FREESTYLE_API_KEY, GMN_API_HOST, GMN_TOKEN, GRAVIXLAYER_API_KEY, GROUNDBOX_API_KEY, HEAVEN_API_KEY
+# computesdk:secrets=HOPX_API_KEY, ISORUN_API_KEY, KOSA8_API_KEY, KUBI_API_KEY, LIGHTNING_API_KEY, LITHOSBOX_API_KEY
+# computesdk:secrets=MIOSA_API_KEY, MODAL_TOKEN_ID, MODAL_TOKEN_SECRET, MOSAIC_API_TOKEN, MOSAIC_API_URL, MSB_API_KEY
+# computesdk:secrets=NORTHFLANK_PROJECT_ID, NORTHFLANK_TOKEN, NOVITA_API_KEY, OFFSTAGE_API_KEY, OPENCOMPUTER_API_KEY
+# computesdk:secrets=OPENCOMPUTER_API_URL, ORBLE_API_KEY, PETHOST_TOKEN, PROMIGENCE_API_KEY, RAILWAY_API_TOKEN
+# computesdk:secrets=RAILWAY_ENVIRONMENT_ID, RUNLOOP_API_KEY, RUN_CLOUD_API_KEY, SAIL_API_KEY, SANDBOX0_TOKEN
+# computesdk:secrets=SANDBOX_API_KEY, SPRITES_TOKEN, STYNE_API_KEY, SUPERSERVE_API_KEY, TANGLE_API_KEY, TENKI_API_KEY
+# computesdk:secrets=TENSORLAKE_API_KEY, UPSTASH_BOX_API_KEY, VERCEL_PROJECT_ID, VERCEL_TEAM_ID, VERCEL_TOKEN
 
 on:
   push:
@@ -151,6 +151,8 @@ jobs:
             offstage
             boxlite
             amber
+            codewire
+            digitalocean
             tangle
             superserve
             luxor
@@ -364,6 +366,18 @@ jobs:
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "amber" ]; then
             . benchmarks/scripts/load-vault-secrets.sh '^(AMBER_API_KEY)'
+          fi
+
+          # codewire's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "codewire" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(CODEWIRE_API_KEY)'
+          fi
+
+          # digitalocean's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "digitalocean" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(DIGITALOCEAN_ACCESS_TOKEN)'
           fi
 
           # tangle's credential is loaded only in its own leg, not through the

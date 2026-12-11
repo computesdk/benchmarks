@@ -33,6 +33,7 @@ import {
   settings as blaxelSettings,
   type ImageTag as BlaxelImageTag,
 } from '@blaxel/core';
+import { digitalocean } from '@computesdk/digitalocean';
 import { gravixlayer } from '@computesdk/gravixlayer';
 import { mosaic } from '@computesdk/mosaic';
 import { novita } from '@computesdk/novita';
@@ -212,6 +213,16 @@ async function buildE2bStyle(opts: { apiKey: string; domain?: string }): Promise
 
 const MATERIALIZERS: Record<string, () => Promise<{ ref: string; note?: string } | null>> = {
   // --- template-mechanism providers ---
+  async digitalocean() {
+    needEnv('DIGITALOCEAN_ACCESS_TOKEN');
+    const t = (await digitalocean({
+      token: process.env.DIGITALOCEAN_ACCESS_TOKEN!,
+    }).template!.create({ name: ARTIFACT_NAME, sourceOciRef: REFERENCE_IMAGE } as any)) as {
+      id?: string;
+    };
+    if (!t?.id) throw new Error('digitalocean template create returned no template id');
+    return { ref: t.id };
+  },
   async e2b() {
     needEnv('E2B_API_KEY');
     return { ref: await buildE2bStyle({ apiKey: process.env.E2B_API_KEY! }) };

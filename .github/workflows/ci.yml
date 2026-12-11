@@ -55,6 +55,9 @@ jobs:
       - name: Test Tangle Dax image selection
         run: node --import tsx --test benchmarks/sandbox/tangle-dax-options.test.ts
 
+      - name: Verify unprivileged Dax rejects unsigned Debian indexes
+        run: bash benchmarks/scripts/dax-prepared-debian.test.sh
+
       - name: Test Wikipedia browser setup
         run: node --import tsx --test benchmarks/browser/wikipedia.test.ts
 

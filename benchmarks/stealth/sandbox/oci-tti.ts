@@ -129,6 +129,8 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   sfcompute: { mechanism: 'image', resolve: artifact('sfcompute', (ref) => ({ image: ref })) },
   // boxlite's create() boots an OCI `image` ref directly.
   boxlite: { mechanism: 'image', resolve: image() },
+  // codewire's create() boots an OCI container `image` ref directly.
+  codewire: { mechanism: 'image', resolve: image() },
   // buddy maps image → its `os` field; only the two Ubuntu refs are valid,
   // which is all REFERENCE_IMAGE needs.
   buddy: { mechanism: 'image', resolve: image() },
@@ -177,6 +179,9 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   // refs, so materialize builds the template and create takes its UUID via
   // templateId → fromTemplate.
   superserve: { mechanism: 'template', resolve: artifact('superserve', (ref) => ({ templateId: ref })) },
+  // digitalocean builds templates from an OCI ref via template.create({ sourceOciRef })
+  // and boots them with create({ templateId }).
+  digitalocean: { mechanism: 'template', resolve: artifact('digitalocean', (ref) => ({ templateId: ref })) },
   // amber has no registry pull: the reference image is prebuilt on its hosts
   // as template `ubuntu-24-04` (template names allow no ':' or '.'), and
   // templateId → template on create. Nothing to materialize.
