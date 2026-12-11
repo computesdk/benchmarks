@@ -50,8 +50,8 @@ importers:
         specifier: ^0.1.14
         version: 0.1.14
       '@computesdk/amber':
-        specifier: ^1.0.2
-        version: 1.0.2
+        specifier: ^1.0.4
+        version: 1.0.4
       '@computesdk/anchorbrowser':
         specifier: ^0.2.33
         version: 0.2.33(bufferutil@4.2.0)(utf-8-validate@6.0.6)
@@ -236,8 +236,8 @@ importers:
         specifier: ^1.1.3
         version: 1.1.3(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(bare-buffer@3.7.2)
       '@computesdk/tenki':
-        specifier: ^0.1.32
-        version: 0.1.32(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+        specifier: ^0.1.42
+        version: 0.1.42(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@computesdk/tensorlake':
         specifier: ^0.1.51
         version: 0.1.51(bufferutil@4.2.0)(utf-8-validate@6.0.6)
@@ -859,8 +859,8 @@ packages:
   '@computesdk/agent37@0.1.14':
     resolution: {integrity: sha512-eZYoxQiCvw70hqpP5F0zNQlay9wEQUEMzH1tmvJm0xqPNYmwqLVFfyfGNVNcy3jxz8b9p6/iUNfA8xXzvRJM/Q==}
 
-  '@computesdk/amber@1.0.2':
-    resolution: {integrity: sha512-MYJrRgrdcOoO27yRnSjE/yTncpspWJwSM9KfojN6449Gb5AHdf+yoWQwLOzGPG0i7/DoX5pi0FvIjT05ErjZxg==}
+  '@computesdk/amber@1.0.4':
+    resolution: {integrity: sha512-u9V0oIFH64wge5ONn0MIbkURg9jCAeyDLerkmgqhODL/V0IjjkVCXiyeaEkIMv6g0/4N6dUc/5D7aisbPoloww==}
 
   '@computesdk/anchorbrowser@0.2.33':
     resolution: {integrity: sha512-takpqyOQ0f8Sb4HHtGHbvrQ34bAGklMAMrXiY+sjKVkeaYTYSokXHOMnb3ayoqZKObS4FMe98A0mVEY2Nj0m4w==}
@@ -1084,8 +1084,8 @@ packages:
     resolution: {integrity: sha512-1PmvmvKnlxwl7OMLJDPfvm2saivZqn2xlweRwhzXRY+WpTYouKRdoo0pR5Uqo3bzgDr5mT/qBe8jXd80QSzMWQ==}
     engines: {node: '>=20.19.0'}
 
-  '@computesdk/tenki@0.1.32':
-    resolution: {integrity: sha512-t5lytuulp8+0GkOgwXz9BXtdPPTGdqda+oje4k1Hut5Xe2oQ9YouDHTLA9dnOh90Nh5Sbjpck2WThcIKKD0aXw==}
+  '@computesdk/tenki@0.1.42':
+    resolution: {integrity: sha512-aYWSJnr/mUcbatviDSbG86XLj3SnuPpOpqXE+kBug6I1IrZ/huaRu6GrhKwmxf75ir9fgpFSDgIk2PQngAsotw==}
     engines: {node: '>=22'}
 
   '@computesdk/tensorlake@0.1.51':
@@ -1842,8 +1842,8 @@ packages:
     resolution: {integrity: sha512-9I2Zn6+NJLfaGoz9jN3lpwDgAYvfGeNYdbAIjJOqzs4Tpc+VU3Jqq4IofSUBKajiDS8k9fZIg18/z13mpk1bsA==}
     engines: {node: '>=8'}
 
-  '@luxorai/sandbox@1.9.0':
-    resolution: {integrity: sha512-w3juvUOFi1UVbxzI+mNqr637Xla+hfUvRL7vvpKP264CxYTFXqpYTSZu7XVfW3gEYPvKoLuOkm/QVe/O/6bKzA==}
+  '@luxorai/sandbox@1.12.0':
+    resolution: {integrity: sha512-6VWePlj82WOW+s5P4pWn3wFTJNeAF5eLJALDqVthE+LhGMgT9rQETPYkFJrcyCV420kHqNYCmUH5AMhXHlG1Gg==}
     engines: {node: '>=22'}
 
   '@manypkg/find-root@1.1.0':
@@ -6796,7 +6796,7 @@ snapshots:
       '@computesdk/provider': 2.1.31
       computesdk: 4.1.25
 
-  '@computesdk/amber@1.0.2':
+  '@computesdk/amber@1.0.4':
     dependencies:
       '@computesdk/provider': 2.1.38
       computesdk: 4.1.32
@@ -7293,11 +7293,11 @@ snapshots:
       - react-native-b4a
       - viem
 
-  '@computesdk/tenki@0.1.32(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+  '@computesdk/tenki@0.1.42(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
-      '@computesdk/provider': 2.1.31
-      '@luxorai/sandbox': 1.9.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
-      computesdk: 4.1.25
+      '@computesdk/provider': 2.1.38
+      '@luxorai/sandbox': 1.12.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+      computesdk: 4.1.32
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -7923,7 +7923,7 @@ snapshots:
 
   '@lukeed/ms@2.0.2': {}
 
-  '@luxorai/sandbox@1.9.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+  '@luxorai/sandbox@1.12.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
       '@bufbuild/protobuf': 2.12.1
       '@connectrpc/connect': 2.1.2(@bufbuild/protobuf@2.12.1)

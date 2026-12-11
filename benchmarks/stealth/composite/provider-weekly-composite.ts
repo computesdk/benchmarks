@@ -135,6 +135,8 @@ export interface BenchWeekScore {
 export interface WeeklyAggregate {
   weeklyComposite: number | null;
   dailyComposites: number[];
+  /** The daily composite per input day, aligned with `days`; null where the day didn't count. */
+  dailyByIndex: (number | null)[];
   daysWithData: number;
   /**
    * Days with no real score where at least one bench row was excluded by a
@@ -154,6 +156,7 @@ export interface WeeklyAggregate {
  */
 export function aggregateWeek(days: BenchDay[][], options: AggregateOptions): WeeklyAggregate {
   const dailyComposites: number[] = [];
+  const dailyByIndex: (number | null)[] = [];
   const groupDaily = new Map<string, number[]>();
   const benchValues = new Map<string, { group: string; values: number[]; real: number; filled: number }>();
 
@@ -162,6 +165,7 @@ export function aggregateWeek(days: BenchDay[][], options: AggregateOptions): We
   for (const day of days) {
     if (!day.some((bench) => bench.score !== null)) {
       if (day.some((bench) => bench.excluded)) daysExcluded++;
+      dailyByIndex.push(null);
       continue;
     }
     const groupValues = new Map<string, number[]>();
@@ -188,7 +192,9 @@ export function aggregateWeek(days: BenchDay[][], options: AggregateOptions): We
       groupAverages.push(avg);
       groupDaily.set(group, [...(groupDaily.get(group) ?? []), avg]);
     }
-    dailyComposites.push(average(groupAverages));
+    const daily = average(groupAverages);
+    dailyComposites.push(daily);
+    dailyByIndex.push(daily);
   }
 
   const groupScores: Record<string, number> = {};
@@ -199,6 +205,7 @@ export function aggregateWeek(days: BenchDay[][], options: AggregateOptions): We
   return {
     weeklyComposite: dailyComposites.length ? average(dailyComposites) : null,
     dailyComposites,
+    dailyByIndex,
     daysWithData: dailyComposites.length,
     daysExcluded,
     groupScores,
@@ -295,8 +302,23 @@ export interface MatrixDataset {
   cells: Record<string, Record<string, MatrixCell>>;
   cards: Record<
     string,
-    { headline?: { label: string; value: number | string }; facts: { label: string; value: string }[] }
+    {
+      headline?: { label: string; value: number | string };
+      facts: { label: string; value: string }[];
+      /** The composite for each single UTC day in the window: YYYY-MM-DD → score. */
+      daily?: Record<string, number>;
+    }
   >;
+}
+
+/** `dailyByDay` from a task's data, kept only when it's a day → finite score map. */
+function dailyCard(raw: unknown): { daily?: Record<string, number> } {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {};
+  const daily: Record<string, number> = {};
+  for (const [day, value] of Object.entries(raw)) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(day) && typeof value === 'number' && Number.isFinite(value)) daily[day] = value;
+  }
+  return Object.keys(daily).length > 0 ? { daily } : {};
 }
 
 /**
@@ -376,6 +398,7 @@ export function buildMatrixDataset(
           ? [{ label: 'Benchmarks counted as 0', value: String(data.benchmarksZeroFilled) }]
           : []),
       ],
+      ...dailyCard(data.dailyByDay),
     };
   }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Cold OpenCode clone/install/typecheck benchmark for a fresh VM.
-# Supports Debian/Ubuntu (apt), RHEL/Fedora (dnf), and Alpine (apk) on x86_64 or aarch64.
+# Cold OpenCode clone/install/typecheck benchmark for a fresh VM or sandbox.
+# Supports Linux (apt, dnf, apk) and macOS (Darwin) on x86_64 or arm64/aarch64.
 
 set -euo pipefail
 
@@ -15,42 +15,81 @@ KEEP_ROOT="${BENCH_KEEP_ROOT:-false}"
 PROVIDER="${BENCH_PROVIDER:-unknown}"
 REGION="${BENCH_REGION:-unknown}"
 
-# Detect architecture for Node.js and Bun downloads.
-# x86_64  -> Node: linux-x64, Bun: bun-linux-x64-baseline.zip (path: bun-linux-x64-baseline/bun)
-# aarch64 -> Node: linux-arm64, Bun: bun-linux-aarch64.zip   (path: bun-linux-aarch64/bun)
+# Detect OS and architecture for Node.js and Bun downloads.
+OS="$(uname -s)"
 ARCH="$(uname -m)"
-case "$ARCH" in
-  x86_64)
-    NODE_ARCH="linux-x64"
-    BUN_ARCH="x64"
-    BUN_BASELINE_SUFFIX="-baseline"
+case "$OS" in
+  Linux)
+    BUN_OS="linux"
+    case "$ARCH" in
+      x86_64)
+        NODE_ARCH="linux-x64"
+        BUN_ARCH="x64"
+        BUN_BASELINE_SUFFIX="-baseline"
+        ;;
+      aarch64|arm64)
+        NODE_ARCH="linux-arm64"
+        BUN_ARCH="aarch64"
+        BUN_BASELINE_SUFFIX=""
+        ;;
+      *)
+        printf 'BENCH_ERROR\tprepare\tunsupported_arch_%s\n' "$ARCH" >&2
+        exit 1
+        ;;
+    esac
     ;;
-  aarch64|arm64)
-    NODE_ARCH="linux-arm64"
-    BUN_ARCH="aarch64"
-    BUN_BASELINE_SUFFIX=""
+  Darwin)
+    BUN_OS="darwin"
+    # Under Rosetta 2 on Apple Silicon, `uname -m` reports x86_64 even though
+    # native arm64 binaries can run directly; switch to arm64 assets instead of
+    # benchmarking translated x64 binaries.
+    if [[ "$ARCH" == "x86_64" && "$(sysctl -n sysctl.proc_translated 2>/dev/null || true)" == "1" ]]; then
+      ARCH="arm64"
+    fi
+    case "$ARCH" in
+      x86_64)
+        NODE_ARCH="darwin-x64"
+        BUN_ARCH="x64"
+        BUN_BASELINE_SUFFIX="-baseline"
+        ;;
+      aarch64|arm64)
+        NODE_ARCH="darwin-arm64"
+        BUN_ARCH="aarch64"
+        BUN_BASELINE_SUFFIX=""
+        ;;
+      *)
+        printf 'BENCH_ERROR\tprepare\tunsupported_arch_%s\n' "$ARCH" >&2
+        exit 1
+        ;;
+    esac
     ;;
   *)
-    printf 'BENCH_ERROR\tprepare\tunsupported_arch_%s\n' "$ARCH" >&2
+    printf 'BENCH_ERROR\tprepare\tunsupported_os_%s\n' "$OS" >&2
     exit 1
     ;;
 esac
-# Detect the C library. Alpine (and other minimal images) ship musl instead of
-# glibc, and Bun publishes separate `-musl` release assets that must be used
-# there — the default glibc binary segfaults on musl. Node.js has no official
-# musl build, but Alpine images ship Node pre-installed, so prepare() reuses it.
+
+# Detect the C library on Linux. Alpine (and other minimal images) ship musl
+# instead of glibc, and Bun publishes separate `-musl` release assets that must
+# be used there — the default glibc binary segfaults on musl. Node.js has no
+# official musl build, but Alpine images ship Node pre-installed, so prepare()
+# reuses it.
 BUN_MUSL_SUFFIX=""
-if [ -f /lib/ld-musl-x86_64.so.1 ] || [ -f /lib/ld-musl-aarch64.so.1 ] || (ldd --version 2>&1 | grep -qi musl); then
-  BUN_MUSL_SUFFIX="-musl"
+if [[ "$OS" == "Linux" ]]; then
+  if [ -f /lib/ld-musl-x86_64.so.1 ] || [ -f /lib/ld-musl-aarch64.so.1 ] || (ldd --version 2>&1 | grep -qi musl); then
+    BUN_MUSL_SUFFIX="-musl"
+  fi
 fi
 
-BUN_FILENAME="bun-linux-${BUN_ARCH}${BUN_MUSL_SUFFIX}${BUN_BASELINE_SUFFIX}.zip"
-BUN_INTERNAL_PATH="bun-linux-${BUN_ARCH}${BUN_MUSL_SUFFIX}${BUN_BASELINE_SUFFIX}/bun"
+BUN_FILENAME="bun-${BUN_OS}-${BUN_ARCH}${BUN_MUSL_SUFFIX}${BUN_BASELINE_SUFFIX}.zip"
+BUN_INTERNAL_PATH="bun-${BUN_OS}-${BUN_ARCH}${BUN_MUSL_SUFFIX}${BUN_BASELINE_SUFFIX}/bun"
 
 # Detect the available package manager (apt-get on Debian/Ubuntu, dnf on
-# RHEL/Fedora, apk on Alpine).
+# RHEL/Fedora, apk on Alpine, or preinstalled toolchain on macOS).
 PKG_MANAGER=""
-if command -v apt-get >/dev/null 2>&1; then
+if [[ "$OS" == "Darwin" ]]; then
+  PKG_MANAGER="darwin"
+elif command -v apt-get >/dev/null 2>&1; then
   PKG_MANAGER="apt"
 elif command -v dnf >/dev/null 2>&1; then
   PKG_MANAGER="dnf"
@@ -61,18 +100,36 @@ else
   exit 1
 fi
 
-declare -A PHASE_MS=()
+# Portable phase duration storage (compatible with macOS stock bash 3.2,
+# which does not support `declare -A`).
+set_phase_ms() {
+  printf -v "PHASE_MS_$1" '%s' "$2"
+}
+
+get_phase_ms() {
+  local var="PHASE_MS_$1"
+  printf '%s' "${!var:-}"
+}
 
 # Return a nanosecond epoch timestamp. GNU coreutils `date` supports %N and
-# yields a 19-digit value. BusyBox `date` (Alpine) does not expand %N, emitting
-# only the 10-digit seconds (or a literal "N"), which would collapse every phase
-# delta to 0. In that case fall back to bash's builtin EPOCHREALTIME
-# (seconds.microseconds, locale radix normalized to a dot), padded to ns.
+# yields a 19-digit value. BusyBox `date` (Alpine) and BSD `date` (macOS) do
+# not expand %N; fall back to bash 5 EPOCHREALTIME, zsh/datetime, perl
+# Time::HiRes, or python3 time_ns().
 timestamp() {
-  local ns="$(date +%s%N 2>/dev/null)"
+  local ns
+  ns="$(date +%s%N 2>/dev/null || true)"
   if [[ "$ns" == *[!0-9]* || ${#ns} -lt 19 ]]; then
-    local real="${EPOCHREALTIME/,/.}"
-    ns="${real%.*}${real#*.}000"
+    if [[ -n "${EPOCHREALTIME:-}" ]]; then
+      local real="${EPOCHREALTIME/,/.}"
+      local frac="${real#*.}000000000"
+      ns="${real%.*}${frac:0:9}"
+    elif command -v zsh >/dev/null 2>&1; then
+      ns="$(LC_ALL=C zsh -f -c 'zmodload zsh/datetime; r=${EPOCHREALTIME/,/.}; f=${r#*.}000000000; printf "%s%s" "${r%.*}" "${f:0:9}"')"
+    elif command -v perl >/dev/null 2>&1; then
+      ns="$(LC_ALL=C perl -MTime::HiRes=time -e 'printf "%.0f", time()*1e9')"
+    elif command -v python3 >/dev/null 2>&1; then
+      ns="$(python3 -c 'import time; print(time.time_ns())')"
+    fi
   fi
   printf '%s' "$ns"
 }
@@ -80,15 +137,16 @@ timestamp() {
 phase() {
   local name="$1"
   shift
-  local start end
+  local start end elapsed
   start="$(timestamp)"
   set +e
   "$@"
   local status=$?
   set -e
   end="$(timestamp)"
-  PHASE_MS["$name"]="$(( (end - start) / 1000000 ))"
-  printf 'BENCH_PHASE\t%s\t%s\n' "$name" "${PHASE_MS[$name]}"
+  elapsed="$(( (end - start) / 1000000 ))"
+  set_phase_ms "$name" "$elapsed"
+  printf 'BENCH_PHASE\t%s\t%s\n' "$name" "$elapsed"
   if [[ "$status" -ne 0 ]]; then printf 'BENCH_FAIL\t%s\n' "$name"; fi
   return "$status"
 }
@@ -97,22 +155,50 @@ seconds() {
   awk -v milliseconds="${1:-0}" 'BEGIN { printf "%.3fs", milliseconds / 1000 }'
 }
 
+cpu_model() {
+  if [[ "$OS" == "Darwin" ]]; then
+    sysctl -n machdep.cpu.brand_string 2>/dev/null || printf 'Apple Silicon'
+  else
+    awk -F: '/model name/{gsub(/^[ \t]+/, "", $2); print $2; exit}' /proc/cpuinfo
+  fi
+}
+
+memory_kib() {
+  if [[ "$OS" == "Darwin" ]]; then
+    sysctl -n hw.memsize | awk '{printf "%.0f", $1 / 1024}'
+  else
+    awk '/MemTotal/{print $2}' /proc/meminfo
+  fi
+}
+
+memory_gib() {
+  if [[ "$OS" == "Darwin" ]]; then
+    sysctl -n hw.memsize | awk '{printf "%.2f GiB", $1 / 1073741824}'
+  else
+    awk '/MemTotal/{printf "%.2f GiB", $2 / 1048576}' /proc/meminfo
+  fi
+}
+
 render_table() {
   local result="$1"
   local typecheck="—"
   local workload="—"
-  if [[ -n "${PHASE_MS[typecheck]:-}" ]]; then
-    typecheck="$(seconds "${PHASE_MS[typecheck]}")"
+  local clone_ms install_ms typecheck_ms
+  clone_ms="$(get_phase_ms clone)"
+  install_ms="$(get_phase_ms install)"
+  typecheck_ms="$(get_phase_ms typecheck)"
+  if [[ -n "$typecheck_ms" ]]; then
+    typecheck="$(seconds "$typecheck_ms")"
   fi
   if [[ "$result" == "✅" ]]; then
-    workload="$(seconds "$(( ${PHASE_MS[clone]} + ${PHASE_MS[install]} + ${PHASE_MS[typecheck]} ))")"
-  elif [[ -n "${PHASE_MS[typecheck]:-}" ]]; then
+    workload="$(seconds "$(( ${clone_ms:-0} + ${install_ms:-0} + ${typecheck_ms:-0} ))")"
+  elif [[ -n "$typecheck_ms" ]]; then
     typecheck="${typecheck} (failed)"
   fi
   local memory
-  memory="$(awk '/MemTotal/{printf "%.2f GiB", $2 / 1048576}' /proc/meminfo)"
-  local cpu_model
-  cpu_model="$(awk -F: '/model name/{gsub(/^[ \t]+/, "", $2); print $2; exit}' /proc/cpuinfo)"
+  memory="$(memory_gib)"
+  local model
+  model="$(cpu_model)"
   printf '\n| Provider | CPU / RAM | Region / CPU | Clone | Install | Typecheck | Workload total | Result |\n'
   printf '|---|---|---|---:|---:|---:|---:|---|\n'
   printf '| **%s** | %s CPU / %s | %s, %s | %s | %s | %s | %s | %s |\n' \
@@ -120,20 +206,21 @@ render_table() {
     "$(getconf _NPROCESSORS_ONLN)" \
     "$memory" \
     "$REGION" \
-    "$cpu_model" \
-    "$(seconds "${PHASE_MS[clone]:-0}")" \
-    "$(seconds "${PHASE_MS[install]:-0}")" \
+    "$model" \
+    "$(seconds "${clone_ms:-0}")" \
+    "$(seconds "${install_ms:-0}")" \
     "$typecheck" \
     "$workload" \
     "$result"
 }
 
-SUDO=()
-apt_state=
+LOCAL_NODE_PREFIX=""
+USE_SUDO=false
+apt_state=""
 prepared_debian=false
-if [[ "$(id -u)" -ne 0 ]]; then
+if [[ "$OS" != Darwin && "$(id -u)" -ne 0 ]]; then
   if command -v sudo >/dev/null && { [[ "$PKG_MANAGER" != apt ]] || sudo -n -l >/dev/null 2>&1; }; then
-    SUDO=(sudo -n)
+    USE_SUDO=true
   elif [[ "$PKG_MANAGER" == apt ]]; then
     prepared_debian=true
   else
@@ -142,10 +229,31 @@ if [[ "$(id -u)" -ne 0 ]]; then
   fi
 fi
 
+run_priv() {
+  if [[ "$USE_SUDO" == "true" ]]; then
+    sudo "$@"
+  else
+    "$@"
+  fi
+}
+
 prepare() {
   case "$PKG_MANAGER" in
+    darwin)
+      local tool
+      for tool in curl git unzip; do
+        if ! command -v "$tool" >/dev/null 2>&1; then
+          printf 'BENCH_ERROR\tprepare\tmissing_tool_%s\n' "$tool" >&2
+          return 1
+        fi
+      done
+      if ! xcode-select -p >/dev/null 2>&1; then
+        printf 'BENCH_ERROR\tprepare\tmissing_xcode_command_line_tools\n' >&2
+        return 1
+      fi
+      ;;
     apt)
-      local apt=("${SUDO[@]}" env DEBIAN_FRONTEND=noninteractive apt-get)
+      local apt=(run_priv env DEBIAN_FRONTEND=noninteractive apt-get)
       local install_options=()
       if [[ "$prepared_debian" == true ]]; then
         # Refresh signed indexes and run the same install resolution. A prepared
@@ -166,13 +274,13 @@ prepare() {
       fi
       ;;
     dnf)
-      "${SUDO[@]}" dnf makecache --quiet
-      "${SUDO[@]}" dnf install -y --allowerasing \
+      run_priv dnf makecache --quiet
+      run_priv dnf install -y --allowerasing \
         bash gcc gcc-c++ make ca-certificates curl git python3 python3-setuptools unzip
       ;;
     apk)
       # build-base is Alpine's meta-package for gcc/g++/make/libc-dev.
-      "${SUDO[@]}" apk add --no-cache \
+      run_priv apk add --no-cache \
         bash build-base ca-certificates curl git python3 py3-setuptools unzip
       ;;
   esac
@@ -195,20 +303,28 @@ prepare() {
       printf 'BENCH_META\tpreinstalled_node_version\t%s\n' "$existing"
     fi
     local archive="node-v${NODE_VERSION}-${NODE_ARCH}.tar.gz"
-    local prefix="/opt/node-v${NODE_VERSION}-${NODE_ARCH}"
+    local prefix
+    if [[ "$OS" == "Darwin" && "$(id -u)" -ne 0 ]]; then
+      prefix="${TMPDIR:-/tmp}/dax-bench-node-v${NODE_VERSION}-${NODE_ARCH}"
+      LOCAL_NODE_PREFIX="$prefix"
+    else
+      prefix="/opt/node-v${NODE_VERSION}-${NODE_ARCH}"
+    fi
     if ! curl -fsSL "https://nodejs.org/download/release/v${NODE_VERSION}/${archive}" -o "/tmp/${archive}"; then
       printf 'BENCH_ERROR\tprepare\tnode_download_failed\n' >&2
       return 1
     fi
-    "${SUDO[@]}" rm -rf "$prefix"
-    "${SUDO[@]}" mkdir -p "$prefix"
-    if ! "${SUDO[@]}" tar -xzf "/tmp/${archive}" --strip-components=1 -C "$prefix"; then
+    run_priv rm -rf "$prefix"
+    run_priv mkdir -p "$prefix"
+    if ! run_priv tar -xzf "/tmp/${archive}" --strip-components=1 -C "$prefix"; then
       printf 'BENCH_ERROR\tprepare\tnode_extract_failed\n' >&2
       return 1
     fi
-    for executable in node npm npx corepack; do
-      "${SUDO[@]}" ln -sfn "$prefix/bin/$executable" "/usr/local/bin/$executable"
-    done
+    if [[ "$OS" != "Darwin" || "$(id -u)" -eq 0 ]]; then
+      for executable in node npm npx corepack; do
+        run_priv ln -sfn "$prefix/bin/$executable" "/usr/local/bin/$executable"
+      done
+    fi
     # A preinstalled node earlier in PATH (/usr/bin, nvm, ...) would still win
     # over the /usr/local/bin symlinks, so put the pinned one first.
     export PATH="$prefix/bin:$PATH"
@@ -289,8 +405,8 @@ disk() {
 
 clear_caches() {
   rm -rf "$ROOT"
-  "${SUDO[@]}" sync
-  if "${SUDO[@]}" sh -c 'echo 3 > /proc/sys/vm/drop_caches' 2>/dev/null; then
+  run_priv sync
+  if [[ "$OS" == "Linux" ]] && run_priv sh -c 'echo 3 > /proc/sys/vm/drop_caches' 2>/dev/null; then
     printf 'BENCH_CACHE\tguest_page_cache\tdropped\n'
   else
     printf 'BENCH_CACHE\tguest_page_cache\tunavailable\n'
@@ -305,6 +421,9 @@ cleanup() {
   [[ -z "$apt_state" ]] || rm -rf -- "$apt_state"
   if [[ "$KEEP_ROOT" != "true" ]]; then
     rm -rf "$ROOT"
+    if [[ -n "$LOCAL_NODE_PREFIX" ]]; then
+      rm -rf "$LOCAL_NODE_PREFIX"
+    fi
   fi
   exit "$status"
 }
@@ -316,6 +435,10 @@ trap cleanup EXIT INT TERM
 # quota when one is set (containers that see the host's CPUs but are throttled
 # to fewer).
 usable_cpus() {
+  if [[ "$OS" == "Darwin" ]]; then
+    sysctl -n hw.ncpu 2>/dev/null || getconf _NPROCESSORS_ONLN
+    return
+  fi
   local cpus quota period limit rel dir root
   cpus="$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN)"
   # Every level from this process's cgroup up to the mount root can set a quota;
@@ -372,8 +495,8 @@ export TURBO_TELEMETRY_DISABLED=1
 printf 'BENCH_META\tcommit\t%s\n' "$COMMIT"
 printf 'BENCH_META\tarchitecture\t%s\n' "$(uname -m)"
 printf 'BENCH_META\tkernel\t%s\n' "$(uname -sr)"
-printf 'BENCH_META\tcpu_model\t%s\n' "$(awk -F: '/model name/{gsub(/^[ \t]+/, "", $2); print $2; exit}' /proc/cpuinfo)"
-printf 'BENCH_META\tmemory_kib\t%s\n' "$(awk '/MemTotal/{print $2}' /proc/meminfo)"
+printf 'BENCH_META\tcpu_model\t%s\n' "$(cpu_model)"
+printf 'BENCH_META\tmemory_kib\t%s\n' "$(memory_kib)"
 
 if ! phase bun_download download_bun; then
   render_table "❌ Bun download"
