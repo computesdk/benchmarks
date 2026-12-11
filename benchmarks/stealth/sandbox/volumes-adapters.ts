@@ -160,14 +160,13 @@ const CREATE_MOUNT_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageCla
   { provider: 'gravixlayer', storageClass: 'object' },  // managed bucket mounts
   { provider: 'groundbox', storageClass: 'unknown' },   // attached at create only
   { provider: 'lithosbox', storageClass: 'block' },     // block volume, attached at create only
+  { provider: 'miosa', storageClass: 'block' },         // SOMA create-time block volume mount
   { provider: 'tensorlake', storageClass: 'unknown' },  // TLFS
 ];
 
 const RUNTIME_ATTACH_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageClass'>> = [
   { provider: 'novita', storageClass: 'block' },
   { provider: 'superserve', storageClass: 'object' },   // JuiceFS over object storage
-  // miosa has no leg on purpose: its volumes attach to "computers", a
-  // separate product — sandbox records carry no computer_id to attach to.
   { provider: 'luxor', storageClass: 'block' },
   { provider: 'createos', storageClass: 'object' },     // BYO S3 disk
 ];
