@@ -197,3 +197,47 @@ test('a supplied template UUID is checked without creating or rebuilding it', as
   await ensureSuperserveVolumeTemplate('fixture-key', api, id);
   assert.deepEqual(actions, [['connect', id, { apiKey: 'fixture-key' }], 'wait']);
 });
+
+test('MIOSA uses create-time block volume mounts and lifecycle CRUD', async () => {
+  const volumeCreates: unknown[] = [];
+  const sandboxCreates: unknown[] = [];
+  const deleted: unknown[] = [];
+  const compute = {
+    volume: {
+      create: async (options: unknown) => {
+        volumeCreates.push(options);
+        return { id: 'vol-miosa-1', name: 'bench-miosa-vol' };
+      },
+      delete: async (id: string) => { deleted.push(id); },
+    },
+    sandbox: {
+      create: async (options: unknown) => {
+        sandboxCreates.push(options);
+        return { sandboxId: 'sb-miosa-1' };
+      },
+    },
+  };
+  const adapter = getVolumeAdapter('miosa');
+  assert.ok(adapter);
+  assert.equal(adapter.provider, 'miosa');
+  assert.equal(adapter.storageClass, 'block');
+  assert.equal(adapter.mountStyle, 'create');
+
+  const volume = await adapter.createVolume('bench-miosa-vol', MOUNT_PATH, compute);
+  assert.equal(volume.id, 'vol-miosa-1');
+  assert.deepEqual(volumeCreates, [{ name: 'bench-miosa-vol' }]);
+
+  const mounted = await adapter.createMounted({
+    compute,
+    sandboxOptions: { timeout: 300_000 },
+    mountPath: MOUNT_PATH,
+    volume,
+  });
+  assert.equal(mounted.mountMs, 0);
+  assert.deepEqual(sandboxCreates, [
+    { timeout: 300_000, volumes: [{ volume, mountPath: MOUNT_PATH }] },
+  ]);
+
+  await adapter.destroyVolume(volume, compute);
+  assert.deepEqual(deleted, ['vol-miosa-1']);
+});

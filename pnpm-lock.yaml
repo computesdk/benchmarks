@@ -158,8 +158,8 @@ importers:
         specifier: ^0.1.36
         version: 0.1.36
       '@computesdk/miosa':
-        specifier: ^1.2.18
-        version: 1.2.18(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+        specifier: ^1.2.28
+        version: 1.2.28(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@computesdk/modal':
         specifier: ^1.9.39
         version: 1.9.39
@@ -983,8 +983,8 @@ packages:
     resolution: {integrity: sha512-8jeSyjSQnyqIcZXpq2teTP8QbiBAAkEIPfg7v/7y0qBXptAlsj95CS5Q7YVmH7Xj8DN5nR3YCt9pzRF8H3ysiw==}
     engines: {node: '>=22'}
 
-  '@computesdk/miosa@1.2.18':
-    resolution: {integrity: sha512-NqzZYlr9dTc4r/7SX9x6VJQ/pGaPm283A8PoZu6fcFcFiTPn/43GuC0VAcVTVfAAWKLHLcSWoMolkRCaJCqZrA==}
+  '@computesdk/miosa@1.2.28':
+    resolution: {integrity: sha512-svHNSFEuZZm6FCBgKALCDsrxwIhTvCXRiRd7LR5p8wqzPUUqroejox5sgbsYQBy2o8kG9hhQwKNsBxMiZA9pGg==}
 
   '@computesdk/modal@1.9.39':
     resolution: {integrity: sha512-5MtPx7IYlI3sLEnYfTJAb4NpJHtszTIKPvQkUUIP6W2jJiq07YQbZLQFSGboEU4PvdKVb4RHcaqsQ83qZbM/UA==}
@@ -1031,9 +1031,6 @@ packages:
   '@computesdk/provider@2.1.31':
     resolution: {integrity: sha512-BRXOseC96Nadg0EIdn4thv5bQ4m/AtBcTiE+sRNVguUIdhGW4Hrh1FpZiBZ9LwIaSJCJR7A/Z7labvoFqAhAMA==}
 
-  '@computesdk/provider@2.1.33':
-    resolution: {integrity: sha512-PcFK4twckR3RQjB5NlopLlVfPfTwaybFReaxv4DDGxZjNh97+XoOwMqDIZFm4j5qh0ovQzuSRu82afhSlpJU0A==}
-
   '@computesdk/provider@2.1.34':
     resolution: {integrity: sha512-Z2PlCcjjVWjQmhXRoKVUgGXD6h+0ggkRb4gUFnJwVRCKGNUlX/9sMLEKjnN/ZBn53J8QJWsmYVeyRT1vQRMniA==}
 
@@ -1042,6 +1039,9 @@ packages:
 
   '@computesdk/provider@2.1.38':
     resolution: {integrity: sha512-0ZCTSmUJia+gpgwiUrHIkBowii+8Wse5aL2yKZgMpMliDA3Di7jATl4AVi8HyJej0qm2/LOTcwMeTR8vYpB3aQ==}
+
+  '@computesdk/provider@2.1.39':
+    resolution: {integrity: sha512-ddG54epE4Bwj1hkJICMjcBmo9JqPtHdXrG/ykUfKMpXAHHp4jSOd+gACHXI6ileX9fPRZ9yusXySR9xkziVTBw==}
 
   '@computesdk/quilt@1.0.29':
     resolution: {integrity: sha512-yFyhHpISLGVeBDkavyaqUON/rhbtf6wCrQAHQJAbpdh3zvEeBbLtAAtiRlw813LpFGXDFOJNbVvqJlLHi7rsoQ==}
@@ -1855,8 +1855,8 @@ packages:
   '@microsandbox/types@0.7.16':
     resolution: {integrity: sha512-T6u/KpX6NJ558uMykhZpM++4XxaUg/zT/5X7dFBp0EZmlygGOIENajQxvls/60nCoWcrs2jce7W7OvKWVB1qnw==}
 
-  '@miosa/sdk@3.9.0':
-    resolution: {integrity: sha512-2SsmpWCCR9mOXeml/7l6K4icLtnvckRa3tYwaoJ0OXXC2lBqnbMYXaGkRUPfA9cDK6VfTCjld8YML16h/ZqSMQ==}
+  '@miosa/sdk@3.15.0':
+    resolution: {integrity: sha512-MyYXdxfp7lu1uCs1569FMXQwNgtWnXBswabBvPRV5J18mzVvf3mGFsxrFQ3i3bN2LyVmZ8uNvwuSWwFHHHEXDA==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
       '@anthropic-ai/sdk': '>=0.133.0'
@@ -3387,9 +3387,6 @@ packages:
   computesdk@4.1.25:
     resolution: {integrity: sha512-PlWYRZRWhmo0TCI2/gJeksiNHzntQVP+Hl3DmNZD8BetTbvfKAeArM9ad9Cd7xTb69aDIeT3r60MtdWcUl5V7g==}
 
-  computesdk@4.1.27:
-    resolution: {integrity: sha512-wF1Jp4b02wqPg47raRrRrUqNr/eAwHWc1bRWQPhmyFDIaiZVvQPE/+wK+x2UL4SvtlKAqwrKgwWoegJQWp2xjQ==}
-
   computesdk@4.1.28:
     resolution: {integrity: sha512-RuODnmErL+WBY3hDO8vNSc3y/pVs4MUuwPGmBRwfixpPx+FTfSOHJCWB2BDTEob7j5USIa3dRsFzsw1W3ZwL9A==}
 
@@ -3398,6 +3395,9 @@ packages:
 
   computesdk@4.1.32:
     resolution: {integrity: sha512-ZkWB5Ds+nPJ81evTwod10Ez7nEXu/Mhtre7TZiK5Fhu7JOtRYzL89lGTM1ByV84NI3laW7baUPuufYZxxgd5Xg==}
+
+  computesdk@4.1.33:
+    resolution: {integrity: sha512-ARn1x+j2RCdLH+5oc064kSbmpPIO3LP8z54qADkz2FB+d586EshBoTKH53UTp86GmyZNloecov1dtxF3gljYoA==}
 
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
@@ -7082,11 +7082,11 @@ snapshots:
       computesdk: 4.1.25
       microsandbox: 0.7.16
 
-  '@computesdk/miosa@1.2.18(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+  '@computesdk/miosa@1.2.28(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
-      '@computesdk/provider': 2.1.33
-      '@miosa/sdk': 3.9.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
-      computesdk: 4.1.27
+      '@computesdk/provider': 2.1.39
+      '@miosa/sdk': 3.15.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+      computesdk: 4.1.33
     transitivePeerDependencies:
       - '@anthropic-ai/sdk'
       - bufferutil
@@ -7180,12 +7180,6 @@ snapshots:
       computesdk: 4.1.25
       daemond: 0.1.10
 
-  '@computesdk/provider@2.1.33':
-    dependencies:
-      '@computesdk/cmd': 0.4.2
-      computesdk: 4.1.27
-      daemond: 0.1.10
-
   '@computesdk/provider@2.1.34':
     dependencies:
       '@computesdk/cmd': 0.4.2
@@ -7202,6 +7196,12 @@ snapshots:
     dependencies:
       '@computesdk/cmd': 0.4.2
       computesdk: 4.1.32
+      daemond: 0.1.12
+
+  '@computesdk/provider@2.1.39':
+    dependencies:
+      '@computesdk/cmd': 0.4.2
+      computesdk: 4.1.33
       daemond: 0.1.12
 
   '@computesdk/quilt@1.0.29':
@@ -7951,10 +7951,10 @@ snapshots:
 
   '@microsandbox/types@0.7.16': {}
 
-  '@miosa/sdk@3.9.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+  '@miosa/sdk@3.15.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     optionalDependencies:
       undici: 6.29.1
-      ws: 8.23.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+      ws: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.0.6)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -9667,12 +9667,6 @@ snapshots:
       '@computesdk/cmd': 0.4.2
       daemond: 0.1.10
 
-  computesdk@4.1.27:
-    dependencies:
-      '@benchsdk/cli': 0.9.5
-      '@computesdk/cmd': 0.4.2
-      daemond: 0.1.10
-
   computesdk@4.1.28:
     dependencies:
       '@benchsdk/cli': 0.9.5
@@ -9687,6 +9681,13 @@ snapshots:
       undici: 7.30.5
 
   computesdk@4.1.32:
+    dependencies:
+      '@benchsdk/cli': 0.9.5
+      '@computesdk/cmd': 0.4.2
+      daemond: 0.1.12
+      undici: 7.30.5
+
+  computesdk@4.1.33:
     dependencies:
       '@benchsdk/cli': 0.9.5
       '@computesdk/cmd': 0.4.2
