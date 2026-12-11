@@ -121,6 +121,11 @@ const CPU_BURST_RESOURCE_OPTIONS: Record<string, CpuBurstResourceSpec> = {
   createos: standard({ cpus: 1, memoryMb: 2048 }),
   // Daytona v2 cpu is cores (2 vCPUs each); cpuMax caps the vCPUs it boots.
   daytona: standard({ resources: { cpu: 0.5, cpuMax: 0.5, memory: 2, memoryMax: 2, disk: 20, diskMax: 20 } }),
+  digitalocean: providerSpecific(
+    'DigitalOcean supports 1 vCPU / 1 GiB as its xs (mars-1vcpu-1gb) tier; it does not offer a 2-GiB 1-vCPU tier.',
+    { expectedCpu: 1, expectedMemoryMb: 1024 },
+    { sizeClass: 'xs' },
+  ),
   e2b: providerSpecific(
     'E2B sizes CPU/memory at template build time. The shared registry pins the 8-vCPU base-8cpu-16gb template; cpu-burst replaces it with the shared base template, so actual allocation is whatever base provides.',
     { expectedCpu: CPU_BURST_RESOURCE_PROFILE.cpu },
