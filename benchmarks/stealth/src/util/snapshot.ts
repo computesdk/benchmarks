@@ -373,10 +373,10 @@ export async function startSourceHeartbeat(
     `i=0; while [ ! -s "$p" ] && [ "$i" -lt 50 ]; do sleep 0.1; i=$((i+1)); done; ` +
     `cat "$p"; rm -f "$p"; echo "$f"`;
   let cmd = files;
-  if (sandbox.provider === 'amber') {
-    // Amber kills foreground command cgroups on return; start a detached run
-    // without a per-command `timeout` (Amber enforces `timeout_ms` as the
-    // detached run's total lifetime) and read its PID separately.
+  if (sandbox.provider === 'amber' || sandbox.provider === 'tangle') {
+    // These providers clean up foreground command descendants on return.
+    // Start the writer through the SDK and read its PID in a separate command.
+    // A per-command timeout would limit the detached writer's lifetime on Amber.
     const launch = await withTimeout(
       sandbox.runCommand(
         files + `: > "$f" && exec sh -c '${loop}' hb "$f" "$p"`,
