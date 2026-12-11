@@ -144,8 +144,28 @@ async function testDetachedLaunch(provider: "amber" | "tangle") {
   writeFileSync(path.join(dir, WRITER_SCRIPT), WRITER_SCRIPT_BODY);
   const detachedPids: number[] = [];
   let detachedCalls = 0;
+  const epochStartedAt = Date.now() - 60_000;
+  const jobIds = new Set<string>();
   const box = {
     provider,
+    getInstance() {
+      return { process: { jobs: { async submit(job: {
+        id: string; executable: string; args: string[]; cwd: string; deadlineAt: number;
+        restart: { maxAttempts: number; afterInterruption: boolean; exitCodes: number[] };
+      }): Promise<unknown> {
+        assert.equal(provider, "tangle");
+        assert.ok(!jobIds.has(job.id), "an explicit relaunch can replace a dead writer");
+        jobIds.add(job.id);
+        assert.equal(job.deadlineAt, epochStartedAt + EPOCH, "relaunch uses the original box deadline");
+        assert.equal(job.restart.maxAttempts, 1);
+        assert.equal(job.restart.afterInterruption, false);
+        assert.deepEqual(job.restart.exitCodes, []);
+        assert.equal(job.cwd, dir);
+        assert.equal(job.executable, "/bin/sh");
+        assert.deepEqual(job.args, ["-c", detachedWriterCmd(dir)]);
+        return box.runCommand(job.args[1], { background: true });
+      } } } };
+    },
     async runCommand(cmd: string, opts?: { timeout?: number; background?: boolean }) {
       if (opts?.background) {
         detachedCalls++;
@@ -172,13 +192,13 @@ async function testDetachedLaunch(provider: "amber" | "tangle") {
 
   try {
     // Initial launch from the task's provider name.
-    await launchWriter({ ...box, provider: undefined }, dir, 15_000, provider);
+    await launchWriter({ ...box, provider: undefined }, dir, 15_000, provider, epochStartedAt);
     assert.equal(detachedCalls, 1);
     await sleep(1_500);
     assert.match((await box.runCommand(writerAliveCmd(dir))).stdout, /writer=alive/);
 
     // Duplicate launch from the handle's provider must keep one writer.
-    await launchWriter(box, dir, 15_000);
+    await launchWriter(box, dir, 15_000, undefined, epochStartedAt);
     assert.equal(detachedCalls, 2);
     await sleep(2_500);
     const writers = sh(
@@ -195,8 +215,9 @@ async function testDetachedLaunch(provider: "amber" | "tangle") {
     await sleep(200);
     assert.match((await box.runCommand(writerAliveCmd(dir))).stdout, /writer=dead/);
     const beforeLines = v.newLines;
-    await launchWriter(box, dir, 15_000, provider);
+    await launchWriter(box, dir, 15_000, provider, epochStartedAt);
     assert.equal(detachedCalls, 3);
+    assert.equal(jobIds.size, provider === "tangle" ? 3 : 0);
     await sleep(2_500);
     assert.match((await box.runCommand(writerAliveCmd(dir))).stdout, /writer=alive/);
     const resumedChain = readFileSync(path.join(dir, CHAIN_FILE), "utf8");

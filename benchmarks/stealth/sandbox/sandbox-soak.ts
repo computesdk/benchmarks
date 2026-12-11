@@ -14,7 +14,7 @@
  * the replacement alone.
  */
 
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { SuiteSpec } from '../src/util/suite.js';
@@ -448,6 +448,7 @@ export function detachedWriterCmd(workdir: string): string {
 }
 
 export interface WriterSandbox {
+  getInstance?(): unknown;
   readonly provider?: string;
   runCommand(
     cmd: string,
@@ -455,21 +456,45 @@ export interface WriterSandbox {
   ): Promise<{ exitCode: number; stdout?: string; stderr?: string }>;
 }
 
-/**
- * Launch the detached chain writer inside `workdir`.
- * - Amber and Tangle reap children when a foreground command exits. Start
- *   the writer as the root of a background command with no lifetime cap
- *   and bound only the launch RPC.
- * - Other providers detach from a foreground exec via `setsid`/`nohup ... &`.
- */
+/** A Tangle managed job counts as admitted work across the overnight idle window. */
+function launchTangleWriter(sandbox: WriterSandbox, workdir: string, deadlineAt: number) {
+  const job = {
+    id: `soak-writer-${randomUUID()}`,
+    executable: '/bin/sh',
+    args: ['-c', detachedWriterCmd(workdir)],
+    cwd: workdir,
+    envKeys: [],
+    deadlineAt,
+    restart: {
+      maxAttempts: 1,
+      initialBackoffMs: 1000,
+      maxBackoffMs: 1000,
+      exitCodes: [],
+      afterInterruption: false,
+    },
+  };
+  const native = sandbox.getInstance?.() as { process?: { jobs?: { submit(spec: typeof job): Promise<unknown> } } } | undefined;
+  if (!native?.process?.jobs) throw new Error('Tangle Soak requires native managed process support');
+  return native.process.jobs.submit(job);
+}
+
+/** Keep only the launch RPC on the short timeout. The writer lives for its box's epoch. */
 export async function launchWriter(
   sandbox: WriterSandbox,
   workdir: string,
   timeoutMs: number,
   providerName?: string,
+  epochStartedAt = Date.now(),
 ): Promise<void> {
-  const nativeBackground = (provider?: string) => provider === 'amber' || provider === 'tangle';
-  if (nativeBackground(providerName) || nativeBackground(sandbox.provider)) {
+  if (providerName === 'tangle' || sandbox.provider === 'tangle') {
+    await withTimeout(
+      launchTangleWriter(sandbox, workdir, epochStartedAt + SOAK_EPOCH_MS),
+      timeoutMs,
+      'Managed writer launch timed out',
+    );
+    return;
+  }
+  if (providerName === 'amber' || sandbox.provider === 'amber') {
     await withTimeout(
       sandbox.runCommand(detachedWriterCmd(workdir), { background: true }),
       timeoutMs,
