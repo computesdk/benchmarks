@@ -255,6 +255,10 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
       windowEnd: DAYS[DAYS.length - 1],
       hasData,
       dailyComposites: week.dailyComposites,
+      // Each counted day's composite by its UTC date: the platform's daily composite.
+      dailyByDay: Object.fromEntries(
+        DAYS.flatMap((day, i) => (week.dailyByIndex[i] == null ? [] : [[day, week.dailyByIndex[i]]])),
+      ),
       weeklyComposite: aggregate.weeklyComposite ?? 0,
       daysWithData: aggregate.daysWithData,
       daysExcluded: aggregate.daysExcluded,
