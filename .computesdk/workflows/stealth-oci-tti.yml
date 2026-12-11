@@ -132,6 +132,7 @@ jobs:
           case "$PROVIDER" in
             blaxel) PROVIDER_KEYS='BL_API_KEY|BL_WORKSPACE' ;;
             codesandbox) PROVIDER_KEYS='CSB_API_KEY' ;;
+            digitalocean) PROVIDER_KEYS='DIGITALOCEAN_ACCESS_TOKEN' ;;
             e2b) PROVIDER_KEYS='E2B_API_KEY' ;;
             sfcompute) PROVIDER_KEYS='' ;;
             gravixlayer) PROVIDER_KEYS='GRAVIXLAYER_API_KEY' ;;
@@ -288,6 +289,7 @@ jobs:
           - boxlite
           - amber
           - codewire
+          - digitalocean
           - tangle
           - superserve
           - luxor
@@ -395,6 +397,7 @@ jobs:
             boxlite) PROVIDER_KEYS='BOXLITE_API_KEY' ;;
             amber) PROVIDER_KEYS='AMBER_API_KEY' ;;
             codewire) PROVIDER_KEYS='CODEWIRE_API_KEY' ;;
+            digitalocean) PROVIDER_KEYS='DIGITALOCEAN_ACCESS_TOKEN' ;;
             tangle) PROVIDER_KEYS='TANGLE_API_KEY' ;;
             superserve) PROVIDER_KEYS='SUPERSERVE_API_KEY' ;;
             luxor) PROVIDER_KEYS='TENKI_API_KEY' ;;
