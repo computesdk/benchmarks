@@ -9,23 +9,27 @@ import { checkSourceIntact, resolveSnapshotDir, startSourceHeartbeat } from './s
 
 const exec = promisify(execFile);
 
-async function testHeartbeatLaunch(mode: 'setsid' | 'setsid-fork' | 'amber') {
+async function testHeartbeatLaunch(mode: 'setsid' | 'setsid-fork' | 'amber' | 'tangle') {
+  const nativeBackground = mode === 'amber' || mode === 'tangle';
   const directory = await mkdtemp(join(tmpdir(), 'snapshot heartbeat-'));
   const writerPidFile = join(directory, 'writer-pid');
   const env = { ...process.env, PATH: `${directory}:${process.env.PATH}`, TMPDIR: directory };
   let detachedPid: number | undefined;
   const sandbox = {
     sandboxId: 'local-heartbeat',
-    provider: mode === 'amber' ? 'amber' : undefined,
+    provider: nativeBackground ? mode : undefined,
     async runCommand(command: string, options?: { background?: boolean; timeout?: number }) {
       if (options?.background) {
-        assert.equal(mode, 'amber');
+        assert.ok(nativeBackground);
         assert.equal(options.timeout, undefined, 'the detached writer has no command lifetime limit');
         const child = spawn('sh', ['-c', command], { env, detached: true, stdio: 'ignore' });
         detachedPid = child.pid;
         await once(child, 'spawn');
         child.unref();
         return { exitCode: 0, stdout: '' };
+      }
+      if (nativeBackground) {
+        assert.doesNotMatch(command, /\bnohup\b/, 'foreground commands cannot detach a writer on this provider');
       }
       try {
         const { stdout } = await exec('sh', ['-c', command], {
@@ -40,7 +44,7 @@ async function testHeartbeatLaunch(mode: 'setsid' | 'setsid-fork' | 'amber') {
     },
   };
   try {
-    if (mode !== 'amber') {
+    if (!nativeBackground) {
       const setsid = await exec('sh', ['-c', 'command -v setsid']).then((r) => r.stdout.trim(), () => '');
       const nohup = (await exec('sh', ['-c', 'command -v nohup'])).stdout.trim();
       const setsidWrapper = setsid
@@ -58,7 +62,7 @@ async function testHeartbeatLaunch(mode: 'setsid' | 'setsid-fork' | 'amber') {
       await writeFile(join(directory, 'nohup'), `#!/bin/sh\necho "$$" > "${writerPidFile}"\nexec "${nohup}" "$@"\n`, { mode: 0o755 });
     }
     const heartbeat = await startSourceHeartbeat(sandbox, `launch-${mode}`);
-    const writerPid = mode === 'amber' ? detachedPid : Number((await readFile(writerPidFile, 'utf8')).trim());
+    const writerPid = nativeBackground ? detachedPid : Number((await readFile(writerPidFile, 'utf8')).trim());
     assert.equal(heartbeat.pid, writerPid, 'track the actual writer PID');
     assert.equal((await checkSourceIntact(kept, sandbox, heartbeat)).sourceIntact, true);
     process.kill(heartbeat.pid, 'SIGKILL');
@@ -94,6 +98,7 @@ async function main() {
   await testHeartbeatLaunch('setsid');
   await testHeartbeatLaunch('setsid-fork');
   await testHeartbeatLaunch('amber');
+  await testHeartbeatLaunch('tangle');
 
   await assert.rejects(
     startSourceHeartbeat(

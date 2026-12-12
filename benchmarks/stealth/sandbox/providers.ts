@@ -48,6 +48,8 @@ import { lithosbox } from '@computesdk/lithosbox';
 import { offstage } from '@computesdk/offstage';
 import { boxlite } from '@computesdk/boxlite';
 import { amber } from '@computesdk/amber';
+import { codewire } from '@computesdk/codewire';
+import { digitalocean } from '@computesdk/digitalocean';
 import { tangle } from '@computesdk/tangle';
 import { superserve } from '@computesdk/superserve';
 import { tenki } from '@computesdk/tenki';
@@ -63,6 +65,14 @@ import type { ProviderConfig } from './types.js';
  * Direct mode providers use ComputeSDK's open source package directly.
  * Automatic mode providers route through the ComputeSDK gateway.
  */
+/**
+ * Luxor's compute config, shared so a suite can add options (such as `user`)
+ * without copying the rest of it.
+ */
+export function luxorCompute(options: { user?: string } = {}) {
+  return tenki({ apiKey: process.env.TENKI_API_KEY!, ...options });
+}
+
 export const providers: ProviderConfig[] = [
   // --- Direct mode (provider SDK packages) ---
   {
@@ -84,7 +94,9 @@ export const providers: ProviderConfig[] = [
     // `maxTtlSeconds`: the adapter prefers maxTtlSeconds, which would override
     // a bench's own `timeout` (the soak shift, the CI deadline). An expired
     // sandbox is deleted rather than paused, since the next command would
-    // resume a paused one.
+    // resume a paused one. Idle shutdown is off (`idleTtlSeconds: 0`): Archil
+    // otherwise pauses a sandbox 30 minutes after its last process connection,
+    // which freezes the soak's writer between shifts.
     requiredEnvVars: process.env.ARCHIL_EXECUTION === 'persistent'
       ? ['ARCHIL_API_KEY', 'ARCHIL_REGION']
       : ['ARCHIL_API_KEY', 'ARCHIL_REGION', 'ARCHIL_DISK_ID'],
@@ -94,7 +106,7 @@ export const providers: ProviderConfig[] = [
       execution: process.env.ARCHIL_EXECUTION === 'persistent' ? 'persistent' : 'exec',
     }),
     sandboxOptions: process.env.ARCHIL_EXECUTION === 'persistent'
-      ? { baseImage: 'node:24-trixie', timeout: 900_000, sandbox: { onTimeout: 'delete' } }
+      ? { baseImage: 'node:24-trixie', timeout: 900_000, sandbox: { onTimeout: 'delete', idleTtlSeconds: 0 } }
       : { diskId: process.env.ARCHIL_DISK_ID! },
   },
   {
@@ -411,6 +423,17 @@ export const providers: ProviderConfig[] = [
     supportsCreateNameOption: true,
   },
   {
+    name: 'codewire',
+    requiredEnvVars: ['CODEWIRE_API_KEY'],
+    createCompute: () => codewire({ apiKey: process.env.CODEWIRE_API_KEY! }),
+    supportsCreateNameOption: true,
+  },
+  {
+    name: 'digitalocean',
+    requiredEnvVars: ['DIGITALOCEAN_ACCESS_TOKEN'],
+    createCompute: () => digitalocean({ token: process.env.DIGITALOCEAN_ACCESS_TOKEN! }),
+  },
+  {
     name: 'tangle',
     requiredEnvVars: ['TANGLE_API_KEY'],
     createCompute: () => tangle({ apiKey: process.env.TANGLE_API_KEY!, agent: false }),
@@ -428,7 +451,7 @@ export const providers: ProviderConfig[] = [
   {
     name: 'luxor',
     requiredEnvVars: ['TENKI_API_KEY'],
-    createCompute: () => tenki({ apiKey: process.env.TENKI_API_KEY! }),
+    createCompute: () => luxorCompute(),
   },
   {
     name: 'tensorlake',

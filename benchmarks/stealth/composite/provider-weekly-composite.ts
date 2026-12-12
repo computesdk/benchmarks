@@ -132,9 +132,20 @@ export interface BenchWeekScore {
   group: string;
 }
 
+/** One counted day's breakdown: each group's average and each bench's score. */
+export interface DayDetail {
+  groups: Record<string, number>;
+  /** Bench slug → that day's score; `zeroFilled` when it ran without a row for this provider. */
+  benchmarks: Record<string, { value: number; zeroFilled?: true }>;
+}
+
 export interface WeeklyAggregate {
   weeklyComposite: number | null;
   dailyComposites: number[];
+  /** The daily composite per input day, aligned with `days`; null where the day didn't count. */
+  dailyByIndex: (number | null)[];
+  /** The breakdown behind each `dailyByIndex` entry; null on the same days. */
+  dailyDetailByIndex: (DayDetail | null)[];
   daysWithData: number;
   /**
    * Days with no real score where at least one bench row was excluded by a
@@ -154,6 +165,8 @@ export interface WeeklyAggregate {
  */
 export function aggregateWeek(days: BenchDay[][], options: AggregateOptions): WeeklyAggregate {
   const dailyComposites: number[] = [];
+  const dailyByIndex: (number | null)[] = [];
+  const dailyDetailByIndex: (DayDetail | null)[] = [];
   const groupDaily = new Map<string, number[]>();
   const benchValues = new Map<string, { group: string; values: number[]; real: number; filled: number }>();
 
@@ -162,9 +175,12 @@ export function aggregateWeek(days: BenchDay[][], options: AggregateOptions): We
   for (const day of days) {
     if (!day.some((bench) => bench.score !== null)) {
       if (day.some((bench) => bench.excluded)) daysExcluded++;
+      dailyByIndex.push(null);
+      dailyDetailByIndex.push(null);
       continue;
     }
     const groupValues = new Map<string, number[]>();
+    const detail: DayDetail = { groups: {}, benchmarks: {} };
     for (const bench of day) {
       const group = options.groupOf(bench.slug);
       let value: number;
@@ -180,15 +196,20 @@ export function aggregateWeek(days: BenchDay[][], options: AggregateOptions): We
       if (bench.score !== null) entry.real++;
       else entry.filled++;
       benchValues.set(bench.slug, entry);
+      detail.benchmarks[bench.slug] = bench.score !== null ? { value } : { value, zeroFilled: true };
       groupValues.set(group, [...(groupValues.get(group) ?? []), value]);
     }
     const groupAverages: number[] = [];
     for (const [group, values] of groupValues) {
       const avg = average(values);
       groupAverages.push(avg);
+      detail.groups[group] = avg;
       groupDaily.set(group, [...(groupDaily.get(group) ?? []), avg]);
     }
-    dailyComposites.push(average(groupAverages));
+    const daily = average(groupAverages);
+    dailyComposites.push(daily);
+    dailyByIndex.push(daily);
+    dailyDetailByIndex.push(detail);
   }
 
   const groupScores: Record<string, number> = {};
@@ -199,6 +220,8 @@ export function aggregateWeek(days: BenchDay[][], options: AggregateOptions): We
   return {
     weeklyComposite: dailyComposites.length ? average(dailyComposites) : null,
     dailyComposites,
+    dailyByIndex,
+    dailyDetailByIndex,
     daysWithData: dailyComposites.length,
     daysExcluded,
     groupScores,
@@ -295,8 +318,93 @@ export interface MatrixDataset {
   cells: Record<string, Record<string, MatrixCell>>;
   cards: Record<
     string,
-    { headline?: { label: string; value: number | string }; facts: { label: string; value: string }[] }
+    {
+      headline?: { label: string; value: number | string };
+      facts: { label: string; value: string }[];
+      /** The composite for each single UTC day in the window: YYYY-MM-DD → score. */
+      daily?: Record<string, number>;
+      /** What each day's composite is made of; see DailyBreakdown. */
+      breakdown?: DailyBreakdown;
+    }
   >;
+  /**
+   * Providers with data but fewer than MIN_DAYS_TO_RANK days: not ranked, so
+   * not columns, but their daily composites so far. The platform shows them
+   * only to the provider's own org and ComputeSDK (never in the matrix).
+   */
+  provisional?: Record<
+    string,
+    { daysWithData: number; daily?: Record<string, number>; breakdown?: DailyBreakdown }
+  >;
+}
+
+/**
+ * Each counted day's breakdown, by UTC day: the group averages (sandbox only;
+ * other legs weight every bench equally, so a group is just its bench) and
+ * every bench's score that day, plus the weekly group scores and which group
+ * each bench averages into. The run page's Daily section renders it.
+ */
+export interface DailyBreakdown {
+  days: Record<string, { groups?: Record<string, number>; benchmarks: Record<string, { value: number; zeroFilled?: true }> }>;
+  groups?: Record<string, number>;
+  benchmarkGroups?: Record<string, string>;
+}
+
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+function finiteMap(raw: unknown): Record<string, number> | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const out: Record<string, number> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (typeof value === 'number' && Number.isFinite(value)) out[key] = value;
+  }
+  return out;
+}
+
+/** `dailyBreakdown` from a task's data, malformed entries dropped. */
+function breakdownCard(raw: unknown): { breakdown?: DailyBreakdown } {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {};
+  const input = raw as Record<string, unknown>;
+  const days: DailyBreakdown['days'] = {};
+  const rawDays = typeof input.days === 'object' && input.days !== null ? (input.days as Record<string, unknown>) : {};
+  for (const [day, value] of Object.entries(rawDays)) {
+    if (!DAY_KEY.test(day) || typeof value !== 'object' || value === null) continue;
+    const entry = value as Record<string, unknown>;
+    const benchmarks: DailyBreakdown['days'][string]['benchmarks'] = {};
+    const rawBenches = typeof entry.benchmarks === 'object' && entry.benchmarks !== null ? entry.benchmarks : {};
+    for (const [slug, cell] of Object.entries(rawBenches as Record<string, unknown>)) {
+      const c = cell as { value?: unknown; zeroFilled?: unknown };
+      if (typeof c?.value !== 'number' || !Number.isFinite(c.value)) continue;
+      benchmarks[slug] = c.zeroFilled === true ? { value: c.value, zeroFilled: true } : { value: c.value };
+    }
+    const groups = finiteMap(entry.groups);
+    days[day] = { ...(groups && Object.keys(groups).length ? { groups } : {}), benchmarks };
+  }
+  if (Object.keys(days).length === 0) return {};
+  const groups = finiteMap(input.groups);
+  const benchmarkGroups: Record<string, string> = {};
+  if (typeof input.benchmarkGroups === 'object' && input.benchmarkGroups !== null) {
+    for (const [slug, group] of Object.entries(input.benchmarkGroups as Record<string, unknown>)) {
+      if (typeof group === 'string') benchmarkGroups[slug] = group;
+    }
+  }
+  return {
+    breakdown: {
+      days,
+      ...(groups && Object.keys(groups).length ? { groups } : {}),
+      ...(Object.keys(benchmarkGroups).length ? { benchmarkGroups } : {}),
+    },
+  };
+}
+
+/** `dailyByDay` from a task's data, kept only when it's a day → finite score map. */
+function dailyCard(raw: unknown): { daily?: Record<string, number> } {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {};
+  const daily: Record<string, number> = {};
+  for (const [day, value] of Object.entries(raw)) {
+    if (DAY_KEY.test(day) && typeof value === 'number' && Number.isFinite(value)) daily[day] = value;
+  }
+  return Object.keys(daily).length > 0 ? { daily } : {};
 }
 
 /**
@@ -304,17 +412,27 @@ export interface MatrixDataset {
  * at least MIN_DAYS_TO_RANK days of data (days fully excluded by a participant
  * exclusion count toward it) are columns; every benchmark a shown
  * participant scored in is a row, sorted by slug. Cells a participant has no
- * score for are `state: 'missing'` (rendered '—').
+ * score for are `state: 'missing'` (rendered '—'). Providers with fewer
+ * days go in `provisional` with their daily composites only.
  */
 export function buildMatrixDataset(
   allProviders: { name: string; data: Record<string, unknown> | undefined }[],
 ): MatrixDataset {
-  const providers = allProviders.filter((provider) => {
+  const counted = (provider: (typeof allProviders)[number]) => {
     const daysWithData = provider.data?.daysWithData;
-    if (typeof daysWithData !== 'number' || daysWithData === 0) return false;
+    if (typeof daysWithData !== 'number' || daysWithData === 0) return 0;
     const daysExcluded = typeof provider.data?.daysExcluded === 'number' ? provider.data.daysExcluded : 0;
-    return daysWithData + daysExcluded >= MIN_DAYS_TO_RANK;
-  });
+    return daysWithData + daysExcluded;
+  };
+  const providers = allProviders.filter((provider) => counted(provider) >= MIN_DAYS_TO_RANK);
+  const provisional: NonNullable<MatrixDataset['provisional']> = {};
+  for (const provider of allProviders) {
+    const days = counted(provider);
+    if (days === 0 || days >= MIN_DAYS_TO_RANK) continue;
+    const daily = dailyCard(provider.data?.dailyByDay);
+    if (!daily.daily) continue;
+    provisional[provider.name] = { daysWithData: days, ...daily, ...breakdownCard(provider.data?.dailyBreakdown) };
+  }
   const perProvider = providers.map((provider) => {
     const raw = provider.data?.benchmarkScores;
     const scores = (Array.isArray(raw) ? raw : []).filter((s): s is BenchmarkScoreCell => {
@@ -376,6 +494,8 @@ export function buildMatrixDataset(
           ? [{ label: 'Benchmarks counted as 0', value: String(data.benchmarksZeroFilled) }]
           : []),
       ],
+      ...dailyCard(data.dailyByDay),
+      ...breakdownCard(data.dailyBreakdown),
     };
   }
 
@@ -385,6 +505,7 @@ export function buildMatrixDataset(
     participants: providers.map((provider) => ({ key: provider.name, label: provider.name })),
     cells,
     cards,
+    ...(Object.keys(provisional).length > 0 ? { provisional } : {}),
   };
 }
 

@@ -50,8 +50,8 @@ importers:
         specifier: ^0.1.14
         version: 0.1.14
       '@computesdk/amber':
-        specifier: ^1.0.2
-        version: 1.0.2
+        specifier: ^1.0.4
+        version: 1.0.4
       '@computesdk/anchorbrowser':
         specifier: ^0.2.33
         version: 0.2.33(bufferutil@4.2.0)(utf-8-validate@6.0.6)
@@ -91,6 +91,9 @@ importers:
       '@computesdk/codesandbox':
         specifier: ^1.5.79
         version: 1.5.79(@hey-api/openapi-ts@0.99.0(magicast@0.3.5)(typescript@5.9.3))(@xterm/xterm@5.5.0)(ink@7.1.1(bufferutil@4.2.0)(react@19.2.8)(utf-8-validate@6.0.6))
+      '@computesdk/codewire':
+        specifier: ^0.1.2
+        version: 0.1.2
       '@computesdk/collimate':
         specifier: ^0.1.28
         version: 0.1.28
@@ -100,6 +103,9 @@ importers:
       '@computesdk/daytona':
         specifier: ^1.7.62
         version: 1.7.62(@opentelemetry/api@1.10.0)(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+      '@computesdk/digitalocean':
+        specifier: ^1.0.2
+        version: 1.0.2
       '@computesdk/e2b':
         specifier: ^1.7.80
         version: 1.7.80
@@ -236,8 +242,8 @@ importers:
         specifier: ^1.1.13
         version: 1.1.13(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(bare-buffer@3.7.2)
       '@computesdk/tenki':
-        specifier: ^0.1.32
-        version: 0.1.32(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+        specifier: ^0.1.42
+        version: 0.1.42(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@computesdk/tensorlake':
         specifier: ^0.1.51
         version: 0.1.51(bufferutil@4.2.0)(utf-8-validate@6.0.6)
@@ -852,6 +858,12 @@ packages:
     resolution: {integrity: sha512-pwz/+xNPLiCEvIYLxk2VJwiAFuy28V3J6FuO+xIB5U3AV/EylHlm77Lsi/WNYeXoSljIlaLLU7IemAjw3ojNfg==}
     hasBin: true
 
+  '@codewire/sdk@0.2.1':
+    resolution: {integrity: sha512-rcAJcZkWklVJIshAlV5yNTEHbdAuxMHFbAedWen10gNeoEDSn+TjHSwc5Cy2Q9h3pnSmM7+HwmE313hGCKLFLQ==}
+    engines: {node: '>=22'}
+    bundledDependencies:
+      - '@codewire/proto-ts'
+
   '@colors/colors@1.5.0':
     resolution: {integrity: sha512-ooWCrlZP11i8GImSjTHYHLkvFDP48nS4+204nGb1RiX/WXYHmJA2III9/e2DWVabCESdW7hBAEzHRqUn9OUVvQ==}
     engines: {node: '>=0.1.90'}
@@ -859,8 +871,8 @@ packages:
   '@computesdk/agent37@0.1.14':
     resolution: {integrity: sha512-eZYoxQiCvw70hqpP5F0zNQlay9wEQUEMzH1tmvJm0xqPNYmwqLVFfyfGNVNcy3jxz8b9p6/iUNfA8xXzvRJM/Q==}
 
-  '@computesdk/amber@1.0.2':
-    resolution: {integrity: sha512-MYJrRgrdcOoO27yRnSjE/yTncpspWJwSM9KfojN6449Gb5AHdf+yoWQwLOzGPG0i7/DoX5pi0FvIjT05ErjZxg==}
+  '@computesdk/amber@1.0.4':
+    resolution: {integrity: sha512-u9V0oIFH64wge5ONn0MIbkURg9jCAeyDLerkmgqhODL/V0IjjkVCXiyeaEkIMv6g0/4N6dUc/5D7aisbPoloww==}
 
   '@computesdk/anchorbrowser@0.2.33':
     resolution: {integrity: sha512-takpqyOQ0f8Sb4HHtGHbvrQ34bAGklMAMrXiY+sjKVkeaYTYSokXHOMnb3ayoqZKObS4FMe98A0mVEY2Nj0m4w==}
@@ -908,6 +920,10 @@ packages:
   '@computesdk/codesandbox@1.5.79':
     resolution: {integrity: sha512-7BT6cB/WD/Ax6tcELq5fbEIDI89nFgzi/BpVBNnLkrDNAFNeNj76fjjzVokQt1Cfrwh63tFzFNBm6/DwDrEBaw==}
 
+  '@computesdk/codewire@0.1.2':
+    resolution: {integrity: sha512-v+jOgv1wWQkEeN8zoaqCftKik3wPFFzpMbGe+f18HFVyM1WJcFlPTYt9aZ/qkRbxGXHiSvYUuAN0+KV4UMYK/g==}
+    engines: {node: '>=22.0.0'}
+
   '@computesdk/collimate@0.1.28':
     resolution: {integrity: sha512-AAsGt8nfXfAuIv6JkDfhWBox2rmbOLtEdkT/zqTHlBuRy+r8ZmiMPvwvynUhwOAaamHrT+RdRYSiraiGXu6Eaw==}
 
@@ -917,6 +933,10 @@ packages:
 
   '@computesdk/daytona@1.7.62':
     resolution: {integrity: sha512-w8ALf42oiif+4yKaitkoHGYMZRZsOC2Yafl4kxE5yB8eep5GJLCMrcWH11jjZC1WyX26vm+cXuFWBoXkvEj8tQ==}
+
+  '@computesdk/digitalocean@1.0.2':
+    resolution: {integrity: sha512-q+5vIYqESBGTduSsmtSV44iPWTnC0PSUY8mTMH7h1mW95grzORNlC0zLY5HYfHRQKXIijdWr3syZU9ap3OJoqw==}
+    engines: {node: '>=20.10.0'}
 
   '@computesdk/e2b@1.7.80':
     resolution: {integrity: sha512-j0N3+GvPWNuD6Xbd2x37pPOSKkrFfBml7KZjDQlxOePspaZkRoC+vxnBHH5GSowjiACcwpNDGrbhmAjS2r9GFw==}
@@ -1087,8 +1107,8 @@ packages:
     resolution: {integrity: sha512-z7i2UrOU+xUYGXnfryZPA+30hNjsziy+7aicjlp7ogGkpbmBtNiwgszkrMp/8rQjDn7G6p3vTQuCKmefAduKaA==}
     engines: {node: '>=20.19.0'}
 
-  '@computesdk/tenki@0.1.32':
-    resolution: {integrity: sha512-t5lytuulp8+0GkOgwXz9BXtdPPTGdqda+oje4k1Hut5Xe2oQ9YouDHTLA9dnOh90Nh5Sbjpck2WThcIKKD0aXw==}
+  '@computesdk/tenki@0.1.42':
+    resolution: {integrity: sha512-aYWSJnr/mUcbatviDSbG86XLj3SnuPpOpqXE+kBug6I1IrZ/huaRu6GrhKwmxf75ir9fgpFSDgIk2PQngAsotw==}
     engines: {node: '>=22'}
 
   '@computesdk/tensorlake@0.1.51':
@@ -1118,6 +1138,12 @@ packages:
     peerDependencies:
       '@bufbuild/protobuf': ^2.2.0
       '@connectrpc/connect': 2.0.0-rc.3
+
+  '@connectrpc/connect-web@2.1.2':
+    resolution: {integrity: sha512-1tfaK85MU+gJjwwmL31d2rzdf0XCYX99chZf63uG89SGBUd4XuZ4ZzhGo2u79TPXOE6nLIZQ2okrpyey42PYdg==}
+    peerDependencies:
+      '@bufbuild/protobuf': ^2.7.0
+      '@connectrpc/connect': 2.1.2
 
   '@connectrpc/connect-web@2.2.0':
     resolution: {integrity: sha512-uuBUcBTYfb/r1o98LzCCZk1H90yx0vmZ5m21dpw/q4EUwsKwkCDGI8H0aEdjcZld+Q2jJ5A5ADvPqfb6lzQ/sg==}
@@ -1845,8 +1871,8 @@ packages:
     resolution: {integrity: sha512-9I2Zn6+NJLfaGoz9jN3lpwDgAYvfGeNYdbAIjJOqzs4Tpc+VU3Jqq4IofSUBKajiDS8k9fZIg18/z13mpk1bsA==}
     engines: {node: '>=8'}
 
-  '@luxorai/sandbox@1.9.0':
-    resolution: {integrity: sha512-w3juvUOFi1UVbxzI+mNqr637Xla+hfUvRL7vvpKP264CxYTFXqpYTSZu7XVfW3gEYPvKoLuOkm/QVe/O/6bKzA==}
+  '@luxorai/sandbox@1.12.0':
+    resolution: {integrity: sha512-6VWePlj82WOW+s5P4pWn3wFTJNeAF5eLJALDqVthE+LhGMgT9rQETPYkFJrcyCV420kHqNYCmUH5AMhXHlG1Gg==}
     engines: {node: '>=22'}
 
   '@manypkg/find-root@1.1.0':
@@ -6797,6 +6823,13 @@ snapshots:
       - ink
       - supports-color
 
+  '@codewire/sdk@0.2.1':
+    dependencies:
+      '@bufbuild/protobuf': 2.12.1
+      '@connectrpc/connect': 2.1.2(@bufbuild/protobuf@2.12.1)
+      '@connectrpc/connect-node': 2.1.2(@bufbuild/protobuf@2.12.1)(@connectrpc/connect@2.1.2(@bufbuild/protobuf@2.12.1))
+      '@connectrpc/connect-web': 2.1.2(@bufbuild/protobuf@2.12.1)(@connectrpc/connect@2.1.2(@bufbuild/protobuf@2.12.1))
+
   '@colors/colors@1.5.0':
     optional: true
 
@@ -6805,7 +6838,7 @@ snapshots:
       '@computesdk/provider': 2.1.31
       computesdk: 4.1.25
 
-  '@computesdk/amber@1.0.2':
+  '@computesdk/amber@1.0.4':
     dependencies:
       '@computesdk/provider': 2.1.38
       computesdk: 4.1.32
@@ -6936,6 +6969,12 @@ snapshots:
       - ink
       - supports-color
 
+  '@computesdk/codewire@0.1.2':
+    dependencies:
+      '@codewire/sdk': 0.2.1
+      '@computesdk/provider': 2.1.39
+      computesdk: 4.1.33
+
   '@computesdk/collimate@0.1.28':
     dependencies:
       '@computesdk/provider': 2.1.31
@@ -6957,6 +6996,11 @@ snapshots:
       - debug
       - supports-color
       - utf-8-validate
+
+  '@computesdk/digitalocean@1.0.2':
+    dependencies:
+      '@computesdk/provider': 2.1.39
+      computesdk: 4.1.33
 
   '@computesdk/e2b@1.7.80':
     dependencies:
@@ -7308,11 +7352,11 @@ snapshots:
       - react-native-b4a
       - viem
 
-  '@computesdk/tenki@0.1.32(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+  '@computesdk/tenki@0.1.42(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
-      '@computesdk/provider': 2.1.31
-      '@luxorai/sandbox': 1.9.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
-      computesdk: 4.1.25
+      '@computesdk/provider': 2.1.38
+      '@luxorai/sandbox': 1.12.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+      computesdk: 4.1.32
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -7365,6 +7409,11 @@ snapshots:
     dependencies:
       '@bufbuild/protobuf': 2.17.0
       '@connectrpc/connect': 2.0.0-rc.3(@bufbuild/protobuf@2.17.0)
+
+  '@connectrpc/connect-web@2.1.2(@bufbuild/protobuf@2.12.1)(@connectrpc/connect@2.1.2(@bufbuild/protobuf@2.12.1))':
+    dependencies:
+      '@bufbuild/protobuf': 2.12.1
+      '@connectrpc/connect': 2.1.2(@bufbuild/protobuf@2.12.1)
 
   '@connectrpc/connect-web@2.2.0(@bufbuild/protobuf@2.16.0)(@connectrpc/connect@2.2.0(@bufbuild/protobuf@2.16.0))':
     dependencies:
@@ -7938,7 +7987,7 @@ snapshots:
 
   '@lukeed/ms@2.0.2': {}
 
-  '@luxorai/sandbox@1.9.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+  '@luxorai/sandbox@1.12.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
       '@bufbuild/protobuf': 2.12.1
       '@connectrpc/connect': 2.1.2(@bufbuild/protobuf@2.12.1)
