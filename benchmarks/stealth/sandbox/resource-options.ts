@@ -97,6 +97,11 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   boxlite:      { image: 'node:22', sizeClass: 'xl' },
   // Amber sizeClass xl is its l shape: 8 vCPU / 16 GiB.
   amber:        { sizeClass: 'xl' },
+  // Codewire sizeClass xs-2xl (up to 16 vCPU / 32 GiB); xl is 8 vCPU / 16 GiB.
+  codewire:     { sizeClass: 'xl' },
+  // DigitalOcean has no 8 vCPU / 16 GiB mars slug (xs 1/1, md 2/4, lg 4/8, 2xl 16/32);
+  // lg is the largest shape at or under 8/16 and meets the 4/8 CI floor.
+  digitalocean: { sizeClass: 'lg' },
   tangle:       { cpu: 8, memory: 16384, disk: 20, timeout: 900_000 }, // GiB of disk for the CI workload
   // Boat sizes via fixed machine `type`; `large` is 8 vCPU / 16 GB (as in dax.bench.ts).
   boat:         { type: 'large' },

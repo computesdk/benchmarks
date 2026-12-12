@@ -244,4 +244,62 @@ export const playwrightProviders: PlaywrightProviderConfig[] = [
       };
     },
   },
+  {
+    name: 'tilion',
+    // TILION_BASE_URL defaults to https://api.tilion.dev. Native connect is
+    // routed to the matching Playwright server version from the client's
+    // Playwright/<major>.<minor> User-Agent; an unsupported version closes at connect.
+    requiredEnvVars: ['TILION_API_KEY'],
+    session(identity) {
+      const base = new URL(`${(process.env.TILION_BASE_URL?.trim() || 'https://api.tilion.dev').replace(/\/+$/, '')}/`);
+      const authHeaders = { Authorization: `Bearer ${requiredEnv('TILION_API_KEY')}` };
+      const createHeaders = { ...authHeaders, 'Content-Type': 'application/json', 'Idempotency-Key': identity };
+      const metadata = environment('tilion');
+      let sessionId: string | undefined;
+      let creationUncertain = false;
+      const create = async (signal: AbortSignal) => {
+        creationUncertain = true;
+        const response = await fetch(new URL('v1/session', base), {
+          method: 'POST', headers: createHeaders, signal, redirect: 'error',
+          body: JSON.stringify({ residential: false, record: false }),
+        });
+        if (!response.ok) {
+          // A definitive rejection did not allocate a session. A 5xx or 409
+          // (in-flight Idempotency-Key) may have.
+          creationUncertain = response.status >= 500 || response.status === 409;
+          throw new Error(`Session creation failed (HTTP ${response.status})`);
+        }
+        const data = await sessionResponse(response);
+        sessionId = string(data.session_id); // Retain the ID before validating other fields.
+        metadata.sessionId = sessionId;
+        creationUncertain = false;
+        return data;
+      };
+      return {
+        metadata,
+        async provision() {
+          const signal = AbortSignal.timeout(PROVISION_TIMEOUT_MS);
+          const data = await create(signal);
+          const endpoint = new URL(string(data.playwright_url), base);
+          if (base.protocol === 'https:' && endpoint.protocol === 'ws:') endpoint.protocol = 'wss:';
+          if (endpoint.protocol !== 'wss:' && endpoint.protocol !== 'ws:') {
+            throw new Error('Tilion did not return a Playwright WebSocket endpoint');
+          }
+          return { endpoint: endpoint.href, headers: {} };
+        },
+        async cleanup() {
+          const signal = AbortSignal.timeout(CLEANUP_TIMEOUT_MS);
+          // Reconcile a lost POST response using the same key, never a new attempt.
+          if (!sessionId && creationUncertain) await create(signal);
+          if (!sessionId) return;
+          const response = await fetch(new URL(`v1/session/${encodeURIComponent(sessionId)}`, base), {
+            method: 'DELETE', headers: authHeaders, signal, redirect: 'error',
+          });
+          if (!response.ok && response.status !== 404) {
+            throw new Error(`Provider request failed (HTTP ${response.status})`);
+          }
+        },
+      };
+    },
+  },
 ];
