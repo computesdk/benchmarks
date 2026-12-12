@@ -213,9 +213,14 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
   // run even when create() errored or timed out client-side.
   const runTag = String(process.env.RUN_KEY ?? Date.now()).replace(/[^A-Za-z0-9-]/g, '-');
   const sweepPrefix = `tti1k-${runTag}-`;
-  // Sail's default sandbox is 8 vCPU and counts against an account vCPU
-  // quota, so each box in the burst takes its 1 vCPU size instead.
-  const baseOptions = p.name === 'sail' ? { ...p.sandboxOptions, sizeClass: 'sm' } : p.sandboxOptions;
+  // Sail's default sandbox is 8 vCPU and Codewire's platform default is
+  // 2 vCPU / 8 GiB; both take their 1 vCPU burst size instead.
+  const baseOptions =
+    p.name === 'sail'
+      ? { ...p.sandboxOptions, sizeClass: 'sm' }
+      : p.name === 'codewire'
+        ? { ...p.sandboxOptions, sizeClass: 'xs' }
+        : p.sandboxOptions;
   const createOptions = (i: number): Record<string, any> | undefined =>
     p.supportsCreateNameOption ? { ...baseOptions, name: `${sweepPrefix}i${i}` } : baseOptions;
 

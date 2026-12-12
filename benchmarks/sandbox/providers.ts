@@ -435,6 +435,10 @@ export const providers: ProviderConfig[] = [
     name: 'codewire',
     requiredEnvVars: ['CODEWIRE_API_KEY'],
     createCompute: () => codewire({ apiKey: process.env.CODEWIRE_API_KEY! }),
+    // TTI modes (sequential, staggered, and burst) run on xs (1 vCPU / 1 GiB),
+    // matching Codewire's 100-member warm pool instead of the 2 vCPU / 8 GiB
+    // platform default. DAX overrides sizeClass to xl (8 vCPU / 16 GiB).
+    sandboxOptions: { sizeClass: 'xs' },
   },
   {
     name: 'digitalocean',
