@@ -61,6 +61,7 @@ import {
   WRITER_SCRIPT_BODY,
   freshState,
   soakLifetime,
+  soakCreateOptions,
   declaredLifetime,
   launchWriter,
   writerAliveCmd,
@@ -234,9 +235,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
   let maxClockSkewS = 0;
   const declared = declaredLifetime(compute);
   const lifetime = soakLifetime(provider, undefined, declared);
-  const createOptions = provider === 'briq'
-    ? p.sandboxOptions
-    : lifetime ? { ...p.sandboxOptions, timeout: lifetime.lifetimeMs } : p.sandboxOptions;
+  const createOptions = soakCreateOptions(provider, p.sandboxOptions, lifetime.lifetimeMs);
   let attachError: string | undefined;
   /** Replaced ids this shift confirmed destroyed via the orphan path. */
   let orphansReaped = 0;
@@ -353,7 +352,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     const workdir = await resolveWorkdir(sandbox, createTimeout);
     state.workdir = workdir;
     await uploadWriter(sandbox, workdir);
-    await launchWriter(sandbox, workdir, createTimeout, provider);
+    await launchWriter(sandbox, workdir, createTimeout, provider, state);
     await waitForChain(sandbox, workdir);
     writeState(stateFile, state);
   }
@@ -537,7 +536,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         state.headHash = '';
         state.headTs = 0;
         await uploadWriter(sandbox, state.workdir);
-        await launchWriter(sandbox, state.workdir, createTimeout, provider);
+        await launchWriter(sandbox, state.workdir, createTimeout, provider, state);
         await waitForChain(sandbox, state.workdir);
       }
       // Reap ids earlier shifts replaced but could not destroy — persisted
@@ -579,7 +578,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         return;
       }
       state.writerRestarts++;
-      await launchWriter(sandbox!, state.workdir!, createTimeout, provider);
+      await launchWriter(sandbox!, state.workdir!, createTimeout, provider, state);
       await waitForChain(sandbox!, state.workdir!);
       writeState(stateFile, state);
     });

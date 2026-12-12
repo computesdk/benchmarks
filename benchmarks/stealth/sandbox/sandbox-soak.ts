@@ -119,6 +119,12 @@ export function declaredLifetime(compute: unknown): DeclaredLifetime | undefined
 const posMs = (v: unknown): number | undefined =>
   typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined;
 
+/** The managed writer needs Tangle's Docker backend. Other providers keep their usual placement. */
+export function soakCreateOptions(provider: string, options: Record<string, unknown> | undefined, lifetimeMs: number) {
+  if (provider === 'briq') return options;
+  return { ...options, timeout: lifetimeMs, ...(provider === 'tangle' ? { runtimeBackend: 'docker' } : {}) };
+}
+
 export interface SoakLifetime {
   /** Lifetime requested at create: min(provider max, epoch + headroom). */
   lifetimeMs: number;
@@ -448,6 +454,7 @@ export function detachedWriterCmd(workdir: string): string {
 }
 
 export interface WriterSandbox {
+  getInstance?(): unknown;
   readonly provider?: string;
   runCommand(
     cmd: string,
@@ -455,20 +462,49 @@ export interface WriterSandbox {
   ): Promise<{ exitCode: number; stdout?: string; stderr?: string }>;
 }
 
-/**
- * Launch the detached chain writer inside `workdir`.
- * - Amber kills foreground command cgroups when `runCommand` returns, so
- *   start the writer via `{ background: true }` without a per-command
- *   `timeout` (Amber enforces `timeout_ms` as the detached run's total
- *   lifetime) and bound the launch RPC with `withTimeout`.
- * - Other providers detach from a foreground exec via `setsid`/`nohup ... &`.
- */
+type WriterEpoch = Pick<SoakState, 'epochStartedAt' | 'writerRestarts'>;
+
+/** Keep the overnight job active. Only an explicit benchmark restart allocates a new job. */
+function launchTangleWriter(sandbox: WriterSandbox, workdir: string, epoch: WriterEpoch) {
+  const job = {
+    id: `computesdk-soak-writer-${epoch.writerRestarts}`,
+    executable: '/bin/sh',
+    args: ['-c', detachedWriterCmd(workdir)],
+    cwd: workdir,
+    envKeys: [],
+    deadlineAt: Date.parse(epoch.epochStartedAt) + SOAK_EPOCH_MS,
+    restart: {
+      maxAttempts: 1,
+      initialBackoffMs: 1000,
+      maxBackoffMs: 1000,
+      exitCodes: [],
+      afterInterruption: false,
+    },
+  };
+  const native = sandbox.getInstance?.() as {
+    process?: { jobs?: { submit(spec: typeof job): Promise<unknown> } };
+  } | undefined;
+  if (!native?.process?.jobs) throw new Error('Tangle Soak requires native managed process support');
+  return native.process.jobs.submit(job);
+}
+
+/** Keep only the launch RPC on the short timeout. The writer lives for its box's epoch. */
 export async function launchWriter(
   sandbox: WriterSandbox,
   workdir: string,
   timeoutMs: number,
   providerName?: string,
+  epoch?: WriterEpoch,
 ): Promise<void> {
+  if (providerName === 'tangle' || sandbox.provider === 'tangle') {
+    if (!epoch) throw new Error('Tangle Soak requires the current writer epoch');
+    await withTimeout(
+      launchTangleWriter(sandbox, workdir, epoch),
+      timeoutMs,
+      'Managed writer launch timed out',
+    );
+    return;
+  }
   if (providerName === 'amber' || sandbox.provider === 'amber') {
     await withTimeout(
       sandbox.runCommand(detachedWriterCmd(workdir), { background: true }),

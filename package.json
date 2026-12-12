@@ -178,7 +178,7 @@
     "stealth:test:volumes": "tsx benchmarks/stealth/sandbox/volumes-adapters.test.ts",
     "stealth:test:results": "tsx benchmarks/stealth/src/util/results.test.ts",
     "stealth:test:burst-summary": "tsx benchmarks/stealth/sandbox/burst-summary.test.ts",
-    "stealth:test:sandbox-soak": "tsx benchmarks/stealth/sandbox/sandbox-soak.test.ts",
+    "stealth:test:sandbox-soak": "tsx benchmarks/stealth/sandbox/sandbox-soak.test.ts && tsx benchmarks/stealth/sandbox/tangle-soak-runtime.test.ts",
     "stealth:test:composite": "tsx benchmarks/stealth/composite/provider-weekly-composite.test.ts",
     "stealth:test:scoring": "tsx benchmarks/stealth/sandbox/performance-scoring.test.ts && tsx benchmarks/stealth/sandbox/state-scoring-candidate.test.ts && tsx benchmarks/stealth/sandbox/scoring-capabilities.test.ts && tsx benchmarks/stealth/browser/browsers-scoring-v2.test.ts && tsx benchmarks/stealth/browser/browsers-record-evidence.test.ts",
     "stealth:test:scoring:active:state": "tsx benchmarks/stealth/sandbox/state-scoring-active.test.ts",
