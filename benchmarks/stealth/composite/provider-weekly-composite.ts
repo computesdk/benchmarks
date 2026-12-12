@@ -327,6 +327,15 @@ export interface MatrixDataset {
       breakdown?: DailyBreakdown;
     }
   >;
+  /**
+   * Providers with data but fewer than MIN_DAYS_TO_RANK days: not ranked, so
+   * not columns, but their daily composites so far. The platform shows them
+   * only to the provider's own org and ComputeSDK (never in the matrix).
+   */
+  provisional?: Record<
+    string,
+    { daysWithData: number; daily?: Record<string, number>; breakdown?: DailyBreakdown }
+  >;
 }
 
 /**
@@ -403,17 +412,27 @@ function dailyCard(raw: unknown): { daily?: Record<string, number> } {
  * at least MIN_DAYS_TO_RANK days of data (days fully excluded by a participant
  * exclusion count toward it) are columns; every benchmark a shown
  * participant scored in is a row, sorted by slug. Cells a participant has no
- * score for are `state: 'missing'` (rendered '—').
+ * score for are `state: 'missing'` (rendered '—'). Providers with fewer
+ * days go in `provisional` with their daily composites only.
  */
 export function buildMatrixDataset(
   allProviders: { name: string; data: Record<string, unknown> | undefined }[],
 ): MatrixDataset {
-  const providers = allProviders.filter((provider) => {
+  const counted = (provider: (typeof allProviders)[number]) => {
     const daysWithData = provider.data?.daysWithData;
-    if (typeof daysWithData !== 'number' || daysWithData === 0) return false;
+    if (typeof daysWithData !== 'number' || daysWithData === 0) return 0;
     const daysExcluded = typeof provider.data?.daysExcluded === 'number' ? provider.data.daysExcluded : 0;
-    return daysWithData + daysExcluded >= MIN_DAYS_TO_RANK;
-  });
+    return daysWithData + daysExcluded;
+  };
+  const providers = allProviders.filter((provider) => counted(provider) >= MIN_DAYS_TO_RANK);
+  const provisional: NonNullable<MatrixDataset['provisional']> = {};
+  for (const provider of allProviders) {
+    const days = counted(provider);
+    if (days === 0 || days >= MIN_DAYS_TO_RANK) continue;
+    const daily = dailyCard(provider.data?.dailyByDay);
+    if (!daily.daily) continue;
+    provisional[provider.name] = { daysWithData: days, ...daily, ...breakdownCard(provider.data?.dailyBreakdown) };
+  }
   const perProvider = providers.map((provider) => {
     const raw = provider.data?.benchmarkScores;
     const scores = (Array.isArray(raw) ? raw : []).filter((s): s is BenchmarkScoreCell => {
@@ -486,6 +505,7 @@ export function buildMatrixDataset(
     participants: providers.map((provider) => ({ key: provider.name, label: provider.name })),
     cells,
     cards,
+    ...(Object.keys(provisional).length > 0 ? { provisional } : {}),
   };
 }
 
