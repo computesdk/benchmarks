@@ -183,6 +183,7 @@ const CPU_BURST_RESOURCE_OPTIONS: Record<string, CpuBurstResourceSpec> = {
   // https://docs.superserve.ai/sandbox/live-cpu-resizing
   superserve: standard({ templateId: 'csdk-node22-1cpu-2gb-burst4' }),
   luxor: standard({ cpuCores: 1, memoryMb: 2048 }),
+  tangle: standard({ cpu: CPU_BURST_RESOURCE_PROFILE.cpu, memory: CPU_BURST_RESOURCE_PROFILE.memoryMb }),
   tensorlake: standard({ cpus: 1, memoryMb: 2048 }),
   vercel: providerSpecific(
     'Vercel requests 1 vCPU, but its sandbox API does not expose a memory setting here.',
