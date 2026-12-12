@@ -22,7 +22,8 @@ import { formatError } from '../src/util/error.js';
 import { lithosboxDefaultSandbox, providers } from './providers.js';
 import type { ProviderConfig } from './types.js';
 import { getVolumeAdapter, MOUNT_PATH } from './volumes-adapters.js';
-import { NOW_NS_FN } from './shell-timing.js';
+import { timed } from './shell-timing.js';
+import { FILE_SYNC_SETUP, writeZeroFile } from './file-durability.js';
 import type { VolumeAdapter, VolumeHandle } from './volumes-adapters.js';
 import {
   parseStateVolumeNs as parseNs,
@@ -97,15 +98,6 @@ export const config = defineBenchmarkConfig({
     ],
   }),
 });
-
-/**
- * Timed shell wrapper: prints `NS=<elapsed-nanoseconds>` for parsing and
- * propagates the wrapped command's exit code — without `exit $rc` a failed
- * dd would still print the marker and record throughput for a dead write.
- */
-function timed(script: string): string {
-  return `${NOW_NS_FN}; start=$(now_ns); ${script}; rc=$?; end=$(now_ns); echo "NS=$((end-start))"; exit $rc`;
-}
 
 export const task = defineTask<ProviderConfig>(async (ctx) => {
   const { participant, step, measure, log } = ctx;
@@ -237,7 +229,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           // while ordinary byte writes are allowed — the probe measures
           // sequential write throughput, not dd availability.
           const r = await sandbox.runCommand(
-            timed(`head -c ${SEQ_MB * 1048576} /dev/zero > ${dir}/seq.bin && sync`),
+            timed(writeZeroFile(`${dir}/seq.bin`, SEQ_MB * 1048576), FILE_SYNC_SETUP),
             { timeout: DATA_COMMAND_TIMEOUT_MS },
           );
           if (r.exitCode !== 0) throw new Error(`seq write failed: ${r.stderr}`);
@@ -270,9 +262,8 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         (async () => {
           const r = await sandbox.runCommand(
             timed(
-              // Per-file fsync like rootfs — one trailing sync would score
-              // buffered writes, not what a small-file op costs on the mount.
-              `mkdir -p ${dir}/small && cd ${dir}/small && for i in $(seq 1 ${SMALL_FILES}); do head -c ${SMALL_FILE_KB * 1024} /dev/zero > f$i && (command -v fsync >/dev/null 2>&1 && fsync f$i || sync) || exit 1; done`,
+              `mkdir -p ${dir}/small && cd ${dir}/small && for i in $(seq 1 ${SMALL_FILES}); do ${writeZeroFile('f$i', SMALL_FILE_KB * 1024)} || exit 1; done`,
+              FILE_SYNC_SETUP,
             ),
             { timeout: DATA_COMMAND_TIMEOUT_MS },
           );
