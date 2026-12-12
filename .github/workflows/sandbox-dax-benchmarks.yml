@@ -254,6 +254,7 @@ jobs:
           npx tsx benchmarks/scripts/find-northflank-plan.ts
       - name: Run dax benchmark
         env:
+          TANGLE_DAX_IMAGE: ${{ vars.TANGLE_DAX_IMAGE }}
           LIGHTNING_INSTANCE_TYPE: cpu-8 # 8 vCPU / 16 GiB, matching the standardized dax profile
           ARKER_PLATFORMS: graviton5 # dax only; elsewhere Arker picks the platform automatically
           # Sandbox family: dedicated VM per create() instead of shared-disk exec.

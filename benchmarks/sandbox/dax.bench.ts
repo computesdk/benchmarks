@@ -31,6 +31,7 @@ import { providers as allProviders } from './providers.js';
 import { selectProviders } from '../scripts/provider-selection.js';
 import type { ProviderConfig } from './types.js';
 import { BENCH_SCRIPT_PATH } from './dax.js';
+import { tangleDaxOptions } from './tangle-dax-options.js';
 import type { DaxTimingResult } from './dax.js';
 import { writeDaxLegacyResults } from './dax-legacy-results.js';
 
@@ -244,7 +245,6 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // DigitalOcean has no 8 vCPU / 16 GiB mars slug (xs 1/1, md 2/4, lg 4/8, 2xl 16/32);
   // lg is the largest shape at or under 8/16 and meets the 4/8 CI floor.
   digitalocean: { sizeClass: 'lg' },
-  tangle:       { cpu: 8, memory: 16384, timeout: 900_000 },
   // Railway sizes via `resources` on create(); matches the 8 vCPU / 16 GiB
   // DAX shape used in the stealth suite.
   railway:      { resources: { cpu: 8, memoryGB: 16 } },
@@ -264,7 +264,9 @@ const DAX_COMPUTE_OVERRIDES: Record<string, ProviderConfig['createCompute']> = {
 };
 
 function getSandboxOptionsWithResources(providerName: string, baseOptions?: Record<string, any>): Record<string, any> {
-  const resourceOpts = DAX_RESOURCE_OPTIONS[providerName];
+  const resourceOpts = providerName === 'tangle'
+    ? tangleDaxOptions(process.env.TANGLE_DAX_IMAGE)
+    : DAX_RESOURCE_OPTIONS[providerName];
   if (!resourceOpts) return baseOptions ?? {};
   return { ...baseOptions, ...resourceOpts };
 }
