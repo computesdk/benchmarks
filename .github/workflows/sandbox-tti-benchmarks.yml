@@ -98,6 +98,7 @@ jobs:
             agent37
             archil
             arker
+            # bead
             beam
             blaxel
             boat
@@ -229,6 +230,7 @@ jobs:
           npx tsx benchmarks/scripts/build-archil-image.ts
       - name: Run benchmark
         env:
+          # BEAD_API_KEY: ${{ secrets.BEAD_API_KEY }}
           # Sandbox family: dedicated VM per create() instead of shared-disk exec.
           ARCHIL_EXECUTION: persistent
         run: |
