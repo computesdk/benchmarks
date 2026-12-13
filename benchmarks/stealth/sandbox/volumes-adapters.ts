@@ -161,6 +161,7 @@ const CREATE_MOUNT_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageCla
   { provider: 'groundbox', storageClass: 'unknown' },   // attached at create only
   { provider: 'lithosbox', storageClass: 'block' },     // block volume, attached at create only
   { provider: 'tensorlake', storageClass: 'unknown' },  // TLFS
+  { provider: 'mosaic', storageClass: 'object' },       // object-storage prefix, FUSE-mounted
 ];
 
 const RUNTIME_ATTACH_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageClass'>> = [
