@@ -53,8 +53,8 @@ importers:
         specifier: ^1.0.4
         version: 1.0.4
       '@computesdk/anchorbrowser':
-        specifier: ^0.2.33
-        version: 0.2.33(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+        specifier: ^0.2.42
+        version: 0.2.42(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@computesdk/archil':
         specifier: ^0.4.40
         version: 0.4.40(zod@4.6.7)
@@ -874,8 +874,8 @@ packages:
   '@computesdk/amber@1.0.4':
     resolution: {integrity: sha512-u9V0oIFH64wge5ONn0MIbkURg9jCAeyDLerkmgqhODL/V0IjjkVCXiyeaEkIMv6g0/4N6dUc/5D7aisbPoloww==}
 
-  '@computesdk/anchorbrowser@0.2.33':
-    resolution: {integrity: sha512-takpqyOQ0f8Sb4HHtGHbvrQ34bAGklMAMrXiY+sjKVkeaYTYSokXHOMnb3ayoqZKObS4FMe98A0mVEY2Nj0m4w==}
+  '@computesdk/anchorbrowser@0.2.42':
+    resolution: {integrity: sha512-SHkndDnDGNMUQbf4HHtHrsbzrS7pDgTywtaysh6nvxB4Nu2UE8jIEv02ymO/a3E7rcHBQYb4+RK1fwZQk4WsKw==}
 
   '@computesdk/archil@0.4.40':
     resolution: {integrity: sha512-jD0muvZfPwGDxYecsjVkvTc1H6ZqmC60ja9iJ9GwQoTavIK+hvhijXPJOh0qdiihEAaknsZ6jqjr2Kl0z8hNMw==}
@@ -6840,11 +6840,11 @@ snapshots:
       '@computesdk/provider': 2.1.38
       computesdk: 4.1.32
 
-  '@computesdk/anchorbrowser@0.2.33(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+  '@computesdk/anchorbrowser@0.2.42(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
-      '@computesdk/provider': 2.1.31
+      '@computesdk/provider': 2.1.39
       anchorbrowser: 0.16.3(bufferutil@4.2.0)(utf-8-validate@6.0.6)
-      computesdk: 4.1.25
+      computesdk: 4.1.33
       dotenv: 16.6.1
       playwright-core: 1.65.1
     transitivePeerDependencies:
@@ -9285,7 +9285,7 @@ snapshots:
   anchorbrowser@0.16.3(bufferutil@4.2.0)(utf-8-validate@6.0.6):
     dependencies:
       playwright: 1.65.0
-      ws: 8.23.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+      ws: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.0.6)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
