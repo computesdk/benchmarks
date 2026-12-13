@@ -1,7 +1,7 @@
 import { agent37 } from '@computesdk/agent37';
 import { archil } from '@computesdk/archil';
 import { arker } from '@computesdk/arker';
-// import { bead } from '@computesdk/bead';
+import { bead } from '@computesdk/bead';
 import { beam } from '@computesdk/beam';
 import { blaxel } from '@computesdk/blaxel';
 import { boat } from '@computesdk/boat';
@@ -108,11 +108,11 @@ export const providers: ProviderConfig[] = [
     createCompute: () => arker({ apiKey: process.env.ARKER_API_KEY! }),
     sandboxOptions: { templateId: 'ubuntu-small' },
   },
-  // {
-  //   name: 'bead',
-  //   requiredEnvVars: ['BEAD_API_KEY'],
-  //   createCompute: () => bead({ apiKey: process.env.BEAD_API_KEY! }),
-  // },
+  {
+    name: 'bead',
+    requiredEnvVars: ['BEAD_API_KEY'],
+    createCompute: () => bead({ apiKey: process.env.BEAD_API_KEY! }),
+  },
   {
     // Activated in daily + PR benchmarks once BEAM_TOKEN / BEAM_WORKSPACE_ID secrets landed.
     name: 'beam',
