@@ -92,8 +92,8 @@ importers:
         specifier: ^1.5.79
         version: 1.5.79(@hey-api/openapi-ts@0.99.0(magicast@0.3.5)(typescript@5.9.3))(@xterm/xterm@5.5.0)(ink@7.1.1(bufferutil@4.2.0)(react@19.2.8)(utf-8-validate@6.0.6))
       '@computesdk/codewire':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.1.3
+        version: 0.1.3
       '@computesdk/collimate':
         specifier: ^0.1.28
         version: 0.1.28
@@ -858,8 +858,8 @@ packages:
     resolution: {integrity: sha512-pwz/+xNPLiCEvIYLxk2VJwiAFuy28V3J6FuO+xIB5U3AV/EylHlm77Lsi/WNYeXoSljIlaLLU7IemAjw3ojNfg==}
     hasBin: true
 
-  '@codewire/sdk@0.2.1':
-    resolution: {integrity: sha512-rcAJcZkWklVJIshAlV5yNTEHbdAuxMHFbAedWen10gNeoEDSn+TjHSwc5Cy2Q9h3pnSmM7+HwmE313hGCKLFLQ==}
+  '@codewire/sdk@0.2.2':
+    resolution: {integrity: sha512-LlXNHOigy6VIeQmeK9nyq7Sjf+ckMakf5GbgmdXXJVneqhKe8G/ZjsO3UX4GRX3Xl0xHE2FY+SektojoFgjKZA==}
     engines: {node: '>=22'}
     bundledDependencies:
       - '@codewire/proto-ts'
@@ -920,8 +920,8 @@ packages:
   '@computesdk/codesandbox@1.5.79':
     resolution: {integrity: sha512-7BT6cB/WD/Ax6tcELq5fbEIDI89nFgzi/BpVBNnLkrDNAFNeNj76fjjzVokQt1Cfrwh63tFzFNBm6/DwDrEBaw==}
 
-  '@computesdk/codewire@0.1.2':
-    resolution: {integrity: sha512-v+jOgv1wWQkEeN8zoaqCftKik3wPFFzpMbGe+f18HFVyM1WJcFlPTYt9aZ/qkRbxGXHiSvYUuAN0+KV4UMYK/g==}
+  '@computesdk/codewire@0.1.3':
+    resolution: {integrity: sha512-/bIjf6P9jNnbOSqqSZda4N9WFQ25PslGdADQYjtA12ibHEnpxPqM+c5wRDOJ6j3+nouJCVqz7cvcvdzWtUAGeg==}
     engines: {node: '>=22.0.0'}
 
   '@computesdk/collimate@0.1.28':
@@ -6820,7 +6820,7 @@ snapshots:
       - ink
       - supports-color
 
-  '@codewire/sdk@0.2.1':
+  '@codewire/sdk@0.2.2':
     dependencies:
       '@bufbuild/protobuf': 2.12.1
       '@connectrpc/connect': 2.1.2(@bufbuild/protobuf@2.12.1)
@@ -6966,9 +6966,9 @@ snapshots:
       - ink
       - supports-color
 
-  '@computesdk/codewire@0.1.2':
+  '@computesdk/codewire@0.1.3':
     dependencies:
-      '@codewire/sdk': 0.2.1
+      '@codewire/sdk': 0.2.2
       '@computesdk/provider': 2.1.39
       computesdk: 4.1.33
 
