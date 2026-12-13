@@ -2,6 +2,7 @@ import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
 import { kernel } from '@computesdk/kernel';
+import { mosaic } from './mosaic-provider.js';
 import { notte } from '@computesdk/notte';
 import { outcrawl } from '@computesdk/outcrawl';
 import { steel } from '@computesdk/steel';
@@ -59,6 +60,17 @@ export const browserProviders: BrowserProviderConfig[] = [
       apiKey: process.env.KERNEL_API_KEY!
     }),
     sessionCreateOptions: { stealth: false },
+  },
+  {
+    name: 'mosaic',
+    requiredEnvVars: ['MOSAIC_API_TOKEN'],
+    createBrowserProvider: () => mosaic({
+      apiKey: process.env.MOSAIC_API_TOKEN!,
+      baseUrl: process.env.MOSAIC_API_URL,
+    }),
+    sessionCreateOptions: {
+      headless: true,
+    },
   },
   {
     name: 'notte',

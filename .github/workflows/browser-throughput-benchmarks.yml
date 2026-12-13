@@ -4,8 +4,8 @@ name: Browser Throughput Benchmark
 # computesdk:secrets-env=declared
 # Keys an organization running this from its own vault may hold (node benchmarks/scripts/workflow-secret-names.mjs):
 # computesdk:secrets=BENCHMARKS_PLATFORM_API_KEY, BROWSERBASE_API_KEY, BROWSERBASE_PROJECT_ID, BROWSER_USE_API_KEY
-# computesdk:secrets=HYPERBROWSER_API_KEY, KERNEL_API_KEY, NOTTE_API_KEY, OUTCRAWL_API_KEY, STEEL_API_KEY, STYNE_API_KEY
-# computesdk:secrets=TILION_API_KEY, TILION_BASE_URL
+# computesdk:secrets=HYPERBROWSER_API_KEY, KERNEL_API_KEY, MOSAIC_API_TOKEN, MOSAIC_API_URL, NOTTE_API_KEY
+# computesdk:secrets=OUTCRAWL_API_KEY, STEEL_API_KEY, STYNE_API_KEY, TILION_API_KEY, TILION_BASE_URL
 
 on:
   push:
@@ -130,6 +130,7 @@ jobs:
           - browseruse
           - hyperbrowser
           - kernel
+          - mosaic
           - notte
           - steel
           - tilion
@@ -189,7 +190,7 @@ jobs:
         env:
           THROUGHPUT_URLS: ${{ needs.setup.outputs.urls }}
         run: |
-          . benchmarks/scripts/load-vault-secrets.sh '^(BROWSERBASE_API_KEY|BROWSERBASE_PROJECT_ID|BROWSER_USE_API_KEY|HYPERBROWSER_API_KEY|KERNEL_API_KEY|NOTTE_API_KEY|STEEL_API_KEY|TILION_API_KEY|TILION_BASE_URL|BENCHMARKS_PLATFORM_API_KEY)'
+          . benchmarks/scripts/load-vault-secrets.sh '^(BROWSERBASE_API_KEY|BROWSERBASE_PROJECT_ID|BROWSER_USE_API_KEY|HYPERBROWSER_API_KEY|KERNEL_API_KEY|MOSAIC_API_TOKEN|MOSAIC_API_URL|NOTTE_API_KEY|STEEL_API_KEY|TILION_API_KEY|TILION_BASE_URL|BENCHMARKS_PLATFORM_API_KEY)'
 
           # outcrawl's credential is loaded only in its own leg, not through the
           # shared allowlist above.
