@@ -73,6 +73,15 @@ export function luxorCompute(options: { user?: string } = {}) {
   return tenki({ apiKey: process.env.TENKI_API_KEY!, ...options });
 }
 
+/**
+ * Amber's compute config, shared so a suite can add options (such as `user`)
+ * without copying the rest of it. Amber's default network only reaches its
+ * model gateway; benchmarks need public egress.
+ */
+export function amberCompute(options: { user?: string } = {}) {
+  return amber({ apiKey: process.env.AMBER_API_KEY!, network: 'public', ...options });
+}
+
 export const providers: ProviderConfig[] = [
   // --- Direct mode (provider SDK packages) ---
   {
@@ -418,8 +427,7 @@ export const providers: ProviderConfig[] = [
   {
     name: 'amber',
     requiredEnvVars: ['AMBER_API_KEY'],
-    // Amber's default network only reaches its model gateway; benchmarks need public egress.
-    createCompute: () => amber({ apiKey: process.env.AMBER_API_KEY!, network: 'public' }),
+    createCompute: () => amberCompute(),
     supportsCreateNameOption: true,
   },
   {

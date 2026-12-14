@@ -50,8 +50,8 @@ importers:
         specifier: ^0.1.14
         version: 0.1.14
       '@computesdk/amber':
-        specifier: ^1.0.4
-        version: 1.0.4
+        specifier: ^1.0.7
+        version: 1.0.7
       '@computesdk/anchorbrowser':
         specifier: ^0.2.41
         version: 0.2.41(bufferutil@4.2.0)(utf-8-validate@6.0.6)
@@ -871,8 +871,8 @@ packages:
   '@computesdk/agent37@0.1.14':
     resolution: {integrity: sha512-eZYoxQiCvw70hqpP5F0zNQlay9wEQUEMzH1tmvJm0xqPNYmwqLVFfyfGNVNcy3jxz8b9p6/iUNfA8xXzvRJM/Q==}
 
-  '@computesdk/amber@1.0.4':
-    resolution: {integrity: sha512-u9V0oIFH64wge5ONn0MIbkURg9jCAeyDLerkmgqhODL/V0IjjkVCXiyeaEkIMv6g0/4N6dUc/5D7aisbPoloww==}
+  '@computesdk/amber@1.0.7':
+    resolution: {integrity: sha512-wPxcP64ilEP7ah4rtyDmI6z5DOIvzoZ62wFXFs7lJb+wn397M/XLgruoc0uakmS3M/Xh0QzyiCIpR7tTvsGd7Q==}
 
   '@computesdk/anchorbrowser@0.2.41':
     resolution: {integrity: sha512-vDVtle8mtjHS64Nw9uVvEaOe4pCG4KZ1vHI/XHP1NaPOSdbBsKQM1bKF/fen1t++2CN3hYT3nDVHY358coep+g==}
@@ -1065,6 +1065,9 @@ packages:
 
   '@computesdk/provider@2.1.39':
     resolution: {integrity: sha512-ddG54epE4Bwj1hkJICMjcBmo9JqPtHdXrG/ykUfKMpXAHHp4jSOd+gACHXI6ileX9fPRZ9yusXySR9xkziVTBw==}
+
+  '@computesdk/provider@2.1.40':
+    resolution: {integrity: sha512-WE/VEdIW1x8WKHKM4Cz399GHLlYJCM05O9QgikAmmOYM77gb2q3+K9w3QEVNG+xfE54/GzSv7rBSTecqozX7Vw==}
 
   '@computesdk/quilt@1.0.29':
     resolution: {integrity: sha512-yFyhHpISLGVeBDkavyaqUON/rhbtf6wCrQAHQJAbpdh3zvEeBbLtAAtiRlw813LpFGXDFOJNbVvqJlLHi7rsoQ==}
@@ -3430,6 +3433,9 @@ packages:
 
   computesdk@4.1.33:
     resolution: {integrity: sha512-ARn1x+j2RCdLH+5oc064kSbmpPIO3LP8z54qADkz2FB+d586EshBoTKH53UTp86GmyZNloecov1dtxF3gljYoA==}
+
+  computesdk@4.1.34:
+    resolution: {integrity: sha512-IkOuksOe0+y1HhnpbYWYEOIW3If9Wc1NHZvkKEf7Ggo5hk8zOgm40BV8DmrFbHgmZDZ+aDaXCVDNqHOR9Uq6yw==}
 
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
@@ -6835,10 +6841,10 @@ snapshots:
       '@computesdk/provider': 2.1.31
       computesdk: 4.1.25
 
-  '@computesdk/amber@1.0.4':
+  '@computesdk/amber@1.0.7':
     dependencies:
-      '@computesdk/provider': 2.1.38
-      computesdk: 4.1.32
+      '@computesdk/provider': 2.1.40
+      computesdk: 4.1.34
 
   '@computesdk/anchorbrowser@0.2.41(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
@@ -7258,6 +7264,12 @@ snapshots:
     dependencies:
       '@computesdk/cmd': 0.4.2
       computesdk: 4.1.33
+      daemond: 0.1.12
+
+  '@computesdk/provider@2.1.40':
+    dependencies:
+      '@computesdk/cmd': 0.4.2
+      computesdk: 4.1.34
       daemond: 0.1.12
 
   '@computesdk/quilt@1.0.29':
@@ -9755,6 +9767,13 @@ snapshots:
       undici: 7.30.5
 
   computesdk@4.1.33:
+    dependencies:
+      '@benchsdk/cli': 0.9.5
+      '@computesdk/cmd': 0.4.2
+      daemond: 0.1.12
+      undici: 7.30.5
+
+  computesdk@4.1.34:
     dependencies:
       '@benchsdk/cli': 0.9.5
       '@computesdk/cmd': 0.4.2
