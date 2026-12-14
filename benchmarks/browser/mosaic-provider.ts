@@ -7,6 +7,8 @@ export interface MosaicSessionCreateOptions {
   region?: string;
   headless?: boolean;
   viewport?: { width: number; height: number };
+  keepAlive?: boolean;
+  timeout?: number;
 }
 
 interface MosaicBrowserResponse {
@@ -15,6 +17,12 @@ interface MosaicBrowserResponse {
 }
 
 const DEFAULT_BASE_URL = 'https://sandbox.mosaicos.com';
+
+function toConnectUrl(cdpUrl: string): string {
+  return cdpUrl.includes('/devtools/')
+    ? cdpUrl
+    : cdpUrl.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:');
+}
 
 /**
  * Minimal ComputeSDK-compatible browser provider adapter for Mosaic Browser.
@@ -26,13 +34,36 @@ export function mosaic(config: MosaicBrowserConfig) {
     'content-type': 'application/json',
   };
 
+  async function getById(sessionId: string) {
+    const res = await fetch(`${baseUrl}/v1/browsers/${encodeURIComponent(sessionId)}`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${config.apiKey}` },
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      throw new Error(`Mosaic session getById failed (${res.status}): ${text}`);
+    }
+    const data = (await res.json()) as MosaicBrowserResponse;
+    return {
+      sessionId: data.id,
+      connectUrl: toConnectUrl(data.cdp_url),
+    };
+  }
+
   return {
+    async getConnectUrl(sessionId: string) {
+      const live = await getById(sessionId);
+      return live.connectUrl;
+    },
     session: {
       async create(options: MosaicSessionCreateOptions = {}) {
         const body: Record<string, unknown> = {};
         if (options.region) body.region = options.region;
         if (typeof options.headless === 'boolean') body.headless = options.headless;
         if (options.viewport) body.viewport = options.viewport;
+        if (typeof options.timeout === 'number' && Number.isFinite(options.timeout) && options.timeout >= 30) {
+          body.ttl_seconds = Math.floor(options.timeout);
+        }
 
         const res = await fetch(`${baseUrl}/v1/browsers`, {
           method: 'POST',
@@ -44,14 +75,13 @@ export function mosaic(config: MosaicBrowserConfig) {
           throw new Error(`Mosaic session create failed (${res.status}): ${text}`);
         }
         const data = (await res.json()) as MosaicBrowserResponse;
-        const connectUrl = data.cdp_url.includes('/devtools/')
-          ? data.cdp_url
-          : data.cdp_url.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:');
         return {
           sessionId: data.id,
-          connectUrl,
+          connectUrl: toConnectUrl(data.cdp_url),
         };
       },
+
+      getById,
 
       async destroy(sessionId: string) {
         const res = await fetch(`${baseUrl}/v1/browsers/${encodeURIComponent(sessionId)}`, {

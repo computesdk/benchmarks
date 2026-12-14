@@ -3,6 +3,7 @@ import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
 import { kernel } from '@computesdk/kernel';
+import { mosaic } from '../../browser/mosaic-provider.js';
 import { notte } from '@computesdk/notte';
 import { outcrawl } from '@computesdk/outcrawl';
 import { steel } from '@computesdk/steel';
@@ -70,6 +71,17 @@ function unzipEntries(zipBytes: Buffer): RetrievedFile[] {
   return Object.entries(unzipSync(new Uint8Array(zipBytes)))
     .filter(([name]) => !name.endsWith('/'))
     .map(([name, data]) => ({ name, bytes: Buffer.from(data) }));
+}
+
+// ── mosaic: remote fs read (CDP mechanism) ──────────────────────────────────
+async function mosaicFetchRemoteFile(sessionId: string, remotePath: string): Promise<Buffer> {
+  const baseUrl = (process.env.MOSAIC_API_URL || 'https://sandbox.mosaicos.com').replace(/\/+$/, '');
+  const url = `${baseUrl}/v1/sandboxes/${encodeURIComponent(sessionId)}/files/content?path=${encodeURIComponent(remotePath)}`;
+  const json = await httpJson(url, { Authorization: `Bearer ${process.env.MOSAIC_API_TOKEN!}` });
+  if (typeof json?.content_base64 !== 'string') {
+    throw new Error(`mosaic files/content missing content_base64 for ${remotePath}`);
+  }
+  return Buffer.from(json.content_base64, 'base64');
 }
 
 // ── kernel: remote fs read (CDP mechanism) ──────────────────────────────────
@@ -283,6 +295,20 @@ export const fileTransferProviders: FileTransferProviderConfig[] = [
     },
     remoteDownloadDir: '/tmp',
     fetchRemoteFile: kernelFetchRemoteFile,
+  },
+  {
+    name: 'mosaic',
+    requiredEnvVars: ['MOSAIC_API_TOKEN'],
+    createBrowserProvider: () => mosaic({
+      apiKey: process.env.MOSAIC_API_TOKEN!,
+      baseUrl: process.env.MOSAIC_API_URL,
+    }),
+    sessionCreateOptions: {
+      headless: true,
+      viewport: VIEWPORT,
+    },
+    remoteDownloadDir: '/tmp',
+    fetchRemoteFile: mosaicFetchRemoteFile,
   },
   {
     name: 'notte',
