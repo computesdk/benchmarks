@@ -244,7 +244,9 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // DigitalOcean has no 8 vCPU / 16 GiB mars slug (xs 1/1, md 2/4, lg 4/8, 2xl 16/32);
   // lg is the largest shape at or under 8/16 and meets the 4/8 CI floor.
   digitalocean: { sizeClass: 'lg' },
-  tangle:       { cpu: 8, memory: 16384, timeout: 900_000 },
+  // Tangle places a sandbox that names no runtime on Docker, where the build tree in
+  // /tmp counts against the 16 GiB memory limit; Firecracker keeps it on disk.
+  tangle:       { cpu: 8, memory: 16384, timeout: 900_000, runtimeBackend: 'firecracker' },
   // Railway sizes via `resources` on create(); matches the 8 vCPU / 16 GiB
   // DAX shape used in the stealth suite.
   railway:      { resources: { cpu: 8, memoryGB: 16 } },

@@ -239,8 +239,8 @@ importers:
         specifier: ^0.2.31
         version: 0.2.31
       '@computesdk/tangle':
-        specifier: ^1.1.3
-        version: 1.1.3(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(bare-buffer@3.7.2)
+        specifier: ^1.1.16
+        version: 1.1.17(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(bare-buffer@3.7.2)
       '@computesdk/tenki':
         specifier: ^0.1.42
         version: 0.1.42(bufferutil@4.2.0)(utf-8-validate@6.0.6)
@@ -1066,6 +1066,9 @@ packages:
   '@computesdk/provider@2.1.39':
     resolution: {integrity: sha512-ddG54epE4Bwj1hkJICMjcBmo9JqPtHdXrG/ykUfKMpXAHHp4jSOd+gACHXI6ileX9fPRZ9yusXySR9xkziVTBw==}
 
+  '@computesdk/provider@2.1.40':
+    resolution: {integrity: sha512-WE/VEdIW1x8WKHKM4Cz399GHLlYJCM05O9QgikAmmOYM77gb2q3+K9w3QEVNG+xfE54/GzSv7rBSTecqozX7Vw==}
+
   '@computesdk/quilt@1.0.29':
     resolution: {integrity: sha512-yFyhHpISLGVeBDkavyaqUON/rhbtf6wCrQAHQJAbpdh3zvEeBbLtAAtiRlw813LpFGXDFOJNbVvqJlLHi7rsoQ==}
     engines: {node: '>=22'}
@@ -1103,8 +1106,8 @@ packages:
   '@computesdk/superserve@0.2.31':
     resolution: {integrity: sha512-cDEBV0Z9K1KlheCOEsyHvpGbUlDpIv4OrElPqmYVyh6e5VtM7aIs6a8GB88QYz1XIPMBbXEkw+8gJGi/RT6m6A==}
 
-  '@computesdk/tangle@1.1.3':
-    resolution: {integrity: sha512-1PmvmvKnlxwl7OMLJDPfvm2saivZqn2xlweRwhzXRY+WpTYouKRdoo0pR5Uqo3bzgDr5mT/qBe8jXd80QSzMWQ==}
+  '@computesdk/tangle@1.1.17':
+    resolution: {integrity: sha512-exwZidBiHzOHsYg3SiyVTW5JAHUthzeU8SZFjHv3Tz/4Md7/R9wsTCeC876+/CJXMT0DQQy9UveQg5mdRUIb9w==}
     engines: {node: '>=20.19.0'}
 
   '@computesdk/tenki@0.1.42':
@@ -2703,14 +2706,14 @@ packages:
       '@modelcontextprotocol/sdk':
         optional: true
 
-  '@tangle-network/agent-interface@5.10.32':
-    resolution: {integrity: sha512-DMwWcDzTZJuMoshPNYPZpqnUOfeYBJPsEWtrEugFcySrgrWpmlnTGnGLoOS0d8KlvxkzDR7sXu3NQLKAmi8Tlw==}
+  '@tangle-network/agent-interface@5.10.51':
+    resolution: {integrity: sha512-48iIxG5vJhKJx1tSgao14QlL9OTK7P8vUsiZLzdvVwIu1Qau/AMupqO3/0scqzApLlMaxShaWPBJiCFwMRG/rQ==}
 
   '@tangle-network/agent-trace-contract@2.2.2':
     resolution: {integrity: sha512-46CGFTHw1E+Fvykjdf3tS0ysQugv+DdM9TptHjALVeFzO+Z4Baiw6XWJLYiP3fx/UEk3QCIiITD1qoPi8XfgkA==}
 
-  '@tangle-network/sandbox@1.0.721':
-    resolution: {integrity: sha512-4Qz3dB6Nkrz6eG6qSDDm93vICNxTZrRtq3VC0D/LWfvq2eee9ybzhrSLO3g0jsAvzFeJksF9x4o70OEgioU5mQ==}
+  '@tangle-network/sandbox@1.0.1064':
+    resolution: {integrity: sha512-bOIWJEE29GOa/8I+pnlKY3m4hpt16TUZx3+RmLW0x/TnOmWf+zICMkfK5orTD4NzmmctUgRzCkg7GangM94DSg==}
     peerDependencies:
       '@mastra/core': ^1.36.0
       '@modelcontextprotocol/sdk': ^1.30.0
@@ -2842,6 +2845,7 @@ packages:
   '@typespec/ts-http-runtime@0.3.10':
     resolution: {integrity: sha512-vddvvtZ7sejSlCv+OIkn2ztjB1O31Fc2JsxI/YK725r3elXXlF/J3o3lbXJFRhoeWRWK1tjdZ+GTi6Fdtrp+EA==}
     engines: {node: '>=22.0.0'}
+    deprecated: A newer version 0.3.11 has been published.
 
   '@ungap/structured-clone@1.4.0':
     resolution: {integrity: sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ==}
@@ -3430,6 +3434,9 @@ packages:
 
   computesdk@4.1.33:
     resolution: {integrity: sha512-ARn1x+j2RCdLH+5oc064kSbmpPIO3LP8z54qADkz2FB+d586EshBoTKH53UTp86GmyZNloecov1dtxF3gljYoA==}
+
+  computesdk@4.1.34:
+    resolution: {integrity: sha512-IkOuksOe0+y1HhnpbYWYEOIW3If9Wc1NHZvkKEf7Ggo5hk8zOgm40BV8DmrFbHgmZDZ+aDaXCVDNqHOR9Uq6yw==}
 
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
@@ -5860,10 +5867,6 @@ packages:
     resolution: {integrity: sha512-HvltHd7avK13QIw/oLe4qoOLyoVSoafqJ2jYOrtMRBkbYT31eiBQ8O0ehRKZiEZCMEyLFQNIADpgCWC5fALvYQ==}
     engines: {node: '>=22.19.0'}
 
-  undici@8.12.3:
-    resolution: {integrity: sha512-+fdndUTwBP86cVjihTp21hZHo7d6oj1c/47XPA3lL8mM0XHs+C4EkcjmgRsFnFk2f/UONGDy9ItBItmXsLOQHw==}
-    engines: {node: '>=22.19.0'}
-
   undici@8.12.4:
     resolution: {integrity: sha512-8Mx+uNKKER2bA4AdtedkqRbwUCIJFr2nJckXRe5yrDqzePqwLP7VNcctN8/XdmDSbF7mS+jJKIszlL+vbam1VA==}
     engines: {node: '>=22.19.0'}
@@ -7260,6 +7263,12 @@ snapshots:
       computesdk: 4.1.33
       daemond: 0.1.12
 
+  '@computesdk/provider@2.1.40':
+    dependencies:
+      '@computesdk/cmd': 0.4.2
+      computesdk: 4.1.34
+      daemond: 0.1.12
+
   '@computesdk/quilt@1.0.29':
     dependencies:
       '@computesdk/provider': 2.1.31
@@ -7334,11 +7343,11 @@ snapshots:
       '@superserve/sdk': 0.13.0
       computesdk: 4.1.25
 
-  '@computesdk/tangle@1.1.3(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(bare-buffer@3.7.2)':
+  '@computesdk/tangle@1.1.17(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(bare-buffer@3.7.2)':
     dependencies:
-      '@computesdk/provider': 2.1.31
-      '@tangle-network/sandbox': 1.0.721(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(bare-buffer@3.7.2)
-      computesdk: 4.1.25
+      '@computesdk/provider': 2.1.40
+      '@tangle-network/sandbox': 1.0.1064(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(bare-buffer@3.7.2)
+      computesdk: 4.1.34
     transitivePeerDependencies:
       - '@mastra/core'
       - '@modelcontextprotocol/sdk'
@@ -8897,13 +8906,13 @@ snapshots:
 
   '@tangle-network/agent-core@1.0.4(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))':
     dependencies:
-      '@tangle-network/agent-interface': 5.10.32
+      '@tangle-network/agent-interface': 5.10.51
       '@tangle-network/agent-trace-contract': 2.2.2
       zod: 4.6.7
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
 
-  '@tangle-network/agent-interface@5.10.32':
+  '@tangle-network/agent-interface@5.10.51':
     dependencies:
       '@noble/hashes': 2.4.0
       spdx-expression-parse: 5.0.0
@@ -8911,16 +8920,16 @@ snapshots:
 
   '@tangle-network/agent-trace-contract@2.2.2': {}
 
-  '@tangle-network/sandbox@1.0.721(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(bare-buffer@3.7.2)':
+  '@tangle-network/sandbox@1.0.1064(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(bare-buffer@3.7.2)':
     dependencies:
       '@tangle-network/agent-core': 1.0.4(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))
-      '@tangle-network/agent-interface': 5.10.32
+      '@tangle-network/agent-interface': 5.10.51
       '@tangle-network/agent-trace-contract': 2.2.2
       tar-stream: 3.2.2(bare-buffer@3.7.2)
       zod: 4.6.7
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
-      undici: 8.12.3
+      undici: 8.14.0
     transitivePeerDependencies:
       - bare-abort-controller
       - bare-buffer
@@ -9755,6 +9764,13 @@ snapshots:
       undici: 7.30.5
 
   computesdk@4.1.33:
+    dependencies:
+      '@benchsdk/cli': 0.9.5
+      '@computesdk/cmd': 0.4.2
+      daemond: 0.1.12
+      undici: 7.30.5
+
+  computesdk@4.1.34:
     dependencies:
       '@benchsdk/cli': 0.9.5
       '@computesdk/cmd': 0.4.2
@@ -12366,9 +12382,6 @@ snapshots:
   undici@7.30.5: {}
 
   undici@8.10.0: {}
-
-  undici@8.12.3:
-    optional: true
 
   undici@8.12.4: {}
 
