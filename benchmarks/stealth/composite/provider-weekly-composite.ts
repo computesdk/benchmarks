@@ -21,6 +21,7 @@
  */
 
 import { createEnvSecretRedactor } from '@benchsdk/api';
+import { putPresigned } from '../src/util/presigned-put.js';
 
 // This client bypasses @benchsdk/api's, so it redacts its own uploads.
 const redactSecrets = createEnvSecretRedactor();
@@ -693,13 +694,7 @@ export class PlatformApi {
     if (!res.ok) throw new HttpError(res.status);
     const created = (await res.json().catch(() => null)) as { uploadUrl?: string } | null;
     if (!created?.uploadUrl) throw new Error('artifact create returned no uploadUrl');
-    const put = await fetch(created.uploadUrl, {
-      method: 'PUT',
-      headers: { 'Content-Type': input.contentType },
-      body: redactSecrets(body),
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
-    if (!put.ok) throw new HttpError(put.status);
+    await putPresigned(created.uploadUrl, redactSecrets(body), input.contentType, FETCH_TIMEOUT_MS);
   }
 }
 
