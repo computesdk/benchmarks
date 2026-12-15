@@ -157,4 +157,21 @@ assert.throws(
 );
 assert.equal(amberProviderTestHooks.amberCreateOptions({ network: 'public' }, { templateId: '  ' }).template, undefined);
 
+for (const registry of [publicProviders, stealthProviders, reliabilityProviders]) {
+  const vercelOptions = registry.find((p) => p.name === 'vercel')!.sandboxOptions!;
+  assert.deepEqual(vercelOptions, { persistent: false, architecture: 'arm64' });
+}
+const vercelSourceOptions = stealthProviders.find((p) => p.name === 'vercel')!.sandboxOptions!;
+assert.deepEqual(buildRestoreOptions(vercelSourceOptions, 'snap-arm64', 'vercel'), {
+  persistent: false,
+  snapshotId: 'snap-arm64',
+});
+const vercelOci = OCI_PARTICIPANTS.vercel.resolve({
+  artifacts: { vercel: { ref: 'vcr.vercel.com/computesdk/computesdk-vercel-test/oci-tti-ubuntu-2404:latest' } },
+})!;
+assert.deepEqual(vercelOci.sandboxOptions, {
+  image: 'vcr.vercel.com/computesdk/computesdk-vercel-test/oci-tti-ubuntu-2404:latest',
+  persistent: false,
+});
+
 console.log('shared benchmark setup tests passed');

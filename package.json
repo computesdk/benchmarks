@@ -273,7 +273,7 @@
     "@computesdk/tilion": "^0.1.27",
     "@computesdk/uno": "^0.1.13",
     "@computesdk/upstash": "^0.3.39",
-    "@computesdk/vercel": "^1.7.63",
+    "@computesdk/vercel": "^1.7.75",
     "@daytona/sdk": "^2.4.0",
     "@electric-sql/pglite": "^0.5.17",
     "@google-cloud/storage": "^9.0.0",
@@ -285,7 +285,7 @@
     "@tenkicloud/sandbox": "^1.9.0",
     "@tigrisdata/storage": "^3.26.0",
     "@vercel/blob": "^2.9.0",
-    "@vercel/sandbox": "^4.1.0",
+    "@vercel/sandbox": "^5.3.1",
     "computesdk": "^4.1.25",
     "disk": "^1.15.1",
     "dotenv": "^18.0.10",
@@ -314,6 +314,7 @@
   "packageManager": "pnpm@10.33.0",
   "pnpm": {
     "overrides": {
+      "@vercel/sandbox": "^5.3.1",
       "gravixlayer": "^0.1.62",
       "@tensorlakeai/tensorlake": "0.5.165",
       "ink>es-toolkit": "1.53.0"

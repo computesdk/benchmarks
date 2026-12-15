@@ -180,6 +180,11 @@ export function buildRestoreOptions(
       delete restoreOptions[key];
     }
   }
+  if (providerName === 'vercel') {
+    // Snapshots carry their own architecture; @vercel/sandbox v5 forbids
+    // passing architecture alongside a snapshot source.
+    delete restoreOptions.architecture;
+  }
   return restoreOptions;
 }
 
