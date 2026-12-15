@@ -134,10 +134,10 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
     xlarge: { shape: 's-8vcpu-16gb', ephemeralDiskMb: 61440 },
   },
 
-  // Sprites sizes via CreateSpriteRequest.config {cpus, ram_mb} — the
-  // adapter passes provider options straight into the create body.
-  // Sprites v2 API uses {max_cpus, max_ram_gb}; {cpus, ram_mb} is silently
-  // ignored (every tier ran on the 8 vCPU / 4 GiB default). v1 ignores both.
+  // Sprites S2 sizes via CreateSpriteRequest.config {max_cpus, max_ram_gb};
+  // the adapter passes provider options straight into the create body. The
+  // older {cpus, ram_mb} was silently ignored, so every tier ran on the
+  // default size. v1 Sprites ignore both.
   sprites: allTiers((c, m) => ({ config: { max_cpus: c, max_ram_gb: m / 1024 } })),
   // CodeSandbox VM tiers map 1:1 onto the market sizes.
   codesandbox: {
