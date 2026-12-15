@@ -131,6 +131,7 @@ jobs:
           - browseruse
           - hyperbrowser
           - kernel
+          - mosaic
           - notte
           - outcrawl
           - steel
@@ -200,6 +201,7 @@ jobs:
             browseruse) PROVIDER_KEYS='BROWSER_USE_API_KEY' ;;
             hyperbrowser) PROVIDER_KEYS='HYPERBROWSER_API_KEY' ;;
             kernel) PROVIDER_KEYS='KERNEL_API_KEY' ;;
+            mosaic) PROVIDER_KEYS='MOSAIC_API_TOKEN|MOSAIC_API_URL' ;;
             notte) PROVIDER_KEYS='NOTTE_API_KEY' ;;
             steel) PROVIDER_KEYS='STEEL_API_KEY' ;;
             outcrawl) PROVIDER_KEYS='OUTCRAWL_API_KEY' ;;
