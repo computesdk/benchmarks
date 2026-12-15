@@ -1,4 +1,5 @@
 import { unzipSync } from 'fflate';
+import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
@@ -14,10 +15,8 @@ import type { ConcurrentProviderConfig } from './concurrent-types.js';
 /**
  * File-transfer provider configurations.
  *
- * Same 9 browser providers as concurrent-providers.ts (browserbase,
- * browseruse, hyperbrowser, kernel, notte, outcrawl, steel, styne, tilion)
- * with the same 1920x1080 viewport. On top of that, each provider can expose
- * hooks that let the benchmark retrieve downloaded bytes when the remote
+ * Uses the same 1920x1080 viewport as the concurrency benchmark.
+ * Each provider can expose hooks that let the benchmark retrieve downloaded bytes when the remote
  * browser cannot hand them back through playwright:
  *
  *   fetchRemoteFile — read an absolute path from the remote browser's
@@ -54,8 +53,8 @@ export interface FileTransferProviderConfig extends ConcurrentProviderConfig {
 const VIEWPORT = { width: 1920, height: 1080 };
 const API_TIMEOUT_MS = 30_000;
 
-async function httpJson(url: string, headers: Record<string, string>): Promise<any> {
-  const res = await fetch(url, { headers, signal: AbortSignal.timeout(API_TIMEOUT_MS) });
+async function httpJson(url: string, headers: Record<string, string>, redirect: RequestRedirect = 'follow'): Promise<any> {
+  const res = await fetch(url, { headers, redirect, signal: AbortSignal.timeout(API_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`GET ${url} -> ${res.status}`);
   return res.json();
 }
@@ -71,6 +70,54 @@ function unzipEntries(zipBytes: Buffer): RetrievedFile[] {
   return Object.entries(unzipSync(new Uint8Array(zipBytes)))
     .filter(([name]) => !name.endsWith('/'))
     .map(([name, data]) => ({ name, bytes: Buffer.from(data) }));
+}
+
+const ANCHOR_API_ORIGIN = 'https://api.anchorbrowser.io';
+
+async function anchorFetchSessionDownloads(sessionId: string): Promise<RetrievedFile[]> {
+  const headers = { 'anchor-api-key': process.env.ANCHORBROWSER_API_KEY! };
+  const response = await httpJson(
+    `${ANCHOR_API_ORIGIN}/v1/sessions/${encodeURIComponent(sessionId)}/downloads`,
+    headers,
+    'error',
+  );
+  const files = (response?.data?.items ?? []) as {
+    file_link?: string;
+    suggested_file_name?: string;
+    original_file_name?: string;
+  }[];
+  const downloads: RetrievedFile[] = [];
+  for (const file of files) {
+    if (!file.file_link) continue;
+    try {
+      const url = new URL(file.file_link, ANCHOR_API_ORIGIN);
+      if (url.protocol !== 'https:') continue;
+      const bytes = url.origin === ANCHOR_API_ORIGIN
+        ? await anchorFetchDownload(url, headers)
+        : await httpBytes(url.href, {});
+      downloads.push({
+        name: file.suggested_file_name ?? file.original_file_name ?? 'download',
+        bytes,
+      });
+    } catch { /* the benchmark polls again if the file is still being stored */ }
+  }
+  return downloads;
+}
+
+async function anchorFetchDownload(url: URL, headers: Record<string, string>): Promise<Buffer> {
+  // Anchor may redirect to storage. Keep its API key on the API origin.
+  const res = await fetch(url, {
+    headers,
+    redirect: 'manual',
+    signal: AbortSignal.timeout(API_TIMEOUT_MS),
+  });
+  const location = res.headers.get('location');
+  if (res.status >= 300 && res.status < 400 && location) {
+    const destination = new URL(location, url);
+    if (destination.protocol === 'https:') return httpBytes(destination.href, {});
+  }
+  if (!res.ok) throw new Error(`Anchor download returned HTTP ${res.status}`);
+  return Buffer.from(await res.arrayBuffer());
 }
 
 // ── mosaic: remote fs read (CDP mechanism) ──────────────────────────────────
@@ -224,6 +271,20 @@ async function tilionFetchSessionDownloads(sessionId: string): Promise<Retrieved
 }
 
 export const fileTransferProviders: FileTransferProviderConfig[] = [
+  {
+    name: 'anchorbrowser',
+    requiredEnvVars: ['ANCHORBROWSER_API_KEY'],
+    createBrowserProvider: () => anchorbrowser({
+      apiKey: process.env.ANCHORBROWSER_API_KEY!,
+    }),
+    sessionCreateOptions: {
+      stealth: false,
+      proxies: false,
+      recording: false,
+      viewport: VIEWPORT,
+    },
+    fetchSessionDownloads: anchorFetchSessionDownloads,
+  },
   {
     name: 'browserbase',
     requiredEnvVars: ['BROWSERBASE_API_KEY', 'BROWSERBASE_PROJECT_ID'],

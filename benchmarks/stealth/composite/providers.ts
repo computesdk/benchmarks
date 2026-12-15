@@ -8,7 +8,7 @@
  * `name` must match what benchmarks report as `provider` in run summaries.
  *
  * Keep this list in sync with the matrix in
- * `.github/workflows/provider-weekly-composite.yml`.
+ * `.computesdk/workflows/stealth-provider-weekly-composite.yml`.
  */
 import type { ProviderConfig } from './types.js';
 
@@ -74,7 +74,7 @@ const SANDBOX_PROVIDERS = [
 
 // Browser-only providers — benchmarks/stealth/browser/concurrent-providers.ts (and the
 // upstream computesdk/benchmarks browser registry).
-const BROWSER_PROVIDERS = ['browserbase', 'browseruse', 'hyperbrowser', 'kernel', 'notte', 'outcrawl', 'steel', 'tilion'] as const;
+const BROWSER_PROVIDERS = ['anchorbrowser', 'browserbase', 'browseruse', 'hyperbrowser', 'kernel', 'notte', 'outcrawl', 'steel', 'tilion'] as const;
 
 // Storage-only providers — benchmarks/stealth/storage/providers.ts (tensorlake/archil
 // already appear in the sandbox list).
