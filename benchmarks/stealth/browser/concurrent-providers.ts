@@ -1,3 +1,4 @@
+import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
@@ -13,12 +14,25 @@ import type { ConcurrentProviderConfig } from './concurrent-types.js';
 /**
  * Concurrent benchmark provider configurations.
  *
- * Mirrors src/browser/providers.ts but overrides sessionCreateOptions to
+ * Mirrors the browser benchmark providers but overrides sessionCreateOptions to
  * use a consistent 1920x1080 viewport for every provider.
  */
 const VIEWPORT = { width: 1920, height: 1080 };
 
 export const concurrentProviders: ConcurrentProviderConfig[] = [
+  {
+    name: 'anchorbrowser',
+    requiredEnvVars: ['ANCHORBROWSER_API_KEY'],
+    createBrowserProvider: () => anchorbrowser({
+      apiKey: process.env.ANCHORBROWSER_API_KEY!,
+    }),
+    sessionCreateOptions: {
+      stealth: false,
+      proxies: false,
+      recording: false,
+      viewport: VIEWPORT,
+    },
+  },
   {
     name: 'browserbase',
     requiredEnvVars: ['BROWSERBASE_API_KEY', 'BROWSERBASE_PROJECT_ID'],
