@@ -203,7 +203,7 @@ ln -s ../kysely-deps/node_modules "$BUNDLE/kysely/node_modules"
 echo "==> Installing pinned npm dependencies for es-toolkit"
 mkdir -p "$BUNDLE/est-deps"
 printf '{"name":"es-toolkit-bench-deps","private":true}\n' > "$BUNDLE/est-deps/package.json"
-npm --prefix "$BUNDLE/est-deps" install --save-exact --no-audit --no-fund --legacy-peer-deps \
+npm --prefix "$BUNDLE/est-deps" install --save-exact --no-audit --no-fund --ignore-scripts --legacy-peer-deps \
   "vitest@${VITEST_VERSION}" "fast-check@${FAST_CHECK_VERSION}" "happy-dom@${HAPPY_DOM_VERSION}" \
   "typescript@${TSC_VERSION}" "@types/node@${TYPES_NODE_VERSION}"
 ln -s ../est-deps/node_modules "$BUNDLE/es-toolkit/node_modules"

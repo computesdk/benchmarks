@@ -11,9 +11,11 @@ import {
   BENCH_SCRIPT_PATH,
   benchOutputComplete,
   buildLaunchCommand,
+  buildRetryCommand,
   bundleArchForMachine,
   computeCompositeScores,
   computeExpectedParallelWorkers,
+  computeRemainingRunTimeoutMs,
   computeWorkloadStats,
   config,
   evaluateParsedOutput,
@@ -25,7 +27,9 @@ import {
   mergeBenchOutput,
   parseBenchOutput,
   REFERENCE_MS,
+  SANDBOX_CREATE_TIMEOUT_MS,
   SANDBOX_RUN_TIMEOUT_MS,
+  SANDBOX_TOTAL_TIMEOUT_MS,
   WORKLOAD_NAMES,
   WORKLOAD_TIMEOUT_SEC,
   type WorkloadName,
@@ -385,6 +389,13 @@ test('bash helpers detect cgroup v2/v1 CPU limits across nested hierarchies, cap
     // run_with_timeout returns 124 on a slow command and 0 on a fast command
     assert.equal(runBashHelper('run_with_timeout 5 true').exitCode, 0);
     assert.equal(runBashHelper('run_with_timeout 1 sleep 10').exitCode, 124);
+
+    // acquire_bench_lock rejects concurrent invocations without touching existing state
+    const lockFile = path.join(tmp, 'bench.lock');
+    const lockRes = runBashHelper(
+      `acquire_bench_lock "${lockFile}" && ! bash -c 'BENCH_LIB_ONLY=1 source "${BENCH_SCRIPT_PATH}"; acquire_bench_lock "${lockFile}"'`,
+    );
+    assert.equal(lockRes.exitCode, 0);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -472,8 +483,19 @@ test('declarative config covers all 4 market size tiers, fits worst-case CI budg
     config.phases?.map((p) => p.name),
     MARKET_SIZE_NAMES,
   );
-  // Worst-case 4 tiers × 3 rounds fits inside the 90-minute workflow job limit.
-  assert.ok(MARKET_SIZE_NAMES.length * 3 * SANDBOX_RUN_TIMEOUT_MS < 90 * 60 * 1000);
+  // Worst-case 4 tiers × 3 rounds fits inside the 90-minute workflow job limit
+  // across create + run + destroy.
+  assert.ok(SANDBOX_CREATE_TIMEOUT_MS <= 120_000);
+  assert.ok(MARKET_SIZE_NAMES.length * 3 * SANDBOX_TOTAL_TIMEOUT_MS < 90 * 60 * 1000);
+  assert.equal(computeRemainingRunTimeoutMs(SANDBOX_CREATE_TIMEOUT_MS, 15_000), 300_000);
+  assert.equal(computeRemainingRunTimeoutMs(5_000, 15_000), 415_000);
+  assert.equal(
+    SANDBOX_CREATE_TIMEOUT_MS + computeRemainingRunTimeoutMs(SANDBOX_CREATE_TIMEOUT_MS, 15_000) + 15_000,
+    SANDBOX_TOTAL_TIMEOUT_MS,
+  );
+  const retryCmd = buildRetryCommand('bash /tmp/cpu-real-workloads.sh');
+  assert.match(retryCmd, /pkill -TERM -f '\[c\]pu-real-workloads/);
+  assert.match(retryCmd, /bash \/tmp\/cpu-real-workloads\.sh$/);
 
   const scoring = config.scoring!;
   assert.equal((scoring as { precision?: string }).precision, 'full');

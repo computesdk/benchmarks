@@ -206,9 +206,44 @@ net_bytes() {
   fi
 }
 
+# Acquire an exclusive non-blocking lock so overlapping retries cannot race on $WORK or $RESULTS.
+acquire_bench_lock() {
+  local lock_file="${1:-/tmp/cpu-real-workloads.lock}"
+  if command -v flock >/dev/null 2>&1; then
+    exec 9>"$lock_file"
+    if ! flock -n 9; then
+      return 1
+    fi
+    printf '%s\n' "$$" >&9
+    return 0
+  fi
+  if ( set -o noclobber; printf '%s\n' "$$" > "$lock_file" ) 2>/dev/null; then
+    BENCH_ACTIVE_LOCK_FILE="$lock_file"
+    trap 'rm -f "$BENCH_ACTIVE_LOCK_FILE"' EXIT INT TERM
+    return 0
+  fi
+  local existing_pid=""
+  existing_pid="$(cat "$lock_file" 2>/dev/null || true)"
+  if [ -n "$existing_pid" ] && ! kill -0 "$existing_pid" 2>/dev/null; then
+    rm -f "$lock_file"
+    if ( set -o noclobber; printf '%s\n' "$$" > "$lock_file" ) 2>/dev/null; then
+      BENCH_ACTIVE_LOCK_FILE="$lock_file"
+      trap 'rm -f "$BENCH_ACTIVE_LOCK_FILE"' EXIT INT TERM
+      return 0
+    fi
+  fi
+  return 1
+}
+
 # Allow unit tests to source helper functions without executing the benchmark.
 if [ "${BENCH_LIB_ONLY:-0}" = "1" ]; then
   return 0 2>/dev/null || exit 0
+fi
+
+LOCK_FILE="${BENCH_LOCK_FILE:-/tmp/cpu-real-workloads.lock}"
+if ! acquire_bench_lock "$LOCK_FILE"; then
+  printf 'BENCH_ERROR\tsetup\tconcurrent_run_active\n' >&2
+  exit 1
 fi
 
 RESULTS=/tmp/cpu-real-workloads-results.txt
@@ -551,23 +586,47 @@ run_pytest_multi() {
     "${SQLGLOT_TESTS[@]}" >/dev/null)
 }
 
+LAST_ZSTD_OUT_BYTES=""
+run_zstd_bench() {
+  local workers="$1" zstd_out="" parsed_bytes=""
+  zstd_out="$(run_with_timeout "$WORKLOAD_TIMEOUT_SEC" "$NODE_BIN" "$ZSTD_JS" "$ZSTD_LEVEL" "$workers" "$CORPUS_BIN" "$ZSTD_EXPECTED_OUT_BYTES")" || return $?
+  parsed_bytes="$(printf '%s\n' "$zstd_out" | awk -F= '/^ZSTD_OUT_BYTES=/{val=$2} END{print val}')"
+  if [[ "$parsed_bytes" =~ ^[0-9]+$ ]]; then
+    LAST_ZSTD_OUT_BYTES="$parsed_bytes"
+    return 0
+  fi
+  LAST_ZSTD_OUT_BYTES=""
+  return 1
+}
+
 run_zstd_single() {
-  run_with_timeout "$WORKLOAD_TIMEOUT_SEC" "$NODE_BIN" "$ZSTD_JS" "$ZSTD_LEVEL" 1 "$CORPUS_BIN" "$ZSTD_EXPECTED_OUT_BYTES" >/dev/null
+  run_zstd_bench 1
 }
 
 run_zstd_multi() {
-  run_with_timeout "$WORKLOAD_TIMEOUT_SEC" "$NODE_BIN" "$ZSTD_JS" "$ZSTD_LEVEL" "$PARALLEL_WORKERS" "$CORPUS_BIN" "$ZSTD_EXPECTED_OUT_BYTES" >/dev/null
+  run_zstd_bench "$PARALLEL_WORKERS"
 }
 
-WORKLOADS=(
-  tsc_single
-  vitest_single
-  vitest_multi
-  pytest_single
-  pytest_multi
-  zstd_single
-  zstd_multi
-)
+if [ "$PARALLEL_WORKERS" -le 1 ]; then
+  # On 1-vCPU tiers (PARALLEL_WORKERS=1), *_multi uses 1 worker and is identical
+  # to *_single; skip duplicate execution and emit the _single sample for both.
+  WORKLOADS=(
+    tsc_single
+    vitest_single
+    pytest_single
+    zstd_single
+  )
+else
+  WORKLOADS=(
+    tsc_single
+    vitest_single
+    vitest_multi
+    pytest_single
+    pytest_multi
+    zstd_single
+    zstd_multi
+  )
+fi
 
 # ==============================================================================
 # UNTIMED WARM-UP (1 PASS PER WORKLOAD)
@@ -602,7 +661,11 @@ for iter in $(seq 1 "$ITERATIONS"); do
       exit 1
     fi
     t1="$(now_us)"
-    out 'BENCH_ITER\t%s\t%s\t%s\n' "$w" "$iter" "$(elapsed_ms "$t0" "$t1")"
+    ms="$(elapsed_ms "$t0" "$t1")"
+    out 'BENCH_ITER\t%s\t%s\t%s\n' "$w" "$iter" "$ms"
+    if [ "$PARALLEL_WORKERS" -le 1 ] && [ "$w" != "tsc_single" ]; then
+      out 'BENCH_ITER\t%s\t%s\t%s\n' "${w%_single}_multi" "$iter" "$ms"
+    fi
   done
 done
 
@@ -611,7 +674,7 @@ net_rx_delta=$(( net_rx1 >= net_rx0 ? net_rx1 - net_rx0 : 0 ))
 net_tx_delta=$(( net_tx1 >= net_tx0 ? net_tx1 - net_tx0 : 0 ))
 net_total_delta=$(( net_rx_delta + net_tx_delta ))
 
-out 'BENCH_META\tzstd_out_bytes\t%s\n' "$ZSTD_EXPECTED_OUT_BYTES"
+out 'BENCH_META\tzstd_out_bytes\t%s\n' "$LAST_ZSTD_OUT_BYTES"
 out 'BENCH_META\ttimed_net_rx_bytes\t%s\n' "$net_rx_delta"
 out 'BENCH_META\ttimed_net_tx_bytes\t%s\n' "$net_tx_delta"
 out 'BENCH_META\ttimed_net_bytes\t%s\n' "$net_total_delta"

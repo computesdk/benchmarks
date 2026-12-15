@@ -61,9 +61,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const BENCH_SCRIPT_PATH = path.resolve(__dirname, '../scripts/cpu-real-workloads.sh');
 export const BUNDLE_MANIFEST_PATH = path.resolve(__dirname, './cpu-real-workloads-bundles.json');
 
-// Per-sandbox timeout ceiling: 4 tiers × 3 rounds = 12 sandboxes × 7 min = 84 min
-// worst-case, keeping a full matrix run inside the 90-minute CI job limit.
+// Per-sandbox timeout ceiling: 4 tiers × 3 rounds = 12 sandboxes × 7.25 min = 87 min
+// worst-case across create + run + destroy, keeping a full matrix run inside
+// the 90-minute CI job limit.
+export const SANDBOX_CREATE_TIMEOUT_MS = 120_000;
 export const SANDBOX_RUN_TIMEOUT_MS = 420_000;
+export const SANDBOX_TOTAL_TIMEOUT_MS = 435_000;
 const destroyTimeoutMs = 15_000;
 const OUTPUT_TAIL_LINES = 40;
 const ERROR_MAX_CHARS = 1200;
@@ -762,6 +765,23 @@ export async function buildLaunchCommand(
   return `cat > /tmp/cpu-real-workloads.sh <<'${marker}'\n${benchScript}\n${marker}\n${runLine}`;
 }
 
+export function buildRetryCommand(shellCmd: string): string {
+  // Terminate any prior cpu-real-workloads.sh instance before retrying so two
+  // copies cannot race on $WORK or truncate /tmp/cpu-real-workloads-results.txt.
+  return `pkill -TERM -f '[c]pu-real-workloads\\.sh' 2>/dev/null || true; sleep 1; pkill -KILL -f '[c]pu-real-workloads\\.sh' 2>/dev/null || true; ${shellCmd}`;
+}
+
+/** Computes the remaining in-sandbox run timeout after create and destroy reserves. */
+export function computeRemainingRunTimeoutMs(
+  createElapsedMs: number,
+  effectiveDestroyTimeoutMs: number,
+): number {
+  return Math.max(
+    1_000,
+    Math.min(SANDBOX_RUN_TIMEOUT_MS, SANDBOX_TOTAL_TIMEOUT_MS - createElapsedMs - effectiveDestroyTimeoutMs),
+  );
+}
+
 /** Runs the real-workloads benchmark script inside `sandbox` and parses output. */
 async function runRealCpuBenchmark(
   sandbox: any,
@@ -785,18 +805,19 @@ async function runRealCpuBenchmark(
     BENCH_BUNDLE_SHA256_ARM64: manifest.bundles['linux-arm64'].sha256,
   };
   const shellCmd = await buildLaunchCommand(sandbox, benchScript, envVars);
+  const retryCmd = buildRetryCommand(shellCmd);
 
   const totalStart = Date.now();
   let result: { exitCode: number; stdout?: string; stderr?: string };
-  const runOnce = (budgetMs: number, note: string) =>
+  const runOnce = (cmd: string, budgetMs: number, note: string) =>
     withTimeout(
-      sandbox.runCommand(shellCmd, { timeout: budgetMs }),
+      sandbox.runCommand(cmd, { timeout: budgetMs }),
       budgetMs,
       `CPU real-workloads benchmark timed out after ${budgetMs}ms${note}`,
     ) as Promise<{ exitCode: number; stdout?: string; stderr?: string }>;
 
   try {
-    result = await runOnce(runTimeout, '');
+    result = await runOnce(shellCmd, runTimeout, '');
   } catch (err: unknown) {
     // Do not retry a timeout — doubling the per-sandbox timeout could breach the 90-min job cap.
     const remainingMs = runTimeout - (Date.now() - totalStart);
@@ -804,7 +825,8 @@ async function runRealCpuBenchmark(
       throw err;
     }
     // One transport-level retry absorbs transient provider 5xx / dropped exec streams.
-    result = await runOnce(remainingMs, ' (retry)').catch((retryErr: unknown) => {
+    // Terminate any still-running prior script before launching the retry.
+    result = await runOnce(retryCmd, remainingMs, ' (retry)').catch((retryErr: unknown) => {
       const elapsedMs = Date.now() - totalStart;
       throw new Error(
         `runCommand failed after ${elapsedMs}ms (retried once): ${formatError(retryErr)}`,
@@ -821,11 +843,14 @@ async function runRealCpuBenchmark(
   let parsed = parseBenchOutput(stdout);
 
   // Recover any dropped mid-stream BENCH_* lines from the mirrored results file.
+  const recoveryTimeoutMs = Math.min(30_000, Math.max(5_000, runTimeout - totalMs));
   if (!benchOutputComplete(parsed, EXPECTED_ITERATIONS)) {
     try {
       const fileRead = (await withTimeout(
-        sandbox.runCommand('cat /tmp/cpu-real-workloads-results.txt 2>/dev/null || true', { timeout: 30_000 }),
-        30_000,
+        sandbox.runCommand('cat /tmp/cpu-real-workloads-results.txt 2>/dev/null || true', {
+          timeout: recoveryTimeoutMs,
+        }),
+        recoveryTimeoutMs,
         'results file read timed out',
       )) as { exitCode: number; stdout?: string; stderr?: string };
       if (fileRead.exitCode !== 0) {
@@ -884,12 +909,14 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
   }
 
   const expected = MARKET_SIZES[size];
+  const createTimeout = Math.min(p.timeout ?? SANDBOX_CREATE_TIMEOUT_MS, SANDBOX_CREATE_TIMEOUT_MS);
+  const effectiveDestroyTimeout = p.destroyTimeoutMs ?? destroyTimeoutMs;
   const createStart = Date.now();
   const createPromise = compute.sandbox.create(opts) as Promise<{ destroy(): Promise<unknown> }>;
   const sandbox = await ctx.step('create', () =>
     withTimeout<{ destroy(): Promise<unknown> }>(
       createPromise,
-      Math.min(p.timeout ?? SANDBOX_RUN_TIMEOUT_MS, SANDBOX_RUN_TIMEOUT_MS),
+      createTimeout,
       'Sandbox creation timed out',
     ),
   ).catch((err: unknown) => {
@@ -905,6 +932,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
       data: { size, expectedVcpus: expected.cpus, expectedMemoryMb: expected.memoryMb, error: message },
     });
   });
+  const runTimeout = computeRemainingRunTimeoutMs(Date.now() - createStart, effectiveDestroyTimeout);
 
   let timing: RealCpuTimingResult;
   let output: RealCpuRunOutput | undefined;
@@ -914,7 +942,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         sandbox,
         p.name,
         expected.cpus,
-        SANDBOX_RUN_TIMEOUT_MS,
+        runTimeout,
         manifest,
       );
       output = run.output;
