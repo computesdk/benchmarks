@@ -184,6 +184,8 @@ function soakParticipant(p: ProviderConfig): ProviderConfig {
     opts.hardTtl = secs;
   }
   if (p.name === 'miosa') opts.runtime = 'firecracker';
+  // The detached writer must run continuously between observation shifts.
+  if (p.name === 'instabox') opts.keepAwake = true;
   if (p.name === 'superserve') opts.templateId = 'csdk-node22-1cpu-256mb';
   return { ...p, sandboxOptions: opts };
 }

@@ -137,6 +137,10 @@ const CPU_BURST_RESOURCE_OPTIONS: Record<string, CpuBurstResourceSpec> = {
     {},
     ['templateId'],
   ),
+  instabox: providerSpecific(
+    'The hosted InstaBox API provisions 4 vCPU / 8 GiB without resource overrides.',
+    { expectedCpu: 4, expectedMemoryMb: 8192 },
+  ),
   isorun: providerSpecific(
     'Isorun supports 1 vCPU / 1 GiB as its nano tier; it does not offer the 2-GiB standard profile.',
     { expectedCpu: 1, expectedMemoryMb: 1024 },

@@ -197,6 +197,7 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
  * specific than "no OCI_PARTICIPANTS spec".
  */
 const UNSUPPORTED_REASONS: Record<string, string> = {
+  instabox: 'unsupported: InstaBox boots built-in templates or machine snapshots and cannot import the reference OCI image',
   luxor: "unsupported: luxor's image field only accepts refs in Luxor's own registry — no path imports an arbitrary OCI ref",
 };
 

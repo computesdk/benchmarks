@@ -33,6 +33,7 @@ const SANDBOX_PROVIDERS = [
   'sfcompute',
   'gravixlayer',
   'hopx',
+  // 'instabox',
   'isorun',
   'kosa8',
   // 'lightning', // parked — re-activate with the sandbox registry entry

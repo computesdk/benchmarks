@@ -215,6 +215,16 @@ async function testAmberDetachedLaunch() {
 async function main() {
   await testStandardLaunch();
   await testAmberDetachedLaunch();
+  const workdir = "/data/home";
+  const calls: unknown[] = [];
+  await launchWriter({
+    provider: "instabox",
+    async runCommand(cmd, opts) {
+      calls.push([cmd, opts]);
+      return { exitCode: 0 };
+    },
+  }, workdir, 15_000);
+  assert.deepEqual(calls, [[detachedWriterCmd(workdir), { background: true }]]);
   console.log("sandbox-soak tests passed");
 }
 

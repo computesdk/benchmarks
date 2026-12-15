@@ -119,7 +119,10 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
   };
 
   if (!adapter) {
-    throw new TaskError(`${participant.name}: no volume adapter`, {
+    const reason = participant.name === 'instabox'
+      ? 'InstaBox provides a persistent /data disk per sandbox and has no independently attachable volume'
+      : `${participant.name}: no volume adapter`;
+    throw new TaskError(reason, {
       code: 'volumes_not_supported',
       data,
     });

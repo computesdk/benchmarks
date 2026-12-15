@@ -39,6 +39,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 /** Every sandbox provider except parked ones (opencomputer, lightning, render); no house. */
 const PUBLIC_PROVIDERS = new Set([
   'agent37', 'archil', 'arker', 'beam', 'blaxel', 'boat', 'briq', 'buddy', 'cloud-run', 'cloudflare', 'codesandbox',
+  // 'instabox',
   'createos', 'daytona', 'e2b', 'freestyle', 'sfcompute', 'gravixlayer', 'hopx', 'isorun', 'kosa8',
   'lelantos', 'modal', 'microsandbox', 'promigence', 'miosa', 'mosaic', 'namespace', 'neevcloud',
   'northflank', 'novita', 'railway', 'run-cloud', 'sandbox0', 'sail', 'sprites', 'styne', 'superserve',

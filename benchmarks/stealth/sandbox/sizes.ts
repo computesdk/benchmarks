@@ -65,6 +65,8 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
     small: { cpus: 1, memoryMb: 1024 },
     xlarge: { cpus: 8, memoryMb: 16000 },
   },
+  // The hosted InstaBox API provisions a fixed 4 vCPU / 8 GiB shape.
+  instabox: { small: null, medium: null, large: {}, xlarge: null },
   // isorun sizes to named tiers (micro 1/256, nano 1/1024, small 2/4096,
   // medium 4/8192, large 8/16384): market medium/large/xlarge map onto
   // small/medium/large, but there is no 1 vCPU / 2048 MiB tier — market

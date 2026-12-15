@@ -458,10 +458,9 @@ export interface WriterSandbox {
 
 /**
  * Launch the detached chain writer inside `workdir`.
- * - Amber kills foreground command cgroups when `runCommand` returns, so
- *   start the writer via `{ background: true }` without a per-command
- *   `timeout` (Amber enforces `timeout_ms` as the detached run's total
- *   lifetime) and bound the launch RPC with `withTimeout`.
+ * - Use native detached commands on Amber and InstaBox. Amber reaps
+ *   foreground command cgroups and treats the background command timeout
+ *   as its lifetime, so only bound the launch RPC.
  * - Other providers detach from a foreground exec via `setsid`/`nohup ... &`.
  */
 export async function launchWriter(
@@ -470,7 +469,8 @@ export async function launchWriter(
   timeoutMs: number,
   providerName?: string,
 ): Promise<void> {
-  if (providerName === 'amber' || sandbox.provider === 'amber') {
+  const detachedProviders = ['amber', 'instabox'];
+  if (detachedProviders.includes(providerName ?? '') || detachedProviders.includes(sandbox.provider ?? '')) {
     await withTimeout(
       sandbox.runCommand(detachedWriterCmd(workdir), { background: true }),
       timeoutMs,

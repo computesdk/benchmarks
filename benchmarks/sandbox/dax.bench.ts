@@ -292,11 +292,15 @@ async function runDaxBuild(
   // directly (without a Node.js wrapper) lets providers that ship a different
   // Node.js version pre-installed (e.g. Vercel) reuse their own binary.
   const marker = '__DAX_BENCH_HEREDOC_' + Math.random().toString(36).slice(2) + '__';
+  // InstaBox's larger data disk holds the checkout and build caches.
+  const buildRootEnv = providerName === 'instabox'
+    ? 'BENCH_ROOT=/data/home/opencode-provider-benchmark '
+    : '';
   const shellCmd =
     `cat > /tmp/dax-benchmark.sh <<'${marker}'\n` +
     benchScript +
     `\n${marker}\n` +
-    `BENCH_PROVIDER=${providerName} BENCH_REGION=unknown bash /tmp/dax-benchmark.sh`;
+    `${buildRootEnv}BENCH_PROVIDER=${providerName} BENCH_REGION=unknown bash /tmp/dax-benchmark.sh`;
 
   const totalStart = Date.now();
   let result: { exitCode: number; stdout?: string; stderr?: string };
