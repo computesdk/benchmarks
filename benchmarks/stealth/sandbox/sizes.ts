@@ -267,6 +267,10 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // are per-account setup (size-templates.ts). Raise the default 300s
   // lifetime — same backstop pattern as blaxel.
   novita: templateTiers('novita', { timeout: 900_000 }),
+  // LumiCage sizes at template build (cpuCount/memoryMB, E2B-compatible);
+  // tiers are per-account setup (size-templates.ts). Raise the default 300s
+  // lifetime — same backstop pattern as blaxel/novita.
+  lumicage: templateTiers('lumicage', { timeout: 900_000 }),
 };
 
 /**

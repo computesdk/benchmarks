@@ -35,6 +35,7 @@ import {
 } from '@blaxel/core';
 import { digitalocean } from '@computesdk/digitalocean';
 import { gravixlayer } from '@computesdk/gravixlayer';
+import { lumicage } from '@computesdk/lumicage';
 import { mosaic } from '@computesdk/mosaic';
 import { novita } from '@computesdk/novita';
 import { runloop } from '@computesdk/runloop';
@@ -251,6 +252,14 @@ const MATERIALIZERS: Record<string, () => Promise<{ ref: string; note?: string }
   async novita() {
     needEnv('NOVITA_API_KEY');
     const t = await novita({ apiKey: process.env.NOVITA_API_KEY! }).template!.create({
+      name: ARTIFACT_NAME,
+      image: REFERENCE_IMAGE,
+    } as any);
+    return { ref: t.id };
+  },
+  async lumicage() {
+    needEnv('LUMICAGE_API_KEY');
+    const t = await lumicage({ apiKey: process.env.LUMICAGE_API_KEY! }).template!.create({
       name: ARTIFACT_NAME,
       image: REFERENCE_IMAGE,
     } as any);

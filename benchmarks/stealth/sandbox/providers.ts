@@ -50,6 +50,7 @@ import { boxlite } from '@computesdk/boxlite';
 import { amber } from '@computesdk/amber';
 import { codewire } from '@computesdk/codewire';
 import { digitalocean } from '@computesdk/digitalocean';
+import { lumicage } from '@computesdk/lumicage';
 import { tangle } from '@computesdk/tangle';
 import { superserve } from '@computesdk/superserve';
 import { tenki } from '@computesdk/tenki';
@@ -440,6 +441,11 @@ export const providers: ProviderConfig[] = [
     name: 'digitalocean',
     requiredEnvVars: ['DIGITALOCEAN_ACCESS_TOKEN'],
     createCompute: () => digitalocean({ token: process.env.DIGITALOCEAN_ACCESS_TOKEN! }),
+  },
+  {
+    name: 'lumicage',
+    requiredEnvVars: ['LUMICAGE_API_KEY'],
+    createCompute: () => lumicage({ apiKey: process.env.LUMICAGE_API_KEY! }),
   },
   {
     name: 'tangle',
