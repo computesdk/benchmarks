@@ -79,7 +79,7 @@ const BROWSER_PROVIDERS = ['browserbase', 'browseruse', 'hyperbrowser', 'kernel'
 
 // Storage-only providers — benchmarks/stealth/storage/providers.ts (tensorlake/archil
 // already appear in the sandbox list).
-const STORAGE_PROVIDERS = ['aws-s3', 'azure-blob', 'cloudflare-r2', 'gcs', 'neon', 'tigris', 'vercel-blob'] as const;
+const STORAGE_PROVIDERS = ['aws-s3', 'azure-blob', 'bunnycdn', 'cloudflare-r2', 'gcs', 'neon', 'tigris', 'vercel-blob'] as const;
 
 // AI gateway providers — upstream computesdk/benchmarks ai-gateway registry
 // (neon/novita already appear above).

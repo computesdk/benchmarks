@@ -3,9 +3,9 @@ name: Browser Throughput Benchmark
 # computesdk:secrets=NSC_TOKEN
 # computesdk:secrets-env=declared
 # Keys an organization running this from its own vault may hold (node benchmarks/scripts/workflow-secret-names.mjs):
-# computesdk:secrets=BENCHMARKS_PLATFORM_API_KEY, BROWSERBASE_API_KEY, BROWSERBASE_PROJECT_ID, BROWSER_USE_API_KEY
-# computesdk:secrets=HYPERBROWSER_API_KEY, KERNEL_API_KEY, MOSAIC_API_TOKEN, MOSAIC_API_URL, NOTTE_API_KEY
-# computesdk:secrets=OUTCRAWL_API_KEY, STEEL_API_KEY, STYNE_API_KEY, TILION_API_KEY, TILION_BASE_URL
+# computesdk:secrets=ANCHORBROWSER_API_KEY, BENCHMARKS_PLATFORM_API_KEY, BROWSERBASE_API_KEY, BROWSERBASE_PROJECT_ID
+# computesdk:secrets=BROWSER_USE_API_KEY, HYPERBROWSER_API_KEY, KERNEL_API_KEY, MOSAIC_API_TOKEN, MOSAIC_API_URL
+# computesdk:secrets=NOTTE_API_KEY, OUTCRAWL_API_KEY, STEEL_API_KEY, STYNE_API_KEY, TILION_API_KEY, TILION_BASE_URL
 
 on:
   push:

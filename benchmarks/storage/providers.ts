@@ -8,6 +8,7 @@ import { azure } from '@storagesdk/adapters/azure';
 import { tensorlake } from '@storagesdk/adapters/tensorlake';
 import { archil } from '@storagesdk/adapters/archil';
 import { neon } from '@storagesdk/adapters/neon';
+import { bunny } from '@storagesdk/adapters/bunny';
 import type { StorageProviderConfig } from './types.js';
 
 /**
@@ -331,6 +332,48 @@ export const storageProviders: StorageProviderConfig[] = [
             accessKeyId: process.env.MOSAIC_SNAPSHOT_ACCESS_KEY_ID || process.env.MOSAIC_ACCESS_KEY_ID!,
             secretAccessKey: process.env.MOSAIC_SNAPSHOT_SECRET_ACCESS_KEY || process.env.MOSAIC_SECRET_ACCESS_KEY!,
           },
+        }),
+      }),
+    },
+  },
+  {
+    // BunnyCDN Edge Storage. The `@storagesdk/adapters/bunny` adapter drives
+    // the storage zone's Edge HTTP API, so it works on any Bunny storage zone
+    // (not just the S3-compatible ones). `accessKey` is the storage-zone
+    // password, not the account API key.
+    //
+    // Snapshots/forks are sibling key prefixes inside the same zone, so no
+    // separate snapshot bucket or credentials are required.
+    name: 'bunnycdn',
+    requiredEnvVars: ['BUNNY_STORAGE_ZONE', 'BUNNY_STORAGE_BUCKET', 'BUNNY_STORAGE_ACCESS_KEY'],
+    bucket: process.env.BUNNY_STORAGE_BUCKET!,
+    createStorage: () => new Storage({
+      adapter: bunny({
+        zone: process.env.BUNNY_STORAGE_ZONE!,
+        bucket: process.env.BUNNY_STORAGE_BUCKET!,
+        accessKey: process.env.BUNNY_STORAGE_ACCESS_KEY!,
+        ...(process.env.BUNNY_STORAGE_REGION ? { region: process.env.BUNNY_STORAGE_REGION } : {}),
+        ...(process.env.BUNNY_STORAGE_ENDPOINT ? { endpoint: process.env.BUNNY_STORAGE_ENDPOINT } : {}),
+        ...(process.env.BUNNY_PULL_ZONE ? { pullZone: process.env.BUNNY_PULL_ZONE } : {}),
+      }),
+    }),
+    fileSizes: [1 * 1024 * 1024, 4 * 1024 * 1024, 10 * 1024 * 1024, 16 * 1024 * 1024],
+    // BunnyCDN snapshots/forks are sibling key prefixes inside the same zone,
+    // so the upload/download zone and credentials are reused as-is — this
+    // override is identical to the base entry. It is declared anyway because
+    // the daily matrix only schedules snapshot-fork for providers that carry a
+    // snapshotFork override (benchmarks/scripts/daily/build-daily-matrix.mjs).
+    snapshotFork: {
+      requiredEnvVars: ['BUNNY_STORAGE_ZONE', 'BUNNY_STORAGE_BUCKET', 'BUNNY_STORAGE_ACCESS_KEY'],
+      bucket: process.env.BUNNY_STORAGE_BUCKET!,
+      createStorage: () => new Storage({
+        adapter: bunny({
+          zone: process.env.BUNNY_STORAGE_ZONE!,
+          bucket: process.env.BUNNY_STORAGE_BUCKET!,
+          accessKey: process.env.BUNNY_STORAGE_ACCESS_KEY!,
+          ...(process.env.BUNNY_STORAGE_REGION ? { region: process.env.BUNNY_STORAGE_REGION } : {}),
+          ...(process.env.BUNNY_STORAGE_ENDPOINT ? { endpoint: process.env.BUNNY_STORAGE_ENDPOINT } : {}),
+          ...(process.env.BUNNY_PULL_ZONE ? { pullZone: process.env.BUNNY_PULL_ZONE } : {}),
         }),
       }),
     },
