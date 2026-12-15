@@ -12,6 +12,28 @@ import { bunny } from '@storagesdk/adapters/bunny';
 import type { StorageProviderConfig } from './types.js';
 
 /**
+ * BunnyCDN Edge Storage. The `@storagesdk/adapters/bunny` adapter drives the
+ * storage zone's Edge HTTP API, so it works on any Bunny storage zone (not just
+ * the S3-compatible ones). `accessKey` is the storage-zone password, not the
+ * account API key.
+ *
+ * Snapshots/forks are sibling key prefixes inside the same zone, so no separate
+ * snapshot bucket or credentials are required: the base and `snapshotFork`
+ * entries share this helper so their config stays in sync.
+ */
+const BUNNY_REQUIRED = ['BUNNY_STORAGE_ZONE', 'BUNNY_STORAGE_BUCKET', 'BUNNY_STORAGE_ACCESS_KEY'];
+const createBunnyStorage = () => new Storage({
+  adapter: bunny({
+    zone: process.env.BUNNY_STORAGE_ZONE!,
+    bucket: process.env.BUNNY_STORAGE_BUCKET!,
+    accessKey: process.env.BUNNY_STORAGE_ACCESS_KEY!,
+    ...(process.env.BUNNY_STORAGE_REGION ? { region: process.env.BUNNY_STORAGE_REGION } : {}),
+    ...(process.env.BUNNY_STORAGE_ENDPOINT ? { endpoint: process.env.BUNNY_STORAGE_ENDPOINT } : {}),
+    ...(process.env.BUNNY_PULL_ZONE ? { pullZone: process.env.BUNNY_PULL_ZONE } : {}),
+  }),
+});
+
+/**
  * Storage provider benchmark configurations.
  *
  * All providers use StorageSDK (https://storagesdk.dev) adapters directly
@@ -337,26 +359,10 @@ export const storageProviders: StorageProviderConfig[] = [
     },
   },
   {
-    // BunnyCDN Edge Storage. The `@storagesdk/adapters/bunny` adapter drives
-    // the storage zone's Edge HTTP API, so it works on any Bunny storage zone
-    // (not just the S3-compatible ones). `accessKey` is the storage-zone
-    // password, not the account API key.
-    //
-    // Snapshots/forks are sibling key prefixes inside the same zone, so no
-    // separate snapshot bucket or credentials are required.
     name: 'bunnycdn',
-    requiredEnvVars: ['BUNNY_STORAGE_ZONE', 'BUNNY_STORAGE_BUCKET', 'BUNNY_STORAGE_ACCESS_KEY'],
+    requiredEnvVars: BUNNY_REQUIRED,
     bucket: process.env.BUNNY_STORAGE_BUCKET!,
-    createStorage: () => new Storage({
-      adapter: bunny({
-        zone: process.env.BUNNY_STORAGE_ZONE!,
-        bucket: process.env.BUNNY_STORAGE_BUCKET!,
-        accessKey: process.env.BUNNY_STORAGE_ACCESS_KEY!,
-        ...(process.env.BUNNY_STORAGE_REGION ? { region: process.env.BUNNY_STORAGE_REGION } : {}),
-        ...(process.env.BUNNY_STORAGE_ENDPOINT ? { endpoint: process.env.BUNNY_STORAGE_ENDPOINT } : {}),
-        ...(process.env.BUNNY_PULL_ZONE ? { pullZone: process.env.BUNNY_PULL_ZONE } : {}),
-      }),
-    }),
+    createStorage: createBunnyStorage,
     fileSizes: [1 * 1024 * 1024, 4 * 1024 * 1024, 10 * 1024 * 1024, 16 * 1024 * 1024],
     // BunnyCDN snapshots/forks are sibling key prefixes inside the same zone,
     // so the upload/download zone and credentials are reused as-is — this
@@ -364,18 +370,9 @@ export const storageProviders: StorageProviderConfig[] = [
     // the daily matrix only schedules snapshot-fork for providers that carry a
     // snapshotFork override (benchmarks/scripts/daily/build-daily-matrix.mjs).
     snapshotFork: {
-      requiredEnvVars: ['BUNNY_STORAGE_ZONE', 'BUNNY_STORAGE_BUCKET', 'BUNNY_STORAGE_ACCESS_KEY'],
+      requiredEnvVars: BUNNY_REQUIRED,
       bucket: process.env.BUNNY_STORAGE_BUCKET!,
-      createStorage: () => new Storage({
-        adapter: bunny({
-          zone: process.env.BUNNY_STORAGE_ZONE!,
-          bucket: process.env.BUNNY_STORAGE_BUCKET!,
-          accessKey: process.env.BUNNY_STORAGE_ACCESS_KEY!,
-          ...(process.env.BUNNY_STORAGE_REGION ? { region: process.env.BUNNY_STORAGE_REGION } : {}),
-          ...(process.env.BUNNY_STORAGE_ENDPOINT ? { endpoint: process.env.BUNNY_STORAGE_ENDPOINT } : {}),
-          ...(process.env.BUNNY_PULL_ZONE ? { pullZone: process.env.BUNNY_PULL_ZONE } : {}),
-        }),
-      }),
+      createStorage: createBunnyStorage,
     },
   },
   //
