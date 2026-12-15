@@ -160,6 +160,9 @@ importers:
       '@computesdk/lithosbox':
         specifier: ^0.1.1
         version: 0.1.1
+      '@computesdk/lumicage':
+        specifier: ^0.1.4
+        version: 0.1.4
       '@computesdk/microsandbox':
         specifier: ^0.1.36
         version: 0.1.36
@@ -999,6 +1002,9 @@ packages:
   '@computesdk/lithosbox@0.1.1':
     resolution: {integrity: sha512-gmzvAlvNNAMSo9OBmHOQJ6IYJvZ490WRX5WXZfZyYdx8tJqG8QgisYCB3QPjjoJM0bgEnbJk1882n4XH+We6iA==}
 
+  '@computesdk/lumicage@0.1.4':
+    resolution: {integrity: sha512-c+88Jz425BEqIFztbsrXMwQhbDdYH1tiSSMqTzYStvgDQaQ0AiGynz2406xWLH82T3ll9xqI79kSWugKMC9T7w==}
+
   '@computesdk/microsandbox@0.1.36':
     resolution: {integrity: sha512-8jeSyjSQnyqIcZXpq2teTP8QbiBAAkEIPfg7v/7y0qBXptAlsj95CS5Q7YVmH7Xj8DN5nR3YCt9pzRF8H3ysiw==}
     engines: {node: '>=22'}
@@ -1068,6 +1074,9 @@ packages:
 
   '@computesdk/provider@2.1.40':
     resolution: {integrity: sha512-WE/VEdIW1x8WKHKM4Cz399GHLlYJCM05O9QgikAmmOYM77gb2q3+K9w3QEVNG+xfE54/GzSv7rBSTecqozX7Vw==}
+
+  '@computesdk/provider@2.1.41':
+    resolution: {integrity: sha512-xslK1DBNYji8QLS/YnxI0oZiW82MRpnAQFjJrX1RaNLgxS3kYpXqwTput9oS6vw2dhnru7ObMx1dmWgu4cQU5g==}
 
   '@computesdk/quilt@1.0.29':
     resolution: {integrity: sha512-yFyhHpISLGVeBDkavyaqUON/rhbtf6wCrQAHQJAbpdh3zvEeBbLtAAtiRlw813LpFGXDFOJNbVvqJlLHi7rsoQ==}
@@ -3436,6 +3445,9 @@ packages:
 
   computesdk@4.1.34:
     resolution: {integrity: sha512-IkOuksOe0+y1HhnpbYWYEOIW3If9Wc1NHZvkKEf7Ggo5hk8zOgm40BV8DmrFbHgmZDZ+aDaXCVDNqHOR9Uq6yw==}
+
+  computesdk@4.1.35:
+    resolution: {integrity: sha512-Fn6WcdPR7iqj520qKAPfUQrs4mLdUjka9rKEGBejh5aTls1tyjo6W3BWoArB8twFKZ0NF5fBkd0KLwUMSuoNzA==}
 
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
@@ -7132,6 +7144,12 @@ snapshots:
       '@computesdk/provider': 2.1.38
       computesdk: 4.1.32
 
+  '@computesdk/lumicage@0.1.4':
+    dependencies:
+      '@computesdk/provider': 2.1.41
+      computesdk: 4.1.35
+      e2b: 2.67.1
+
   '@computesdk/microsandbox@0.1.36':
     dependencies:
       '@computesdk/provider': 2.1.31
@@ -7270,6 +7288,12 @@ snapshots:
     dependencies:
       '@computesdk/cmd': 0.4.2
       computesdk: 4.1.34
+      daemond: 0.1.12
+
+  '@computesdk/provider@2.1.41':
+    dependencies:
+      '@computesdk/cmd': 0.4.2
+      computesdk: 4.1.35
       daemond: 0.1.12
 
   '@computesdk/quilt@1.0.29':
@@ -9774,6 +9798,13 @@ snapshots:
       undici: 7.30.5
 
   computesdk@4.1.34:
+    dependencies:
+      '@benchsdk/cli': 0.9.5
+      '@computesdk/cmd': 0.4.2
+      daemond: 0.1.12
+      undici: 7.30.5
+
+  computesdk@4.1.35:
     dependencies:
       '@benchsdk/cli': 0.9.5
       '@computesdk/cmd': 0.4.2

@@ -10,7 +10,7 @@ name: Sandbox Dax Benchmark
 # computesdk:secrets=CLOUD_RUN_SANDBOX_URL, CODEWIRE_API_KEY, CREATEOS_SANDBOX_API_KEY, CSB_API_KEY, DAYTONA_API_KEY
 # computesdk:secrets=DECLAW_API_KEY, DIGITALOCEAN_ACCESS_TOKEN, E2B_API_KEY, FREESTYLE_API_KEY, GMN_API_HOST, GMN_TOKEN
 # computesdk:secrets=GRAVIXLAYER_API_KEY, GROUNDBOX_API_KEY, HEAVEN_API_KEY, HOPX_API_KEY, ISORUN_API_KEY, KOSA8_API_KEY
-# computesdk:secrets=KUBI_API_KEY, LIGHTNING_API_KEY, LITHOSBOX_API_KEY, MIOSA_API_KEY, MODAL_TOKEN_ID
+# computesdk:secrets=KUBI_API_KEY, LIGHTNING_API_KEY, LITHOSBOX_API_KEY, LUMICAGE_API_KEY, MIOSA_API_KEY, MODAL_TOKEN_ID
 # computesdk:secrets=MODAL_TOKEN_SECRET, MOSAIC_API_TOKEN, MOSAIC_API_URL, MSB_API_KEY, NORTHFLANK_PROJECT_ID
 # computesdk:secrets=NORTHFLANK_TOKEN, NOVITA_API_KEY, OFFSTAGE_API_KEY, OPENCOMPUTER_API_KEY, OPENCOMPUTER_API_URL
 # computesdk:secrets=ORBLE_API_KEY, PETHOST_TOKEN, PROMIGENCE_API_KEY, RAILWAY_API_TOKEN, RAILWAY_ENVIRONMENT_ID
@@ -142,6 +142,7 @@ jobs:
             amber
             codewire
             digitalocean
+            lumicage
             tangle
             superserve
             luxor
@@ -247,6 +248,17 @@ jobs:
             exit 0
           fi
           npx tsx benchmarks/scripts/build-novita-template.ts
+      - name: Build LumiCage template with 8 vCPU / 16 GiB
+        if: matrix.provider == 'lumicage'
+        run: |
+          # Tolerate a missing vault entry: without LUMICAGE_API_KEY the
+          # benchmark reports skipped rather than failing the whole job here.
+          . benchmarks/scripts/load-vault-secrets.sh '^(LUMICAGE_API_KEY)' || true
+          if [ -z "${LUMICAGE_API_KEY:-}" ]; then
+            echo "LUMICAGE_API_KEY not in the vault — skipping template build; the benchmark will report skipped."
+            exit 0
+          fi
+          npx tsx benchmarks/scripts/build-lumicage-template.ts
       - name: Find Northflank plan for 8 vCPU / 16 GiB
         if: matrix.provider == 'northflank'
         run: |
@@ -354,6 +366,12 @@ jobs:
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "digitalocean" ]; then
             . benchmarks/scripts/load-vault-secrets.sh '^(DIGITALOCEAN_ACCESS_TOKEN)'
+          fi
+
+          # lumicage's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "lumicage" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(LUMICAGE_API_KEY)'
           fi
 
           # tangle's credential is loaded only in its own leg, not through the

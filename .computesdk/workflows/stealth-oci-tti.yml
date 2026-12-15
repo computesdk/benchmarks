@@ -86,6 +86,7 @@ jobs:
           - sfcompute
           - gravixlayer
           - lelantos
+          - lumicage
           - mosaic
           - novita
           - superserve
@@ -138,6 +139,7 @@ jobs:
             sfcompute) PROVIDER_KEYS='' ;;
             gravixlayer) PROVIDER_KEYS='GRAVIXLAYER_API_KEY' ;;
             lelantos) PROVIDER_KEYS='LELANTOS_API_KEY|LELANTOS_DOMAIN' ;;
+            lumicage) PROVIDER_KEYS='LUMICAGE_API_KEY' ;;
             mosaic) PROVIDER_KEYS='MOSAIC_API_URL|MOSAIC_API_TOKEN' ;;
             novita) PROVIDER_KEYS='NOVITA_API_KEY' ;;
             superserve) PROVIDER_KEYS='SUPERSERVE_API_KEY' ;;
@@ -291,6 +293,7 @@ jobs:
           - amber
           - codewire
           - digitalocean
+          - lumicage
           - tangle
           - superserve
           - luxor
@@ -399,6 +402,7 @@ jobs:
             amber) PROVIDER_KEYS='AMBER_API_KEY' ;;
             codewire) PROVIDER_KEYS='CODEWIRE_API_KEY' ;;
             digitalocean) PROVIDER_KEYS='DIGITALOCEAN_ACCESS_TOKEN' ;;
+            lumicage) PROVIDER_KEYS='LUMICAGE_API_KEY' ;;
             tangle) PROVIDER_KEYS='TANGLE_API_KEY' ;;
             superserve) PROVIDER_KEYS='SUPERSERVE_API_KEY' ;;
             luxor) PROVIDER_KEYS='TENKI_API_KEY' ;;

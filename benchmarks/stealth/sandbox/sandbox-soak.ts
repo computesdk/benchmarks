@@ -87,6 +87,7 @@ export const SOAK_MAX_LIFETIME_MS: Record<string, number> = {
   vercel: 24 * 3_600_000,
   modal: 24 * 3_600_000,
   e2b: 24 * 3_600_000,
+  lumicage: 24 * 3_600_000,
   novita: 24 * 3_600_000,
   promigence: 24 * 3_600_000,
   isorun: 24 * 3_600_000,

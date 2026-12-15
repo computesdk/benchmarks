@@ -244,6 +244,11 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // DigitalOcean has no 8 vCPU / 16 GiB mars slug (xs 1/1, md 2/4, lg 4/8, 2xl 16/32);
   // lg is the largest shape at or under 8/16 and meets the 4/8 CI floor.
   digitalocean: { sizeClass: 'lg' },
+  // LumiCage sizes via templates (E2B-compatible), so dax runs on the
+  // base-8cpu-16gb template built in the workflow pre-step (same pattern as
+  // e2b/novita). Default sandbox lifetime (300s) is below the 10-min build
+  // deadline, so raise it to 900s.
+  lumicage:     { templateId: 'base-8cpu-16gb', timeout: 900_000 },
   tangle:       { cpu: 8, memory: 16384, timeout: 900_000 },
   // Railway sizes via `resources` on create(); matches the 8 vCPU / 16 GiB
   // DAX shape used in the stealth suite.
