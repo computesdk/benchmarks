@@ -123,6 +123,7 @@ jobs:
             sfcompute
             gravixlayer
             # hopx  # parked — kept out of weekly tti/dax
+            # instabox
             isorun
             kosa8
             # lelantos
@@ -297,6 +298,10 @@ jobs:
             pnpm exec tsx benchmarks/scripts/prepare-daytona-image.ts
           fi
           if [ -n "${ARCHIL_DISK_ID_SANDBOX:-}" ]; then export ARCHIL_DISK_ID="$ARCHIL_DISK_ID_SANDBOX"; fi
+
+          # if [ "${{ matrix.provider }}" = "instabox" ]; then
+          #   . benchmarks/scripts/load-vault-secrets.sh '^(INSTABOX_API_KEY|BENCHMARKS_PLATFORM_API_KEY)='
+          # fi
 
           # briq's credential is loaded only in its own leg, not through the
           # shared allowlist above.

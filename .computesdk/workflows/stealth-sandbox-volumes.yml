@@ -92,6 +92,7 @@ jobs:
           - sfcompute
           - gravixlayer
           - hopx
+          # - instabox
           - isorun
           - kosa8
           - lelantos
@@ -276,6 +277,7 @@ jobs:
             sfcompute) PROVIDER_KEYS='GMN_TOKEN|GMN_API_HOST' ;;
             gravixlayer) PROVIDER_KEYS='GRAVIXLAYER_API_KEY' ;;
             hopx) PROVIDER_KEYS='HOPX_API_KEY' ;;
+            # instabox) PROVIDER_KEYS='INSTABOX_API_KEY' ;;
             isorun) PROVIDER_KEYS='ISORUN_API_KEY' ;;
             kosa8) PROVIDER_KEYS='KOSA8_API_KEY' ;;
             lelantos) PROVIDER_KEYS='LELANTOS_API_KEY|LELANTOS_DOMAIN' ;;

@@ -19,6 +19,7 @@ import { freestyle } from '@computesdk/freestyle';
 import { givemeanode } from '@computesdk/givemeanode';
 import { gravixlayer } from '@computesdk/gravixlayer';
 import { hopx } from '@computesdk/hopx';
+// import { instabox } from '@computesdk/instabox';
 import { isorun } from '@computesdk/isorun';
 import { kosa8 } from '@computesdk/kosa8';
 // import { lelantos } from '@computesdk/lelantos';
@@ -245,6 +246,11 @@ export const providers: ProviderConfig[] = [
     requiredEnvVars: ['HOPX_API_KEY'],
     createCompute: () => hopx({ apiKey: process.env.HOPX_API_KEY! }),
   },
+  // {
+  //   name: 'instabox',
+  //   requiredEnvVars: ['INSTABOX_API_KEY'],
+  //   createCompute: () => instabox({ apiKey: process.env.INSTABOX_API_KEY! }),
+  // },
   {
     name: 'isorun',
     requiredEnvVars: ['ISORUN_API_KEY'],
