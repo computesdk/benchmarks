@@ -281,8 +281,8 @@ importers:
         specifier: ^0.13.0
         version: 0.13.0
       '@storagesdk/adapters':
-        specifier: ^0.12.1
-        version: 0.12.1(@aws-sdk/client-s3@3.1181.0)(@aws-sdk/lib-storage@3.1181.0(@aws-sdk/client-s3@3.1181.0))(@aws-sdk/s3-presigned-post@3.1181.0)(@aws-sdk/s3-request-presigner@3.1181.0)(@azure/storage-blob@12.34.0)(@google-cloud/storage@9.0.0)(@tigrisdata/storage@3.26.0)(@vercel/blob@2.9.0)(tensorlake@0.5.165(bufferutil@4.2.0)(utf-8-validate@6.0.6))
+        specifier: ^0.13.0
+        version: 0.13.0(@aws-sdk/client-s3@3.1181.0)(@aws-sdk/lib-storage@3.1181.0(@aws-sdk/client-s3@3.1181.0))(@aws-sdk/s3-presigned-post@3.1181.0)(@aws-sdk/s3-request-presigner@3.1181.0)(@azure/storage-blob@12.34.0)(@google-cloud/storage@9.0.0)(@tigrisdata/storage@3.26.0)(@vercel/blob@2.9.0)(tensorlake@0.5.165(bufferutil@4.2.0)(utf-8-validate@6.0.6))
       '@storagesdk/core':
         specifier: ^0.5.0
         version: 0.5.0
@@ -2630,8 +2630,8 @@ packages:
   '@socket.io/component-emitter@3.1.2':
     resolution: {integrity: sha512-9BCxFwvbGg/RsZK9tjXd8s4UcwR0MWeFQ1XEKIQVVvAGJyINdrqKMcTRyLoK8Rse1GjzLV9cwjWV1olXRWEXVA==}
 
-  '@storagesdk/adapters@0.12.1':
-    resolution: {integrity: sha512-CQUyq7FhxBi0MwYLbdOABv86qryMcFL6tgJNQghqCdYGs34pJKxEkeEuyP89dEOsTKvSTHT16FqGXK1D2ShN4w==}
+  '@storagesdk/adapters@0.13.0':
+    resolution: {integrity: sha512-4zyd5HIPmuZB/dX5LgHJHIz8BTsFAGgYsg8hDH5nUHE29ah+9eSHWXV96JF7BeoHXp4T+7v+ZtTTCpzMN5/vJQ==}
     engines: {node: '>=20'}
     peerDependencies:
       '@aws-sdk/client-s3': ^3.0.0
@@ -8916,7 +8916,7 @@ snapshots:
 
   '@socket.io/component-emitter@3.1.2': {}
 
-  '@storagesdk/adapters@0.12.1(@aws-sdk/client-s3@3.1181.0)(@aws-sdk/lib-storage@3.1181.0(@aws-sdk/client-s3@3.1181.0))(@aws-sdk/s3-presigned-post@3.1181.0)(@aws-sdk/s3-request-presigner@3.1181.0)(@azure/storage-blob@12.34.0)(@google-cloud/storage@9.0.0)(@tigrisdata/storage@3.26.0)(@vercel/blob@2.9.0)(tensorlake@0.5.165(bufferutil@4.2.0)(utf-8-validate@6.0.6))':
+  '@storagesdk/adapters@0.13.0(@aws-sdk/client-s3@3.1181.0)(@aws-sdk/lib-storage@3.1181.0(@aws-sdk/client-s3@3.1181.0))(@aws-sdk/s3-presigned-post@3.1181.0)(@aws-sdk/s3-request-presigner@3.1181.0)(@azure/storage-blob@12.34.0)(@google-cloud/storage@9.0.0)(@tigrisdata/storage@3.26.0)(@vercel/blob@2.9.0)(tensorlake@0.5.165(bufferutil@4.2.0)(utf-8-validate@6.0.6))':
     dependencies:
       '@storagesdk/core': 0.5.0
     optionalDependencies:
