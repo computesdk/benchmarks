@@ -113,6 +113,7 @@ jobs:
             sfcompute
             gravixlayer
             # hopx  # parked — kept out of weekly tti/dax
+            # instabox
             isorun
             kosa8
             # lightning
@@ -283,6 +284,10 @@ jobs:
           if [ "${{ matrix.provider }}" = "uno" ]; then
             . benchmarks/scripts/load-vault-secrets.sh '^(UNO_API_KEY)'
           fi
+
+          # if [ "${{ matrix.provider }}" = "instabox" ]; then
+          #   . benchmarks/scripts/load-vault-secrets.sh '^(INSTABOX_API_KEY|BENCHMARKS_PLATFORM_API_KEY)='
+          # fi
 
           # briq's credential is loaded only in its own leg, not through the
           # shared allowlist above.
