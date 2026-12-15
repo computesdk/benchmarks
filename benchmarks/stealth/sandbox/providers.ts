@@ -266,7 +266,6 @@ export const providers: ProviderConfig[] = [
   },
   {
     name: 'microsandbox',
-    manualOnly: true,
     requiredEnvVars: ['MSB_API_KEY'],
     createCompute: () => microsandbox({ apiKey: process.env.MSB_API_KEY! }),
     sandboxOptions: { image: 'node:22' },

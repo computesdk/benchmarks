@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { checkSourceIntact, resolveSnapshotDir, startSourceHeartbeat } from './snapshot.js';
+import { buildSnapshotCreateOptions, checkSourceIntact, resolveSnapshotDir, startSourceHeartbeat } from './snapshot.js';
 
 const exec = promisify(execFile);
 
@@ -160,6 +160,19 @@ async function main() {
   const stalled = await checkSourceIntact(kept, box(['alive\n5', 'alive\n5\n1000\n1100']), hb);
   assert.equal(stalled.sourceIntact, false);
   assert.match(stalled.reason ?? '', /heartbeat stopped/);
+
+  // Disk-only live snapshots omit scope:'full'; memory-capable and undeclared providers keep it.
+  assert.deepEqual(buildSnapshotCreateOptions({ snapshot: { capabilities: { memory: false } } }, 'disk-1'), {
+    name: 'disk-1',
+  });
+  assert.deepEqual(buildSnapshotCreateOptions({ snapshot: { capabilities: { memory: true } } }, 'full-1'), {
+    name: 'full-1',
+    scope: 'full',
+  });
+  assert.deepEqual(buildSnapshotCreateOptions({}, 'default-1'), {
+    name: 'default-1',
+    scope: 'full',
+  });
 
   console.log('snapshot-source: ok');
 }

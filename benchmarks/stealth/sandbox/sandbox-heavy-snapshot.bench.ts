@@ -60,6 +60,7 @@ import {
   CREATE_TIMEOUT_MS,
   DESTROY_TIMEOUT_MS,
   buildRestoreOptions,
+  buildSnapshotCreateOptions,
   newRunId,
   resolveDowntimeMs,
   resolveSnapshotDir,
@@ -446,8 +447,10 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           { reportConcurrency: false },
         );
         const snapStart = performance.now();
-        // @ts-expect-error - 'scope' lands in @computesdk/microsandbox >= 0.1.27 types
-        const snapCreate = compute.snapshot!.create(sandbox!.sandboxId, { name: `snap-${runId}`, scope: 'full' });
+        const snapCreate = compute.snapshot!.create(
+          sandbox!.sandboxId,
+          buildSnapshotCreateOptions(compute, `snap-${runId}`),
+        );
         // If create resolves after withTimeout rejects, the snapshot id is
         // captured here so cleanup can delete it instead of leaking it. The
         // rejection handler keeps a provider rejection from going unhandled

@@ -42,7 +42,7 @@ export interface Compute {
   snapshot?: {
     create(
       sandboxId: string,
-      options?: { name?: string; metadata?: Record<string, string> },
+      options?: { name?: string; metadata?: Record<string, string>; scope?: 'disk' | 'full' },
     ): Promise<{ id: string }>;
     list?(options?: { instanceId?: string }): Promise<Array<{ id: string }>>;
     delete(snapshotId: string): Promise<unknown>;
@@ -228,6 +228,18 @@ export function withSnapshotCreateOptions(
 ): Record<string, any> | undefined {
   const extra = snapshotCapabilities(compute)?.createOptions;
   return extra ? { ...options, ...extra } : options;
+}
+
+/**
+ * Snapshot create options: pass `scope: 'full'` unless the provider declares
+ * `memory: false` (live disk-only snapshots), so disk-only providers use their
+ * default live capture instead of rejecting full-memory capture.
+ */
+export function buildSnapshotCreateOptions(
+  compute: unknown,
+  name: string,
+): { name: string; scope?: 'full' } {
+  return snapshotCapabilities(compute)?.memory === false ? { name } : { name, scope: 'full' };
 }
 
 /** Cap on `snapshot.waitUntilReady` for eventual-readiness providers. */
