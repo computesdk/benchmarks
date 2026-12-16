@@ -2,6 +2,7 @@ import { unzipSync } from 'fflate';
 import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
+import { codewireBrowser } from '@computesdk/codewire-browser';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
 import { kernel } from '@computesdk/kernel';
 import { mosaic } from '../../browser/mosaic-provider.js';
@@ -15,10 +16,10 @@ import type { ConcurrentProviderConfig } from './concurrent-types.js';
 /**
  * File-transfer provider configurations.
  *
- * Same 11 browser providers as concurrent-providers.ts (anchorbrowser,
- * browserbase, browseruse, hyperbrowser, kernel, mosaic, notte, outcrawl,
- * steel, styne, tilion) with the same 1920x1080 viewport. On top of that,
- * each provider can expose
+ * Same 12 browser providers as concurrent-providers.ts (anchorbrowser,
+ * browserbase, browseruse, codewire-browser, hyperbrowser, kernel, mosaic,
+ * notte, outcrawl, steel, styne, tilion) with the same 1920x1080 viewport. On
+ * top of that, each provider can expose
  * hooks that let the benchmark retrieve downloaded bytes when the remote
  * browser cannot hand them back through playwright:
  *
@@ -29,8 +30,8 @@ import type { ConcurrentProviderConfig } from './concurrent-types.js';
  *     downloads. Enables the `provider-api` mechanism (poll the provider's
  *     own downloads/files API for the file the page triggered).
  *
- * Providers with no hook (outcrawl, styne) can still pass via the
- * `playwright` mechanism; if that fails the download step records a
+ * Providers with no hook (codewire-browser, outcrawl, styne) can still pass
+ * via the `playwright` mechanism; if that fails the download step records a
  * capability result of unsupported rather than failing the task.
  */
 
@@ -274,6 +275,28 @@ export const fileTransferProviders: FileTransferProviderConfig[] = [
       viewport: VIEWPORT,
     },
     fetchSessionDownloads: browseruseFetchSessionDownloads,
+  },
+  {
+    name: 'codewire-browser',
+    requiredEnvVars: ['CODEWIRE_API_KEY'],
+    createBrowserProvider: () => codewireBrowser({
+      apiKey: process.env.CODEWIRE_API_KEY!,
+      // organizationId and apiUrl fall back to CODEWIRE_ORGANIZATION_ID /
+      // CODEWIRE_ORG_ID and CODEWIRE_API_URL / CODEWIRE_SERVER_URL inside the
+      // adapter, so they are only passed when set explicitly here.
+      ...(process.env.CODEWIRE_ORGANIZATION_ID ? { organizationId: process.env.CODEWIRE_ORGANIZATION_ID } : {}),
+    }),
+    // CDP-only provider (chromium.connectOverCDP). `stealth`/`proxies: false`
+    // are accepted as no-ops; the adapter models neither. No provider-side
+    // downloads or remote-fs hook is exposed, so only the `playwright`
+    // download mechanism can apply — the download step records
+    // downloadSupported = 0 when it does not.
+    sessionCreateOptions: {
+      stealth: false,
+      proxies: false,
+      headless: true,
+      viewport: VIEWPORT,
+    },
   },
   {
     name: 'hyperbrowser',
