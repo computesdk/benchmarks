@@ -4,7 +4,8 @@ name: Browser Throughput Benchmark
 # computesdk:secrets-env=declared
 # Keys an organization running this from its own vault may hold (node benchmarks/scripts/workflow-secret-names.mjs):
 # computesdk:secrets=ANCHORBROWSER_API_KEY, BENCHMARKS_PLATFORM_API_KEY, BROWSERBASE_API_KEY, BROWSERBASE_PROJECT_ID
-# computesdk:secrets=BROWSER_USE_API_KEY, HYPERBROWSER_API_KEY, KERNEL_API_KEY, MOSAIC_API_TOKEN, MOSAIC_API_URL
+# computesdk:secrets=BROWSER_USE_API_KEY, CODEWIRE_API_KEY, CODEWIRE_API_URL, CODEWIRE_ORGANIZATION_ID, CODEWIRE_ORG_ID
+# computesdk:secrets=CODEWIRE_SERVER_URL, HYPERBROWSER_API_KEY, KERNEL_API_KEY, MOSAIC_API_TOKEN, MOSAIC_API_URL
 # computesdk:secrets=NOTTE_API_KEY, OUTCRAWL_API_KEY, STEEL_API_KEY, STYNE_API_KEY, TILION_API_KEY, TILION_BASE_URL
 
 on:
@@ -137,6 +138,7 @@ jobs:
           - outcrawl
           - styne
           - anchorbrowser
+          - codewire-browser
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -215,6 +217,13 @@ jobs:
           # the shared allowlist above.
           if [ "${{ matrix.provider }}" = "anchorbrowser" ]; then
             . benchmarks/scripts/load-vault-secrets.sh '^(ANCHORBROWSER_API_KEY|BENCHMARKS_PLATFORM_API_KEY)'
+          fi
+
+          # codewire-browser's credentials are loaded only in its own leg, not
+          # through the shared allowlist above. The organization/api-URL keys are
+          # optional — the adapter discovers them from the API key when unset.
+          if [ "${{ matrix.provider }}" = "codewire-browser" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(CODEWIRE_API_KEY|CODEWIRE_ORGANIZATION_ID|CODEWIRE_ORG_ID|CODEWIRE_API_URL|CODEWIRE_SERVER_URL|BENCHMARKS_PLATFORM_API_KEY)'
           fi
 
           # All matrix jobs for this workflow run share a single platform run. The
