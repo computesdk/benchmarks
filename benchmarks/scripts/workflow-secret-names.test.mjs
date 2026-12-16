@@ -52,10 +52,10 @@ test('with Namespace, the loader reads the Namespace vault', () => {
 });
 
 test('a loader pattern is expanded from provider-vars.json, and one matching nothing fails', () => {
-  const source = "steps:\n  - run: . benchmarks/scripts/load-vault-secrets.sh '^(EC2_FIRECRAB_[A-Z_]+)'\n";
-  assert.deepEqual(loaderNames(source, ['EC2_FIRECRAB_SSH_KEY', 'EC2_FIRECRAB_TEMPLATE', 'E2B_API_KEY']), [
-    'EC2_FIRECRAB_SSH_KEY',
-    'EC2_FIRECRAB_TEMPLATE',
+  const source = "steps:\n  - run: . benchmarks/scripts/load-vault-secrets.sh '^(FLEET_HOST_[A-Z_]+)'\n";
+  assert.deepEqual(loaderNames(source, ['FLEET_HOST_SSH_KEY', 'FLEET_HOST_TEMPLATE', 'E2B_API_KEY']), [
+    'FLEET_HOST_SSH_KEY',
+    'FLEET_HOST_TEMPLATE',
   ]);
   assert.throws(() => loaderNames(source, ['E2B_API_KEY']), /matches no name/);
 });

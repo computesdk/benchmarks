@@ -1,4 +1,5 @@
 import { unzipSync } from 'fflate';
+import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
@@ -14,9 +15,10 @@ import type { ConcurrentProviderConfig } from './concurrent-types.js';
 /**
  * File-transfer provider configurations.
  *
- * Same 9 browser providers as concurrent-providers.ts (browserbase,
- * browseruse, hyperbrowser, kernel, notte, outcrawl, steel, styne, tilion)
- * with the same 1920x1080 viewport. On top of that, each provider can expose
+ * Same 11 browser providers as concurrent-providers.ts (anchorbrowser,
+ * browserbase, browseruse, hyperbrowser, kernel, mosaic, notte, outcrawl,
+ * steel, styne, tilion) with the same 1920x1080 viewport. On top of that,
+ * each provider can expose
  * hooks that let the benchmark retrieve downloaded bytes when the remote
  * browser cannot hand them back through playwright:
  *
@@ -224,6 +226,19 @@ async function tilionFetchSessionDownloads(sessionId: string): Promise<Retrieved
 }
 
 export const fileTransferProviders: FileTransferProviderConfig[] = [
+  {
+    name: 'anchorbrowser',
+    requiredEnvVars: ['ANCHORBROWSER_API_KEY'],
+    createBrowserProvider: () => anchorbrowser({
+      apiKey: process.env.ANCHORBROWSER_API_KEY!,
+    }),
+    sessionCreateOptions: {
+      stealth: false,
+      proxies: false,
+      headless: true,
+      viewport: VIEWPORT,
+    },
+  },
   {
     name: 'browserbase',
     requiredEnvVars: ['BROWSERBASE_API_KEY', 'BROWSERBASE_PROJECT_ID'],

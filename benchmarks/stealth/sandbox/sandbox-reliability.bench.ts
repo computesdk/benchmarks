@@ -34,10 +34,10 @@ import { sandboxId } from '../src/util/sandbox-id.js';
 //
 //   pnpm bench benchmarks/stealth/sandbox/sandbox-reliability.bench.ts --provider e2b
 
-// The measured set: the SDK sandbox roster minus `manualOnly` entries —
-// dispatch-only providers never run on a schedule. Everything else is
-// probed each slot that its credentials are present.
-const participants = providers.filter((p) => !p.manualOnly);
+// The measured set: the full SDK sandbox roster. Every provider is probed
+// each slot; one without credentials in the vault is dropped by the runner's
+// `requiredEnvVars` check and reports nothing rather than failing.
+const participants = providers;
 
 // A small, real unit of work inside the measured sandbox: write 1 MiB, hash
 // it twice, require identical digests, clean up. Any step failing exits

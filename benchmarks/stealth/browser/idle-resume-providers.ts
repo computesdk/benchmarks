@@ -1,3 +1,4 @@
+import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
@@ -21,7 +22,7 @@ export interface IdleResumeProviderConfig {
 /**
  * Idle resume benchmark provider configurations.
  *
- * Same seven browser-agent providers as browser-session-persistence, and the
+ * Same eleven browser-agent providers as browser-session-persistence, and the
  * same session options: sessions are created with `keepAlive: true`, the flag
  * providers expose for "outlive the client". Here the benchmark measures how
  * long a disconnected session stays resumable — the checkpointing story for
@@ -32,6 +33,19 @@ export interface IdleResumeProviderConfig {
 const VIEWPORT = { width: 1920, height: 1080 };
 
 export const idleResumeProviders: IdleResumeProviderConfig[] = [
+  {
+    name: 'anchorbrowser',
+    requiredEnvVars: ['ANCHORBROWSER_API_KEY'],
+    createBrowserProvider: () => anchorbrowser({
+      apiKey: process.env.ANCHORBROWSER_API_KEY!,
+    }),
+    sessionCreateOptions: {
+      stealth: false,
+      proxies: false,
+      viewport: VIEWPORT,
+      keepAlive: true,
+    },
+  },
   {
     name: 'browserbase',
     requiredEnvVars: ['BROWSERBASE_API_KEY', 'BROWSERBASE_PROJECT_ID'],
