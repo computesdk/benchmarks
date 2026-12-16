@@ -1,6 +1,7 @@
 import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
+import { codewireBrowser } from '@computesdk/codewire-browser';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
 import { kernel } from '@computesdk/kernel';
 import { mosaic } from '../../browser/mosaic-provider.js';
@@ -22,7 +23,7 @@ export interface IdleResumeProviderConfig {
 /**
  * Idle resume benchmark provider configurations.
  *
- * Same eleven browser-agent providers as browser-session-persistence, and the
+ * Same twelve browser-agent providers as browser-session-persistence, and the
  * same session options: sessions are created with `keepAlive: true`, the flag
  * providers expose for "outlive the client". Here the benchmark measures how
  * long a disconnected session stays resumable — the checkpointing story for
@@ -71,6 +72,27 @@ export const idleResumeProviders: IdleResumeProviderConfig[] = [
     createBrowserProvider: () => browseruse({
       apiKey: process.env.BROWSER_USE_API_KEY!,
     }),
+    sessionCreateOptions: {
+      stealth: false,
+      proxies: false,
+      headless: true,
+      viewport: VIEWPORT,
+      keepAlive: true,
+    },
+  },
+  {
+    name: 'codewire-browser',
+    requiredEnvVars: ['CODEWIRE_API_KEY'],
+    createBrowserProvider: () => codewireBrowser({
+      apiKey: process.env.CODEWIRE_API_KEY!,
+      // organizationId and apiUrl fall back to CODEWIRE_ORGANIZATION_ID /
+      // CODEWIRE_ORG_ID and CODEWIRE_API_URL / CODEWIRE_SERVER_URL inside the
+      // adapter, so they are only passed when set explicitly here.
+      ...(process.env.CODEWIRE_ORGANIZATION_ID ? { organizationId: process.env.CODEWIRE_ORGANIZATION_ID } : {}),
+    }),
+    // CDP-only provider (chromium.connectOverCDP). keepAlive: true defaults the
+    // session TTL to 3600s, which covers the 300s idle gap without an explicit
+    // timeout.
     sessionCreateOptions: {
       stealth: false,
       proxies: false,

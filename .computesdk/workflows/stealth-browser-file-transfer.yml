@@ -66,6 +66,7 @@ jobs:
           - anchorbrowser
           - browserbase
           - browseruse
+          - codewire-browser
           - hyperbrowser
           - kernel
           - mosaic
@@ -134,6 +135,7 @@ jobs:
             anchorbrowser) PROVIDER_KEYS='ANCHORBROWSER_API_KEY' ;;
             browserbase) PROVIDER_KEYS='BROWSERBASE_API_KEY|BROWSERBASE_PROJECT_ID' ;;
             browseruse) PROVIDER_KEYS='BROWSER_USE_API_KEY' ;;
+            codewire-browser) PROVIDER_KEYS='CODEWIRE_API_KEY|CODEWIRE_ORGANIZATION_ID|CODEWIRE_ORG_ID|CODEWIRE_API_URL|CODEWIRE_SERVER_URL' ;;
             hyperbrowser) PROVIDER_KEYS='HYPERBROWSER_API_KEY' ;;
             kernel) PROVIDER_KEYS='KERNEL_API_KEY' ;;
             mosaic) PROVIDER_KEYS='MOSAIC_API_TOKEN|MOSAIC_API_URL' ;;

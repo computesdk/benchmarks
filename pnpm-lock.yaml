@@ -94,6 +94,9 @@ importers:
       '@computesdk/codewire':
         specifier: ^0.1.3
         version: 0.1.3
+      '@computesdk/codewire-browser':
+        specifier: ^0.1.1
+        version: 0.1.1
       '@computesdk/collimate':
         specifier: ^0.1.28
         version: 0.1.28
@@ -911,8 +914,14 @@ packages:
   '@computesdk/cmd@0.4.2':
     resolution: {integrity: sha512-T2gT9D8OXQWU4kRQ7G8W4UEbJuMaAVV4Vg6IZZtW1u8SjdjP/O6o5gyk50uYpQo1eeDGEnvlB7p50i5bBp+nDA==}
 
+  '@computesdk/cmd@0.4.3':
+    resolution: {integrity: sha512-zmZL/rS3897aPnoBRWO/CB1eQLicV+1toqkp4+fgyzhg7cZSCALSgd/nfzG1dUlf8zKr3WcSdq8TxnSckNoyzg==}
+
   '@computesdk/codesandbox@1.5.79':
     resolution: {integrity: sha512-7BT6cB/WD/Ax6tcELq5fbEIDI89nFgzi/BpVBNnLkrDNAFNeNj76fjjzVokQt1Cfrwh63tFzFNBm6/DwDrEBaw==}
+
+  '@computesdk/codewire-browser@0.1.1':
+    resolution: {integrity: sha512-ZmFxz8iCnHCYC+8q8R2L8KzuAk3HfA/XpOrprK6BnQ6aCGorD0IKoKYdbFXhNYKS3/+ijeVbcVov0oNWMnGskQ==}
 
   '@computesdk/codewire@0.1.3':
     resolution: {integrity: sha512-/bIjf6P9jNnbOSqqSZda4N9WFQ25PslGdADQYjtA12ibHEnpxPqM+c5wRDOJ6j3+nouJCVqz7cvcvdzWtUAGeg==}
@@ -1059,6 +1068,9 @@ packages:
 
   '@computesdk/provider@2.1.41':
     resolution: {integrity: sha512-xslK1DBNYji8QLS/YnxI0oZiW82MRpnAQFjJrX1RaNLgxS3kYpXqwTput9oS6vw2dhnru7ObMx1dmWgu4cQU5g==}
+
+  '@computesdk/provider@2.1.43':
+    resolution: {integrity: sha512-84CjMy3qWLQqlWvhbJTPI10WNeiXh6rBCAkqXJMXJgxQzKRM3QPDLG/lextm0wQhXbb5NvaviqjaUOA42e9eOg==}
 
   '@computesdk/quilt@1.0.29':
     resolution: {integrity: sha512-yFyhHpISLGVeBDkavyaqUON/rhbtf6wCrQAHQJAbpdh3zvEeBbLtAAtiRlw813LpFGXDFOJNbVvqJlLHi7rsoQ==}
@@ -3421,6 +3433,9 @@ packages:
 
   computesdk@4.1.35:
     resolution: {integrity: sha512-Fn6WcdPR7iqj520qKAPfUQrs4mLdUjka9rKEGBejh5aTls1tyjo6W3BWoArB8twFKZ0NF5fBkd0KLwUMSuoNzA==}
+
+  computesdk@4.1.37:
+    resolution: {integrity: sha512-tS0G+A1tK0MDttsRa5eDLK+riN8VtiAEJMtbkMbkdO66i5wKfW0sk8HuS4MOXvEmWwuPLDz8qmwBPeqFHqEqwQ==}
 
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
@@ -6946,6 +6961,8 @@ snapshots:
 
   '@computesdk/cmd@0.4.2': {}
 
+  '@computesdk/cmd@0.4.3': {}
+
   '@computesdk/codesandbox@1.5.79(@hey-api/openapi-ts@0.99.0(magicast@0.3.5)(typescript@5.9.3))(@xterm/xterm@5.5.0)(ink@7.1.1(bufferutil@4.2.0)(react@19.2.8)(utf-8-validate@6.0.6))':
     dependencies:
       '@codesandbox/sdk': 2.4.2(@hey-api/openapi-ts@0.99.0(magicast@0.3.5)(typescript@5.9.3))(@xterm/xterm@5.5.0)(ink@7.1.1(bufferutil@4.2.0)(react@19.2.8)(utf-8-validate@6.0.6))
@@ -6956,6 +6973,11 @@ snapshots:
       - '@xterm/xterm'
       - ink
       - supports-color
+
+  '@computesdk/codewire-browser@0.1.1':
+    dependencies:
+      '@computesdk/provider': 2.1.43
+      computesdk: 4.1.37
 
   '@computesdk/codewire@0.1.3':
     dependencies:
@@ -7243,6 +7265,12 @@ snapshots:
     dependencies:
       '@computesdk/cmd': 0.4.2
       computesdk: 4.1.35
+      daemond: 0.1.12
+
+  '@computesdk/provider@2.1.43':
+    dependencies:
+      '@computesdk/cmd': 0.4.3
+      computesdk: 4.1.37
       daemond: 0.1.12
 
   '@computesdk/quilt@1.0.29':
@@ -9740,6 +9768,13 @@ snapshots:
     dependencies:
       '@benchsdk/cli': 0.9.5
       '@computesdk/cmd': 0.4.2
+      daemond: 0.1.12
+      undici: 7.30.5
+
+  computesdk@4.1.37:
+    dependencies:
+      '@benchsdk/cli': 0.9.5
+      '@computesdk/cmd': 0.4.3
       daemond: 0.1.12
       undici: 7.30.5
 
