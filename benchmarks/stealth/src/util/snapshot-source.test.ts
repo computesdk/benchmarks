@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { buildSnapshotCreateOptions, checkSourceIntact, resolveSnapshotDir, startSourceHeartbeat } from './snapshot.js';
+import { checkSourceIntact, createBenchmarkSnapshot, resolveSnapshotDir, startSourceHeartbeat } from './snapshot.js';
 
 const exec = promisify(execFile);
 
@@ -161,18 +161,86 @@ async function main() {
   assert.equal(stalled.sourceIntact, false);
   assert.match(stalled.reason ?? '', /heartbeat stopped/);
 
-  // Disk-only live snapshots omit scope:'full'; memory-capable and undeclared providers keep it.
-  assert.deepEqual(buildSnapshotCreateOptions({ snapshot: { capabilities: { memory: false } } }, 'disk-1'), {
-    name: 'disk-1',
-  });
-  assert.deepEqual(buildSnapshotCreateOptions({ snapshot: { capabilities: { memory: true } } }, 'full-1'), {
-    name: 'full-1',
-    scope: 'full',
-  });
-  assert.deepEqual(buildSnapshotCreateOptions({}, 'default-1'), {
-    name: 'default-1',
-    scope: 'full',
-  });
+  // Disk-only providers that reject scope:'full' fall back to default live capture.
+  const microCalls: Array<{ name?: string; scope?: string }> = [];
+  const microSnap = await createBenchmarkSnapshot(
+    {
+      snapshot: {
+        capabilities: { memory: false },
+        create: async (_id, opts) => {
+          microCalls.push(opts ?? {});
+          if (opts?.scope === 'full') {
+            throw new Error("Microsandbox cloud does not support live full-memory snapshots. Use scope: 'disk'.");
+          }
+          return { id: 'snap-disk' };
+        },
+      },
+    },
+    'sbx-1',
+    'disk-1',
+  );
+  assert.equal(microSnap.id, 'snap-disk');
+  assert.deepEqual(microCalls, [{ name: 'disk-1', scope: 'full' }, { name: 'disk-1' }]);
+
+  // Providers like Heaven that declare memory:false yet accept scope:'full' stay untouched.
+  const heavenCalls: Array<{ name?: string; scope?: string }> = [];
+  const heavenSnap = await createBenchmarkSnapshot(
+    {
+      snapshot: {
+        capabilities: { memory: false },
+        create: async (_id, opts) => {
+          heavenCalls.push(opts ?? {});
+          return { id: 'snap-heaven' };
+        },
+      },
+    },
+    'sbx-2',
+    'heaven-1',
+  );
+  assert.equal(heavenSnap.id, 'snap-heaven');
+  assert.deepEqual(heavenCalls, [{ name: 'heaven-1', scope: 'full' }]);
+
+  // Unrelated errors (timeouts, 5xx) on memory:false providers are never retried.
+  let unrelatedCalls = 0;
+  await assert.rejects(
+    () =>
+      createBenchmarkSnapshot(
+        {
+          snapshot: {
+            capabilities: { memory: false },
+            create: async () => {
+              unrelatedCalls++;
+              throw new Error('503 service unavailable');
+            },
+          },
+        },
+        'sbx-3',
+        'err-1',
+      ),
+    /503 service unavailable/,
+  );
+  assert.equal(unrelatedCalls, 1);
+
+  // Memory-capable providers never fall back even if scope:'full' fails.
+  let memoryCalls = 0;
+  await assert.rejects(
+    () =>
+      createBenchmarkSnapshot(
+        {
+          snapshot: {
+            capabilities: { memory: true },
+            create: async () => {
+              memoryCalls++;
+              throw new Error('does not support live full-memory snapshots');
+            },
+          },
+        },
+        'sbx-4',
+        'full-1',
+      ),
+    /full-memory/,
+  );
+  assert.equal(memoryCalls, 1);
 
   console.log('snapshot-source: ok');
 }

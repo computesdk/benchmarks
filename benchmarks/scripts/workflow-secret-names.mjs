@@ -39,7 +39,7 @@ function namesIn(text) {
   return (text.match(/[A-Z][A-Z0-9_]+/g) ?? []).filter((token) => token.length >= 3 && NAME.test(token) && !SKIP(token));
 }
 
-// A loader regex may name keys by pattern, like '^(EC2_FIRECRAB_[A-Z_]+)'.
+// A loader regex may name keys by pattern, like '^(FLEET_HOST_[A-Z_]+)'.
 // Such a pattern is expanded against provider-vars.json; one that matches no
 // name there is an error, so a key can't silently go undeclared.
 const PATTERN = /[A-Z][A-Z0-9_]*\[[^\]]*\][+*]?/g;

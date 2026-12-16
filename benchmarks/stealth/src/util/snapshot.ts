@@ -230,16 +230,37 @@ export function withSnapshotCreateOptions(
   return extra ? { ...options, ...extra } : options;
 }
 
+function isFullScopeRejected(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  return /full-memory|scope['"]?\s*[:=]?\s*['"]?full/i.test(message);
+}
+
 /**
- * Snapshot create options: pass `scope: 'full'` unless the provider declares
- * `memory: false` (live disk-only snapshots), so disk-only providers use their
- * default live capture instead of rejecting full-memory capture.
+ * Create a benchmark snapshot requesting `scope: 'full'` first, falling back
+ * to the provider's default live capture only when the provider declares
+ * `capabilities.memory === false` and explicitly rejects `scope: 'full'` (for
+ * example, Microsandbox Cloud's live disk-only snapshots). Providers like
+ * Heaven that declare `memory: false` yet accept `scope: 'full'` continue
+ * capturing full-memory snapshots unchanged.
  */
-export function buildSnapshotCreateOptions(
-  compute: unknown,
+export async function createBenchmarkSnapshot(
+  compute: {
+    snapshot?: {
+      capabilities?: unknown;
+      create(sandboxId: string, options?: { name?: string; scope?: 'disk' | 'full' }): Promise<{ id: string }>;
+    };
+  },
+  sandboxId: string,
   name: string,
-): { name: string; scope?: 'full' } {
-  return snapshotCapabilities(compute)?.memory === false ? { name } : { name, scope: 'full' };
+): Promise<{ id: string }> {
+  try {
+    return await compute.snapshot!.create(sandboxId, { name, scope: 'full' });
+  } catch (error) {
+    if (snapshotCapabilities(compute)?.memory === false && isFullScopeRejected(error)) {
+      return await compute.snapshot!.create(sandboxId, { name });
+    }
+    throw error;
+  }
 }
 
 /** Cap on `snapshot.waitUntilReady` for eventual-readiness providers. */

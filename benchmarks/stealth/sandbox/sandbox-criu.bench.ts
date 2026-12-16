@@ -36,15 +36,9 @@ import { writeCiCapabilitiesResults } from './sandbox-ci-capabilities-legacy-res
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-/** Every sandbox provider except parked ones (opencomputer, lightning, render); no house. */
-const PUBLIC_PROVIDERS = new Set([
-  'agent37', 'archil', 'arker', 'beam', 'blaxel', 'boat', 'briq', 'buddy', 'cloud-run', 'cloudflare', 'codesandbox',
-  'createos', 'daytona', 'e2b', 'freestyle', 'sfcompute', 'gravixlayer', 'hopx', 'isorun', 'kosa8',
-  'lelantos', 'modal', 'microsandbox', 'promigence', 'miosa', 'mosaic', 'namespace', 'neevcloud',
-  'northflank', 'novita', 'railway', 'run-cloud', 'sandbox0', 'sail', 'sprites', 'styne', 'superserve',
-  'luxor', 'groundbox', 'orble', 'pethost', 'heaven', 'kubi', 'lithosbox', 'boxlite', 'amber', 'codewire', 'digitalocean', 'lumicage', 'offstage', 'tangle', 'tensorlake', 'upstash', 'vercel',
-]);
-const criuProviders = providers.filter((p) => PUBLIC_PROVIDERS.has(p.name));
+// Every provider in the sandbox registry participates — CRIU support is
+// reported per provider by the run itself, never pre-filtered here.
+const participants = providers;
 
 const CREATE_TIMEOUT_MS = 300_000;
 const EXEC_TIMEOUT_MS = 60_000;
@@ -227,7 +221,7 @@ export const config = defineBenchmarkConfig({
   benchmarkName: process.env.BENCHMARK_NAME ?? 'Sandbox CRIU',
   iterations: 1,
   concurrency: 1,
-  participants: criuProviders,
+  participants,
   // A provider that can't complete the round trip (restore with memory intact on
   // the same box and on a fresh box) scores 0; the rest score the share of checks passed.
   scoring: {

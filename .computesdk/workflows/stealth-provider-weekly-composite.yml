@@ -91,7 +91,7 @@ jobs:
           - freestyle
           - sfcompute
           - gravixlayer
-          - hopx
+          # - instabox
           - isorun
           - kosa8
           # - lightning  # parked — re-activate with the sandbox registry
@@ -131,6 +131,7 @@ jobs:
           - vercel
           - browserbase
           - browseruse
+          - codewire-browser
           - hyperbrowser
           - kernel
           - notte
@@ -139,6 +140,7 @@ jobs:
           - tilion
           - aws-s3
           - azure-blob
+          - bunnycdn
           - cloudflare-r2
           - gcs
           - neon

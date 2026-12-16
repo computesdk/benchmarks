@@ -122,9 +122,9 @@ export const config = defineBenchmarkConfig({
   iterations: 1,
   concurrency: 1,
   groupBy: 'round',
-  // createos is parked: its synchronous create/delete control plane saturates
-  // under a 1000-box wave. It stays in providers.ts for the rest of the suite.
-  participants: providers.filter((p) => p.name !== 'createos'),
+  // Every sandbox provider takes the 1000-box wave; a provider whose control
+  // plane saturates is recorded as such by the run, not pre-filtered here.
+  participants: providers,
   scoring: {
     metrics: [
       // Survival first: the share of the 1000-box fleet that came up AND is

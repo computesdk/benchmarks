@@ -31,7 +31,7 @@ import { drainLateCleanups, retryCleanup, withTimeout } from '../src/util/timeou
 import { SNAPSHOT_MATRIX_SPEC, uploadSnapshotMatrix } from '../src/util/snapshot-matrix.js';
 import {
   buildRestoreOptions,
-  buildSnapshotCreateOptions,
+  createBenchmarkSnapshot,
   resolveSnapshotDir,
   SNAPSHOT_READY_TIMEOUT_MS,
   snapshotSource,
@@ -238,7 +238,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         const snapStart = performance.now();
         const snapshot = await step('snapshot-create', () =>
           withTimeout(
-            compute.snapshot!.create(sandbox!.sandboxId, buildSnapshotCreateOptions(compute, `fs-snap-${runId}`)),
+            createBenchmarkSnapshot(compute, sandbox!.sandboxId, `fs-snap-${runId}`),
             createTimeout,
             'Snapshot creation timed out',
           ),
