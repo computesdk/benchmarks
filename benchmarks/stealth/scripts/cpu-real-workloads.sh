@@ -116,12 +116,16 @@ compute_parallel_workers() {
 # Runs a command with a wall-clock timeout in seconds. Returns 124 on timeout.
 # Distinguishes SIGKILL-after-timeout (elapsed >= limit) from early OOM kill (137).
 TIMEOUT_STYLE=""
+TIMEOUT_FG_FLAG=""
 detect_timeout_style() {
   if [ -n "$TIMEOUT_STYLE" ]; then return 0; fi
   if ! command -v timeout >/dev/null 2>&1; then
     TIMEOUT_STYLE="bash"
   elif timeout --version >/dev/null 2>&1; then
     TIMEOUT_STYLE="gnu"
+    if timeout --foreground 1 true >/dev/null 2>&1; then
+      TIMEOUT_FG_FLAG="--foreground"
+    fi
   elif timeout -k 1 1 true >/dev/null 2>&1; then
     TIMEOUT_STYLE="busybox-k"
   else
@@ -139,19 +143,21 @@ run_with_timeout() {
 
   case "$TIMEOUT_STYLE" in
     gnu)
-      timeout --kill-after=10 "$limit_sec" "$@" || rc=$?
+      # Keep timeout in the caller's process group (--foreground) so retrying
+      # via PGID terminates timeout and its workload children cleanly.
+      timeout ${TIMEOUT_FG_FLAG:+"$TIMEOUT_FG_FLAG"} --kill-after=10 "$limit_sec" "$@" 9>&- || rc=$?
       ;;
     busybox-k)
-      timeout -k 10 "$limit_sec" "$@" || rc=$?
+      timeout -k 10 "$limit_sec" "$@" 9>&- || rc=$?
       ;;
     basic)
-      timeout "$limit_sec" "$@" || rc=$?
+      timeout "$limit_sec" "$@" 9>&- || rc=$?
       ;;
     bash)
       local marker
       marker="$(mktemp "${TMPDIR:-/tmp}/cpu-rw-to.XXXXXX")"
       rm -f "$marker"
-      "$@" &
+      "$@" 9>&- &
       local cmd_pid=$!
       (
         sleep "$limit_sec"
@@ -159,7 +165,7 @@ run_with_timeout() {
         kill -TERM "$cmd_pid" 2>/dev/null || true
         sleep 5
         kill -KILL "$cmd_pid" 2>/dev/null || true
-      ) &
+      ) 9>&- &
       local watch_pid=$!
       wait "$cmd_pid" || rc=$?
       kill "$watch_pid" 2>/dev/null || true
@@ -206,20 +212,44 @@ net_bytes() {
   fi
 }
 
+cleanup_bench_lock() {
+  [ -n "${BENCH_ACTIVE_PID_FILE:-}" ] && rm -f "$BENCH_ACTIVE_PID_FILE"
+  [ -n "${BENCH_ACTIVE_LOCK_FILE:-}" ] && rm -f "$BENCH_ACTIVE_LOCK_FILE"
+  exec 9>&- 2>/dev/null || true
+}
+
+record_bench_pidfile() {
+  local pid_file="$1" pgid=""
+  pgid="$(ps -o pgid= -p "$$" 2>/dev/null | tr -d ' \t' || true)"
+  BENCH_ACTIVE_PID_FILE="$pid_file"
+  printf '%s %s\n' "$$" "${pgid:-}" > "$pid_file" 2>/dev/null || true
+}
+
+install_bench_lock_traps() {
+  trap 'cleanup_bench_lock' EXIT
+  trap 'cleanup_bench_lock; exit 130' INT
+  trap 'cleanup_bench_lock; exit 143' TERM
+}
+
 # Acquire an exclusive non-blocking lock so overlapping retries cannot race on $WORK or $RESULTS.
 acquire_bench_lock() {
   local lock_file="${1:-/tmp/cpu-real-workloads.lock}"
+  local pid_file="${2:-${BENCH_PID_FILE:-${lock_file%.lock}.pid}}"
   if command -v flock >/dev/null 2>&1; then
-    exec 9>"$lock_file"
+    exec 9>>"$lock_file"
     if ! flock -n 9; then
+      exec 9>&- 2>/dev/null || true
       return 1
     fi
-    printf '%s\n' "$$" >&9
+    printf '%s\n' "$$" > "$lock_file"
+    record_bench_pidfile "$pid_file"
+    install_bench_lock_traps
     return 0
   fi
   if ( set -o noclobber; printf '%s\n' "$$" > "$lock_file" ) 2>/dev/null; then
     BENCH_ACTIVE_LOCK_FILE="$lock_file"
-    trap 'rm -f "$BENCH_ACTIVE_LOCK_FILE"' EXIT INT TERM
+    record_bench_pidfile "$pid_file"
+    install_bench_lock_traps
     return 0
   fi
   local existing_pid=""
@@ -228,7 +258,8 @@ acquire_bench_lock() {
     rm -f "$lock_file"
     if ( set -o noclobber; printf '%s\n' "$$" > "$lock_file" ) 2>/dev/null; then
       BENCH_ACTIVE_LOCK_FILE="$lock_file"
-      trap 'rm -f "$BENCH_ACTIVE_LOCK_FILE"' EXIT INT TERM
+      record_bench_pidfile "$pid_file"
+      install_bench_lock_traps
       return 0
     fi
   fi

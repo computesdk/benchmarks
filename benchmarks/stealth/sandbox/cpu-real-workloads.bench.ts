@@ -749,7 +749,12 @@ export async function buildLaunchCommand(
   const envPrefix = Object.entries(envVars)
     .map(([k, v]) => `${k}=${shellQuote(v)}`)
     .join(' ');
-  const runLine = `${envPrefix} bash /tmp/cpu-real-workloads.sh`;
+  const prefix = envPrefix.length > 0 ? `${envPrefix} ` : '';
+  const runLine =
+    `if command -v setsid >/dev/null 2>&1; then ` +
+    `if setsid -w true >/dev/null 2>&1; then ${prefix}setsid -w bash /tmp/cpu-real-workloads.sh; ` +
+    `else (${prefix}setsid bash /tmp/cpu-real-workloads.sh; exit $?); fi; ` +
+    `else ${prefix}bash /tmp/cpu-real-workloads.sh; fi`;
 
   const writeFile = sandbox.filesystem?.writeFile;
   if (typeof writeFile === 'function') {
@@ -765,10 +770,29 @@ export async function buildLaunchCommand(
   return `cat > /tmp/cpu-real-workloads.sh <<'${marker}'\n${benchScript}\n${marker}\n${runLine}`;
 }
 
-export function buildRetryCommand(shellCmd: string): string {
-  // Terminate any prior cpu-real-workloads.sh instance before retrying so two
-  // copies cannot race on $WORK or truncate /tmp/cpu-real-workloads-results.txt.
-  return `pkill -TERM -f '[c]pu-real-workloads\\.sh' 2>/dev/null || true; sleep 1; pkill -KILL -f '[c]pu-real-workloads\\.sh' 2>/dev/null || true; ${shellCmd}`;
+export function buildRetryCommand(
+  shellCmd: string,
+  pidFile = '/tmp/cpu-real-workloads.pid',
+  lockFile = '/tmp/cpu-real-workloads.lock',
+): string {
+  // Terminate any prior cpu-real-workloads.sh process group (or PID) via its
+  // recorded pidfile/lockfile rather than `pkill -f`, because `pkill -f` matches
+  // the retry wrapper `sh -c "...; bash /tmp/cpu-real-workloads.sh"` itself.
+  const qPid = shellQuote(pidFile);
+  const qLock = shellQuote(lockFile);
+  const preKill = [
+    `_my_pgid=$(ps -o pgid= -p $$ 2>/dev/null | tr -d ' \\t' || true)`,
+    `_tpid=''`,
+    `_tpgid=''`,
+    `if [ -r ${qPid} ]; then read -r _tpid _tpgid < ${qPid} || true; fi`,
+    `if [ -z "$_tpid" ] && [ -r ${qLock} ]; then _tpid=$(cat ${qLock} 2>/dev/null | tr -d ' \\t\\n' || true); fi`,
+    `_sig=''`,
+    `case "$_tpgid" in ''|*[!0-9]*) ;; *) if [ "$_tpgid" -gt 1 ] && [ "$_tpgid" != "$_my_pgid" ]; then _sig="-$_tpgid"; fi ;; esac`,
+    `if [ -z "$_sig" ]; then case "$_tpid" in ''|*[!0-9]*) ;; *) if [ "$_tpid" -gt 1 ] && [ "$_tpid" != "$$" ] && [ "$_tpid" != "$PPID" ]; then _sig="$_tpid"; fi ;; esac; fi`,
+    `if [ -n "$_sig" ]; then kill -TERM "$_sig" 2>/dev/null || true; _i=0; while [ "$_i" -lt 10 ] && kill -0 "$_sig" 2>/dev/null; do sleep 0.2; _i=$((_i + 1)); done; if kill -0 "$_sig" 2>/dev/null; then kill -KILL "$_sig" 2>/dev/null || true; fi; fi`,
+    `rm -f ${qPid}`,
+  ].join('; ');
+  return `${preKill}; ${shellCmd}`;
 }
 
 /** Computes the remaining in-sandbox run timeout after create and destroy reserves. */

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -419,7 +419,7 @@ test('buildLaunchCommand prefers filesystem.writeFile and falls back to heredoc 
   assert.equal(written.get('/tmp/cpu-real-workloads.sh'), '#!/usr/bin/env bash\necho ok\n');
   assert.ok(!fsCmd.includes('<<'));
   assert.match(fsCmd, /BENCH_TIER_VCPUS='4'/);
-  assert.match(fsCmd, /bash \/tmp\/cpu-real-workloads\.sh$/);
+  assert.match(fsCmd, /bash \/tmp\/cpu-real-workloads\.sh/);
 
   const fallbackCmd = await buildLaunchCommand(
     {
@@ -494,7 +494,8 @@ test('declarative config covers all 4 market size tiers, fits worst-case CI budg
     SANDBOX_TOTAL_TIMEOUT_MS,
   );
   const retryCmd = buildRetryCommand('bash /tmp/cpu-real-workloads.sh');
-  assert.match(retryCmd, /pkill -TERM -f '\[c\]pu-real-workloads/);
+  assert.ok(!retryCmd.includes('pkill'));
+  assert.match(retryCmd, /\/tmp\/cpu-real-workloads\.pid/);
   assert.match(retryCmd, /bash \/tmp\/cpu-real-workloads\.sh$/);
 
   const scoring = config.scoring!;
@@ -549,4 +550,104 @@ test('declarative config covers all 4 market size tiers, fits worst-case CI budg
     0,
   );
   assert.equal(runtimeRecordScore([makeRecord({}, 'error')], scoring)!.compositeScore, 0);
+});
+
+test('buildRetryCommand via sh -c does not self-kill and terminates prior process group', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cpu-rw-retry-'));
+  const pidFile = path.join(tmpDir, 'cpu-real-workloads.pid');
+  const lockFile = path.join(tmpDir, 'cpu-real-workloads.lock');
+  try {
+    // 1. Even when the retry shell cmdline literally contains
+    //    `cpu-real-workloads.sh`, invoking via `sh -c` must not self-kill.
+    const selfCheckCmd = buildRetryCommand(
+      'echo "RETRY_SELF_OK"; : /tmp/cpu-real-workloads.sh',
+      pidFile,
+      lockFile,
+    );
+    const selfOut = execFileSync('sh', ['-c', selfCheckCmd], { encoding: 'utf8' });
+    assert.match(selfOut, /RETRY_SELF_OK/);
+
+    // 2. Spawn a detached prior process + grandchild mimicking a timed-out
+    //    cpu-real-workloads.sh run in its own process group, then verify
+    //    buildRetryCommand kills the entire process group before running shellCmd.
+    const prior = spawn(
+      'bash',
+      ['-c', 'sleep 30 & wait'],
+      { detached: true, stdio: 'ignore' },
+    );
+    assert.ok(prior.pid && prior.pid > 1);
+    fs.writeFileSync(pidFile, `${prior.pid} ${prior.pid}\n`);
+    fs.writeFileSync(lockFile, `${prior.pid}\n`);
+
+    const exitPromise = new Promise<number | null>((resolve) => {
+      prior.once('exit', (code, signal) => resolve(signal ? 128 : code));
+    });
+
+    const retryAfterPrior = buildRetryCommand(
+      'echo "PRIOR_KILLED_RETRY_OK"; : /tmp/cpu-real-workloads.sh',
+      pidFile,
+      lockFile,
+    );
+    const out = execFileSync('sh', ['-c', retryAfterPrior], { encoding: 'utf8' });
+    assert.match(out, /PRIOR_KILLED_RETRY_OK/);
+    const priorExit = await exitPromise;
+    assert.notEqual(priorExit, 0);
+    assert.equal(fs.existsSync(pidFile), false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('run_with_timeout closes fd 9 for children and noclobber SIGTERM trap cleans up and exits 143', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cpu-rw-trap-'));
+  const fdOutFile = path.join(tmpDir, 'fd9.txt');
+  const lockFile = path.join(tmpDir, 'noclobber.lock');
+  const pidFile = path.join(tmpDir, 'noclobber.pid');
+  try {
+    // 1. Verify run_with_timeout closes lock fd 9 in child processes.
+    const fdScript = `
+      BENCH_LIB_ONLY=1 source "${BENCH_SCRIPT_PATH}"
+      exec 9>"${fdOutFile}"
+      res=$(run_with_timeout 5 bash -c 'exec 2>/dev/null; printf leaked >&9 && echo OPEN || echo CLOSED')
+      exec 9>&-
+      printf 'FD9=%s\\n' "$res"
+    `;
+    const fdOut = execFileSync('bash', ['-c', fdScript], { encoding: 'utf8' });
+    assert.match(fdOut, /FD9=CLOSED/);
+    assert.equal(fs.readFileSync(fdOutFile, 'utf8'), '');
+
+    // 2. Verify noclobber SIGTERM trap removes lock/pid files and exits 143
+    //    instead of swallowing SIGTERM or returning 0.
+    const noFlockDir = path.join(tmpDir, 'bin');
+    fs.mkdirSync(noFlockDir);
+    fs.writeFileSync(path.join(noFlockDir, 'flock'), '#!/bin/sh\nexit 127\n', { mode: 0o755 });
+    const termScript = `
+      flock() { return 127; }
+      PATH_ORIG="$PATH"
+      BENCH_LIB_ONLY=1 source "${BENCH_SCRIPT_PATH}"
+      # Shadow external flock lookup cleanly using a helper command check override
+      command() {
+        if [ "$1" = "-v" ] && [ "$2" = "flock" ]; then return 1; fi
+        builtin command "$@"
+      }
+      acquire_bench_lock "${lockFile}" "${pidFile}"
+      kill -TERM $$
+      echo "SHOULD_NOT_REACH"
+    `;
+    let exitCode: number | null = null;
+    let stdout = '';
+    try {
+      stdout = execFileSync('bash', ['-c', termScript], { encoding: 'utf8' });
+    } catch (err) {
+      const e = err as { status?: number | null; stdout?: string | Buffer };
+      exitCode = e.status ?? null;
+      stdout = typeof e.stdout === 'string' ? e.stdout : (e.stdout?.toString('utf8') ?? '');
+    }
+    assert.equal(exitCode, 143);
+    assert.doesNotMatch(stdout, /SHOULD_NOT_REACH/);
+    assert.equal(fs.existsSync(lockFile), false);
+    assert.equal(fs.existsSync(pidFile), false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
