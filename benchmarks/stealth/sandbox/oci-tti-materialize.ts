@@ -243,8 +243,21 @@ const MATERIALIZERS: Record<string, () => Promise<{ ref: string; note?: string }
     if (result.status !== 0) {
       const stderr = result.stderr?.trim();
       const httpStatus = stderr?.match(/\bHTTP ([45]\d{2})\b/)?.[1];
-      const diagnostic = httpStatus ? `; HTTP ${httpStatus}` : stderr ? '; see bead CLI stderr' : '';
-      throw new Error(`bead template create failed (${result.signal ?? result.status})${diagnostic}`);
+      if (stderr) {
+        // Image import can emit arbitrary guest output. Print only known CLI diagnostics.
+        const safeLines = [
+          `pulling ${REFERENCE_IMAGE}`,
+          'installing system packages',
+          'starting the image',
+          `capturing ${ARTIFACT_NAME}`,
+          'image-import: out of disk space: choose a larger --size',
+        ];
+        const lines = stderr.split(/\r?\n/);
+        const diagnostics = safeLines.filter((line) => lines.includes(line));
+        for (const line of diagnostics) console.error(`[bead CLI] ${line}`);
+        if (lines.length > diagnostics.length) console.error('[bead CLI] Additional stderr omitted');
+      }
+      throw new Error(`bead template create failed (${result.signal ?? result.status})${httpStatus ? `; HTTP ${httpStatus}` : ''}`);
     }
     const ref = result.stdout.trim();
     if (!ref || /\s/.test(ref)) throw new Error('bead template create returned an invalid template id');
