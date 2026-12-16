@@ -111,7 +111,7 @@ export const providers: ProviderConfig[] = [
   {
     name: 'bead',
     requiredEnvVars: ['BEAD_API_KEY'],
-    createCompute: () => bead({ apiKey: process.env.BEAD_API_KEY! }),
+    createCompute: () => bead({ apiKey: process.env.BEAD_API_KEY!, domain: process.env.BEAD_DOMAIN }),
   },
   {
     // Activated in daily + PR benchmarks once BEAM_TOKEN / BEAM_WORKSPACE_ID secrets landed.

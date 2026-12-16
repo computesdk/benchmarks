@@ -235,11 +235,16 @@ const MATERIALIZERS: Record<string, () => Promise<{ ref: string; note?: string }
     const result = spawnSync(
       cli,
       ['template', 'create', ARTIFACT_NAME, '--from-image', REFERENCE_IMAGE],
-      { encoding: 'utf8', env: { ...process.env, BEAD_CONTROL_URL: `https://api.${domain}` } },
+      { encoding: 'utf8', env: { ...process.env, BEAD_CONTROL_URL: process.env.BEAD_CONTROL_URL || `https://api.${domain}` } },
     );
-    if (result.error) throw new Error('could not run the bead CLI');
+    if (result.error) {
+      throw new Error(`could not run the bead CLI (${(result.error as NodeJS.ErrnoException).code ?? 'spawn failed'})`);
+    }
     if (result.status !== 0) {
-      throw new Error(`bead template create failed (${result.signal ?? result.status})`);
+      const stderr = result.stderr?.trim();
+      const httpStatus = stderr?.match(/\bHTTP ([45]\d{2})\b/)?.[1];
+      const diagnostic = httpStatus ? `; HTTP ${httpStatus}` : stderr ? '; see bead CLI stderr' : '';
+      throw new Error(`bead template create failed (${result.signal ?? result.status})${diagnostic}`);
     }
     const ref = result.stdout.trim();
     if (!ref || /\s/.test(ref)) throw new Error('bead template create returned an invalid template id');
