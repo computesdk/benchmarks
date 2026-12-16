@@ -101,13 +101,10 @@ export const protectedSitesProviders: ConcurrentProviderConfig[] = [
   {
     name: 'codewire-browser',
     requiredEnvVars: ['CODEWIRE_API_KEY'],
-    createBrowserProvider: () => codewireBrowser({
-      apiKey: process.env.CODEWIRE_API_KEY!,
-      // organizationId and apiUrl fall back to CODEWIRE_ORGANIZATION_ID /
-      // CODEWIRE_ORG_ID and CODEWIRE_API_URL / CODEWIRE_SERVER_URL inside the
-      // adapter, so they are only passed when set explicitly here.
-      ...(process.env.CODEWIRE_ORGANIZATION_ID ? { organizationId: process.env.CODEWIRE_ORGANIZATION_ID } : {}),
-    }),
+    // organizationId/apiUrl are resolved inside the adapter from
+    // CODEWIRE_ORGANIZATION_ID | CODEWIRE_ORG_ID and
+    // CODEWIRE_API_URL | CODEWIRE_SERVER_URL; no config spread needed.
+    createBrowserProvider: () => codewireBrowser({ apiKey: process.env.CODEWIRE_API_KEY! }),
     sessionCreateOptions: {
       // Both warned about and ignored by the adapter (stock Chromium, no
       // managed proxy) — included so the enrollment matches every other
