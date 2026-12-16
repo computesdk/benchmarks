@@ -162,6 +162,9 @@ const CREATE_MOUNT_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageCla
   { provider: 'groundbox', storageClass: 'unknown' },   // attached at create only
   { provider: 'lithosbox', storageClass: 'block' },     // block volume, attached at create only
   { provider: 'tensorlake', storageClass: 'unknown' },  // TLFS
+  // instabox is intentionally absent: it exposes no `volume` surface (no
+  // create-time volume/disk option and no compute.volume), only a per-machine
+  // /data disk, so the bench reports volumes_not_supported.
 ];
 
 const RUNTIME_ATTACH_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageClass'>> = [
