@@ -16,6 +16,7 @@ import { daytonaSandboxOptions } from './daytona-options.js';
 import { e2b } from '@computesdk/e2b';
 import { ec2Firecrab } from '@computesdk/ec2-firecrab';
 import { freestyle } from '@computesdk/freestyle';
+// import { getrollouts } from '@computesdk/getrollouts';
 import { givemeanode } from '@computesdk/givemeanode';
 import { gravixlayer } from '@computesdk/gravixlayer';
 import { hopx } from '@computesdk/hopx';
@@ -250,6 +251,11 @@ export const providers: ProviderConfig[] = [
   //   name: 'instabox',
   //   requiredEnvVars: ['INSTABOX_API_KEY'],
   //   createCompute: () => instabox({ apiKey: process.env.INSTABOX_API_KEY! }),
+  // },
+  // {
+  //   name: 'getrollouts',
+  //   requiredEnvVars: ['GETROLLOUTS_API_KEY'],
+  //   createCompute: () => getrollouts({ apiKey: process.env.GETROLLOUTS_API_KEY! }),
   // },
   {
     name: 'isorun',

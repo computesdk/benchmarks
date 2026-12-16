@@ -118,6 +118,9 @@ importers:
       '@computesdk/gcp':
         specifier: ^0.1.21
         version: 0.1.21
+      '@computesdk/getrollouts':
+        specifier: ^0.1.4
+        version: 0.1.4
       '@computesdk/givemeanode':
         specifier: ^1.2.25
         version: 1.2.25
@@ -923,6 +926,9 @@ packages:
   '@computesdk/cmd@0.4.2':
     resolution: {integrity: sha512-T2gT9D8OXQWU4kRQ7G8W4UEbJuMaAVV4Vg6IZZtW1u8SjdjP/O6o5gyk50uYpQo1eeDGEnvlB7p50i5bBp+nDA==}
 
+  '@computesdk/cmd@0.4.3':
+    resolution: {integrity: sha512-zmZL/rS3897aPnoBRWO/CB1eQLicV+1toqkp4+fgyzhg7cZSCALSgd/nfzG1dUlf8zKr3WcSdq8TxnSckNoyzg==}
+
   '@computesdk/codesandbox@1.5.79':
     resolution: {integrity: sha512-7BT6cB/WD/Ax6tcELq5fbEIDI89nFgzi/BpVBNnLkrDNAFNeNj76fjjzVokQt1Cfrwh63tFzFNBm6/DwDrEBaw==}
 
@@ -956,6 +962,10 @@ packages:
   '@computesdk/gcp@0.1.21':
     resolution: {integrity: sha512-qeGvJb6r6bOS0cIVXASB8vRy7Ajxm+HYoy2uerS4jQ9ct1re56LvX5X6hFmjxk3zzAopbNzqyDGY0bgDr5oRhw==}
     hasBin: true
+
+  '@computesdk/getrollouts@0.1.4':
+    resolution: {integrity: sha512-62vGPPm1V2fP7BmPkaWsWcdPuFR2s0bcCl4E1F393QANiHeltYIge87H4wcSD/KgOVtfYrc0qhDlHG+RaRU0xA==}
+    engines: {node: '>=18'}
 
   '@computesdk/givemeanode@1.2.25':
     resolution: {integrity: sha512-VlILvKfG++cyFi4N71JLbyCrROf0ueAJ4eiREwk5ZAEwZQATeY5PaNsR4BlcZnlZTYPthUJLYIjjZPEe4me7ZA==}
@@ -1083,6 +1093,9 @@ packages:
 
   '@computesdk/provider@2.1.41':
     resolution: {integrity: sha512-xslK1DBNYji8QLS/YnxI0oZiW82MRpnAQFjJrX1RaNLgxS3kYpXqwTput9oS6vw2dhnru7ObMx1dmWgu4cQU5g==}
+
+  '@computesdk/provider@2.1.43':
+    resolution: {integrity: sha512-84CjMy3qWLQqlWvhbJTPI10WNeiXh6rBCAkqXJMXJgxQzKRM3QPDLG/lextm0wQhXbb5NvaviqjaUOA42e9eOg==}
 
   '@computesdk/quilt@1.0.29':
     resolution: {integrity: sha512-yFyhHpISLGVeBDkavyaqUON/rhbtf6wCrQAHQJAbpdh3zvEeBbLtAAtiRlw813LpFGXDFOJNbVvqJlLHi7rsoQ==}
@@ -2864,6 +2877,7 @@ packages:
   '@typespec/ts-http-runtime@0.3.10':
     resolution: {integrity: sha512-vddvvtZ7sejSlCv+OIkn2ztjB1O31Fc2JsxI/YK725r3elXXlF/J3o3lbXJFRhoeWRWK1tjdZ+GTi6Fdtrp+EA==}
     engines: {node: '>=22.0.0'}
+    deprecated: A newer version 0.3.11 has been published.
 
   '@ungap/structured-clone@1.4.0':
     resolution: {integrity: sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ==}
@@ -3458,6 +3472,9 @@ packages:
 
   computesdk@4.1.35:
     resolution: {integrity: sha512-Fn6WcdPR7iqj520qKAPfUQrs4mLdUjka9rKEGBejh5aTls1tyjo6W3BWoArB8twFKZ0NF5fBkd0KLwUMSuoNzA==}
+
+  computesdk@4.1.37:
+    resolution: {integrity: sha512-tS0G+A1tK0MDttsRa5eDLK+riN8VtiAEJMtbkMbkdO66i5wKfW0sk8HuS4MOXvEmWwuPLDz8qmwBPeqFHqEqwQ==}
 
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
@@ -6983,6 +7000,8 @@ snapshots:
 
   '@computesdk/cmd@0.4.2': {}
 
+  '@computesdk/cmd@0.4.3': {}
+
   '@computesdk/codesandbox@1.5.79(@hey-api/openapi-ts@0.99.0(magicast@0.3.5)(typescript@5.9.3))(@xterm/xterm@5.5.0)(ink@7.1.1(bufferutil@4.2.0)(react@19.2.8)(utf-8-validate@6.0.6))':
     dependencies:
       '@codesandbox/sdk': 2.4.2(@hey-api/openapi-ts@0.99.0(magicast@0.3.5)(typescript@5.9.3))(@xterm/xterm@5.5.0)(ink@7.1.1(bufferutil@4.2.0)(react@19.2.8)(utf-8-validate@6.0.6))
@@ -7051,6 +7070,11 @@ snapshots:
     dependencies:
       '@computesdk/provider': 2.1.31
       computesdk: 4.1.25
+
+  '@computesdk/getrollouts@0.1.4':
+    dependencies:
+      '@computesdk/provider': 2.1.43
+      computesdk: 4.1.37
 
   '@computesdk/givemeanode@1.2.25':
     dependencies:
@@ -7310,6 +7334,12 @@ snapshots:
     dependencies:
       '@computesdk/cmd': 0.4.2
       computesdk: 4.1.35
+      daemond: 0.1.12
+
+  '@computesdk/provider@2.1.43':
+    dependencies:
+      '@computesdk/cmd': 0.4.3
+      computesdk: 4.1.37
       daemond: 0.1.12
 
   '@computesdk/quilt@1.0.29':
@@ -9826,6 +9856,13 @@ snapshots:
     dependencies:
       '@benchsdk/cli': 0.9.5
       '@computesdk/cmd': 0.4.2
+      daemond: 0.1.12
+      undici: 7.30.5
+
+  computesdk@4.1.37:
+    dependencies:
+      '@benchsdk/cli': 0.9.5
+      '@computesdk/cmd': 0.4.3
       daemond: 0.1.12
       undici: 7.30.5
 

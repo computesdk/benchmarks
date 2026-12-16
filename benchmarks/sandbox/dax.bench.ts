@@ -182,6 +182,9 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // selects sandbox-lg (8 vCPU / 32 GiB). The actual memory is reported by the
   // benchmark script, so the mismatch is visible in results.
   sfcompute:  { vcpus: 8, memoryMiB: 16384 },
+  // getrollouts sizes via templates (E2B-style); computesdk-8c16g is its prebuilt 8 vCPU / 16 GiB
+  // template, built on the provider side, so no pre-step build is needed.
+  getrollouts:  { templateId: 'computesdk-8c16g' },
   gravixlayer:  { templateId: 'base-xlarge' },                 // built-in template requested by the Gravix team
   // Sandbox0 exposes only memory. Override the 128 MiB TTI size;
   // getSandboxOptionsWithResources preserves hardTtl from providers.ts.
