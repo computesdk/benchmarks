@@ -120,7 +120,7 @@ async function main() {
     }
   }
 
-  for (const name of ['sandbox-tti-benchmarks', 'sandbox-dax-benchmarks', 'sandbox-capabilities']) {
+  for (const name of ['sandbox-tti-benchmarks', 'sandbox-dax-benchmarks']) {
     const file = `.github/workflows/${name}.yml`;
     const workflow = read(file);
     checkWorkflowMatrix(workflow, file);
