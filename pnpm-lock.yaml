@@ -109,9 +109,6 @@ importers:
       '@computesdk/e2b':
         specifier: ^1.7.80
         version: 1.7.80
-      '@computesdk/ec2-firecrab':
-        specifier: ^1.0.14
-        version: 1.0.14
       '@computesdk/freestyle':
         specifier: ^0.2.29
         version: 0.2.29(bufferutil@4.2.0)(utf-8-validate@6.0.6)
@@ -130,9 +127,6 @@ importers:
       '@computesdk/heaven':
         specifier: ^1.0.1
         version: 1.0.1
-      '@computesdk/hopx':
-        specifier: ^0.2.55
-        version: 0.2.55(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@computesdk/hyperbrowser':
         specifier: ^0.2.34
         version: 0.2.34(bufferutil@4.2.0)(utf-8-validate@6.0.6)
@@ -154,9 +148,6 @@ importers:
       '@computesdk/kubi':
         specifier: ^1.0.4
         version: 1.0.4
-      '@computesdk/lelantos':
-        specifier: ^0.2.30
-        version: 0.2.30
       '@computesdk/lightning':
         specifier: ^1.0.29
         version: 1.0.29
@@ -181,9 +172,6 @@ importers:
       '@computesdk/namespace':
         specifier: ^1.6.50
         version: 1.6.50
-      '@computesdk/neevcloud':
-        specifier: ^1.0.29
-        version: 1.0.29(ws@8.23.0(bufferutil@4.2.0)(utf-8-validate@6.0.6))
       '@computesdk/northflank':
         specifier: ^1.1.31
         version: 1.1.31
@@ -947,9 +935,6 @@ packages:
   '@computesdk/e2b@1.7.80':
     resolution: {integrity: sha512-j0N3+GvPWNuD6Xbd2x37pPOSKkrFfBml7KZjDQlxOePspaZkRoC+vxnBHH5GSowjiACcwpNDGrbhmAjS2r9GFw==}
 
-  '@computesdk/ec2-firecrab@1.0.14':
-    resolution: {integrity: sha512-SYnJaR3uyDVaLzVxme4ndm0LpfUed9sBAirp63kOXNYCGKrtph6CZsaXx8MDtumfFwiAvqT+J0Nsj1fAAdmNDg==}
-
   '@computesdk/freestyle@0.2.29':
     resolution: {integrity: sha512-wIf+QPOvMCM1cStf3JyUMNPSuLfS6jZT1aS2qPc02uaxNCWcZOeBm7/BE1OAwJoFRI9LFecGN1yvtqJorgvTPw==}
 
@@ -971,9 +956,6 @@ packages:
   '@computesdk/heaven@1.0.1':
     resolution: {integrity: sha512-EcfKxCYIvl7MZDOxcUqlx5mbp4m0o+2Lojb/dW9yedJajlvkq9OPX0DP1w/lPynm9mFJl/IbZ6eRDrR1kqOH6w==}
     engines: {node: '>=20.3.0'}
-
-  '@computesdk/hopx@0.2.55':
-    resolution: {integrity: sha512-u0REtGAos0MxGRU/xeH65QdLnzhtc7ZpeVd1w/SjO+8Utxoq0LvumSgn9eKh/iv0AvW5cHNfXXn3sfPmtgni1A==}
 
   '@computesdk/hyperbrowser@0.2.34':
     resolution: {integrity: sha512-YaQ73q51MFgyLfFtsG2AoTpZ7dpTjqft4cSxxZgpsc0U51P+HsbRtnoDlWQz41GUQ3DWL0LwDI1Y2a6uFb1Zqw==}
@@ -999,9 +981,6 @@ packages:
   '@computesdk/kubi@1.0.4':
     resolution: {integrity: sha512-uPHEIbkg2QTqNMRoe7amJZBXjtvKr23i69VLOljnd+wCHhrZdd0F4kpSFmYoBFXq6c5rTyYX0EaD5qMmnWc1BQ==}
 
-  '@computesdk/lelantos@0.2.30':
-    resolution: {integrity: sha512-LiDoJ9DHUsleC2ice6Sk0a9NSdDbWk+ZF6l5Avpwpc8YijZb2cVOuCrjYmnDF3KNCe5Vox4L0PZqppTKoj06wg==}
-
   '@computesdk/lightning@1.0.29':
     resolution: {integrity: sha512-IO3bBKOMt2vsUybSG10tbV+tJpwaeskzcqjAI5D3YMQKqfODbnHDW9T0SRgu9Kl37feq9K53NvjVYbmuIRM4Cg==}
 
@@ -1026,9 +1005,6 @@ packages:
 
   '@computesdk/namespace@1.6.50':
     resolution: {integrity: sha512-WGK1buySfgRGO//fjPG98rQluyA3C0AqIxLDV8kB/qbNn8PUibnhGvLgwwgLuzlijYLhI+i5+9wYbMj5c1XWNQ==}
-
-  '@computesdk/neevcloud@1.0.29':
-    resolution: {integrity: sha512-wZ5MF/i3LqvbiFA/ybnAU9Az1sK0ZMh6/SOwtgEUnII2azWoQY8AS32bUEYwax5+w5QCoWt40n1ojihz6bUAOw==}
 
   '@computesdk/northflank@1.1.31':
     resolution: {integrity: sha512-ejFcGbFsP1m68xH3S0vrBWDsAhY3IZoSWvfOKiZBtir9IRMMysCPn2gLkovNYbbtIIg2x5WC6Ydxly2bZLTS2Q==}
@@ -1761,10 +1737,6 @@ packages:
     peerDependencies:
       hono: ^4 || ^5.0.0-0
 
-  '@hopx-ai/sdk@0.5.1':
-    resolution: {integrity: sha512-28FBFXEcXblxhY3Old/zSr/H9WUdvOPftedCfGwgHmuMo2/HLUFon1Pkc3C5d195WHqy2KCSGJh577jW91Ck7w==}
-    engines: {node: '>=18.0.0'}
-
   '@humanwhocodes/config-array@0.13.0':
     resolution: {integrity: sha512-DZLEEqFWQFiyK6h5YIeynKx7JlvCYWL0cImfSRXZ9l4Sg2efkFGTuFf6vzXjK1cq6IYkU+Eg/JizXw+TD2vRNw==}
     engines: {node: '>=10.10.0'}
@@ -1931,15 +1903,6 @@ packages:
   '@mongodb-js/zstd@7.0.0':
     resolution: {integrity: sha512-mQ2s0pYYiav+tzCDR05Zptem8Ey2v8s11lri5RKGhTtL4COVCvVCk5vtyRYNT+9L8qSfyOqqefF9UtnW8mC5jA==}
     engines: {node: '>= 20.19.0'}
-
-  '@neevcloud/sdk@0.8.2':
-    resolution: {integrity: sha512-JcSs8yRalJoUiKbZbws8rCIqMmvnBLLyN9DDROxMgvm/3dJi93sTITcqhAwqRZ03BbpGrCevIyvW6GvpsJB7xg==}
-    engines: {node: '>=18'}
-    peerDependencies:
-      ws: ^8
-    peerDependenciesMeta:
-      ws:
-        optional: true
 
   '@noble/hashes@2.4.0':
     resolution: {integrity: sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA==}
@@ -7033,11 +6996,6 @@ snapshots:
       computesdk: 4.1.25
       e2b: 2.67.1
 
-  '@computesdk/ec2-firecrab@1.0.14':
-    dependencies:
-      '@computesdk/provider': 2.1.31
-      computesdk: 4.1.25
-
   '@computesdk/freestyle@0.2.29(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
       '@computesdk/provider': 2.1.31
@@ -7075,17 +7033,6 @@ snapshots:
     dependencies:
       '@computesdk/provider': 2.1.34
       computesdk: 4.1.28
-
-  '@computesdk/hopx@0.2.55(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
-    dependencies:
-      '@computesdk/provider': 2.1.31
-      '@hopx-ai/sdk': 0.5.1(bufferutil@4.2.0)(utf-8-validate@6.0.6)
-      computesdk: 4.1.25
-    transitivePeerDependencies:
-      - bufferutil
-      - debug
-      - supports-color
-      - utf-8-validate
 
   '@computesdk/hyperbrowser@0.2.34(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
@@ -7140,12 +7087,6 @@ snapshots:
       '@computesdk/provider': 2.1.34
       computesdk: 4.1.28
 
-  '@computesdk/lelantos@0.2.30':
-    dependencies:
-      '@computesdk/provider': 2.1.31
-      computesdk: 4.1.25
-      e2b: 2.67.1
-
   '@computesdk/lightning@1.0.29':
     dependencies:
       '@computesdk/provider': 2.1.31
@@ -7197,14 +7138,6 @@ snapshots:
     dependencies:
       '@computesdk/provider': 2.1.31
       computesdk: 4.1.25
-
-  '@computesdk/neevcloud@1.0.29(ws@8.23.0(bufferutil@4.2.0)(utf-8-validate@6.0.6))':
-    dependencies:
-      '@computesdk/provider': 2.1.31
-      '@neevcloud/sdk': 0.8.2(ws@8.23.0(bufferutil@4.2.0)(utf-8-validate@6.0.6))
-      computesdk: 4.1.25
-    transitivePeerDependencies:
-      - ws
 
   '@computesdk/northflank@1.1.31':
     dependencies:
@@ -7901,19 +7834,6 @@ snapshots:
     dependencies:
       hono: 4.13.18
 
-  '@hopx-ai/sdk@0.5.1(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
-    dependencies:
-      axios: 1.21.1
-      form-data: 4.0.6
-      glob: 10.5.0
-      tar: 7.5.23
-      ws: 8.23.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
-    transitivePeerDependencies:
-      - bufferutil
-      - debug
-      - supports-color
-      - utf-8-validate
-
   '@humanwhocodes/config-array@0.13.0':
     dependencies:
       '@humanwhocodes/object-schema': 2.0.3
@@ -8103,12 +8023,6 @@ snapshots:
       node-addon-api: 8.9.2
       prebuild-install: 7.1.3
     optional: true
-
-  '@neevcloud/sdk@0.8.2(ws@8.23.0(bufferutil@4.2.0)(utf-8-validate@6.0.6))':
-    dependencies:
-      openapi-fetch: 0.17.0
-    optionalDependencies:
-      ws: 8.23.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
 
   '@noble/hashes@2.4.0': {}
 

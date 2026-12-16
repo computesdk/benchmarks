@@ -32,7 +32,6 @@ const SANDBOX_PROVIDERS = [
   'freestyle',
   'sfcompute',
   'gravixlayer',
-  'hopx',
   // 'instabox',
   'isorun',
   'kosa8',

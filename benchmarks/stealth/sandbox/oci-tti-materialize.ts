@@ -228,16 +228,6 @@ const MATERIALIZERS: Record<string, () => Promise<{ ref: string; note?: string }
     needEnv('E2B_API_KEY');
     return { ref: await buildE2bStyle({ apiKey: process.env.E2B_API_KEY! }) };
   },
-  async lelantos() {
-    needEnv('LELANTOS_API_KEY');
-    // Lelantos is e2b-SDK compatible; builds hit api.lelantos.ai via `domain`.
-    return {
-      ref: await buildE2bStyle({
-        apiKey: process.env.LELANTOS_API_KEY!,
-        domain: process.env.LELANTOS_DOMAIN ?? 'lelantos.ai',
-      }),
-    };
-  },
   async mosaic() {
     needEnv('MOSAIC_API_URL', 'MOSAIC_API_TOKEN');
     const t = (await mosaic({
