@@ -89,7 +89,22 @@ const storageProviders = await load('./benchmarks/storage/providers.ts', 'storag
 const storageFileSize = defaultsFor('storage').scheduleFileSize;
 const fileSize = storageFileSize || '1MB,4MB,10MB,16MB';
 add('storage', storageProviders, { fileSize });
-add('snapshot-fork', storageProviders.filter((provider) => provider.snapshotFork));
+
+// Providers that run snapshot-fork without a `snapshotFork` override, i.e.
+// against their base bucket/credentials. `gcs` is one of them: it is in the
+// weekly snapshot-fork workflow matrix (snapshot-fork-benchmarks.yml), so the
+// daily schedule has to pick it up too. (Noah, 2026-12-16.)
+//
+// vercel-blob deliberately stays out: its `snapshotFork` override is commented
+// out in benchmarks/storage/providers.ts pending an adapter fix, so it must not
+// be added to this set.
+const SNAPSHOT_FORK_WITHOUT_OVERRIDE = new Set(['gcs']);
+add(
+  'snapshot-fork',
+  storageProviders.filter(
+    (provider) => provider.snapshotFork || SNAPSHOT_FORK_WITHOUT_OVERRIDE.has(provider.name),
+  ),
+);
 
 const browserProviders = await load('./benchmarks/browser/providers.ts', 'browserProviders');
 add('browser', browserProviders);
