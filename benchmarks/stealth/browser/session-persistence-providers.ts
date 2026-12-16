@@ -1,6 +1,7 @@
 import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
+import { codewireBrowser } from '@computesdk/codewire-browser';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
 import { kernel } from '@computesdk/kernel';
 import { mosaic } from '../../browser/mosaic-provider.js';
@@ -22,7 +23,7 @@ export interface SessionPersistenceProviderConfig {
 /**
  * Session persistence benchmark provider configurations.
  *
- * Same seven browser-agent providers as browser-concurrency, but sessions are
+ * Same browser-agent providers as browser-concurrency, but sessions are
  * created with `keepAlive: true`: the benchmark measures whether a session
  * survives a client disconnect, which is the flag providers expose for it.
  * Providers that reject the option are retried without it at create time and
@@ -69,6 +70,27 @@ export const sessionPersistenceProviders: SessionPersistenceProviderConfig[] = [
     createBrowserProvider: () => browseruse({
       apiKey: process.env.BROWSER_USE_API_KEY!,
     }),
+    sessionCreateOptions: {
+      stealth: false,
+      proxies: false,
+      headless: true,
+      viewport: VIEWPORT,
+      keepAlive: true,
+    },
+  },
+  {
+    name: 'codewire-browser',
+    requiredEnvVars: ['CODEWIRE_API_KEY'],
+    createBrowserProvider: () => codewireBrowser({
+      apiKey: process.env.CODEWIRE_API_KEY!,
+      // organizationId and apiUrl fall back to CODEWIRE_ORGANIZATION_ID /
+      // CODEWIRE_ORG_ID and CODEWIRE_API_URL / CODEWIRE_SERVER_URL inside the
+      // adapter, so they are only passed when set explicitly here.
+      ...(process.env.CODEWIRE_ORGANIZATION_ID ? { organizationId: process.env.CODEWIRE_ORGANIZATION_ID } : {}),
+    }),
+    // CDP-only provider (chromium.connectOverCDP). keepAlive: true keeps the
+    // session (and its TTL default of 3600s) alive across the client
+    // disconnect the benchmark measures.
     sessionCreateOptions: {
       stealth: false,
       proxies: false,
