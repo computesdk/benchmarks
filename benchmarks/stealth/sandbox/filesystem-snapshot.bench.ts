@@ -31,7 +31,6 @@ import { drainLateCleanups, retryCleanup, withTimeout } from '../src/util/timeou
 import { SNAPSHOT_MATRIX_SPEC, uploadSnapshotMatrix } from '../src/util/snapshot-matrix.js';
 import {
   buildRestoreOptions,
-  createBenchmarkSnapshot,
   resolveSnapshotDir,
   SNAPSHOT_READY_TIMEOUT_MS,
   snapshotSource,
@@ -76,7 +75,7 @@ interface Compute {
     create(options?: Record<string, any>): Promise<FilesystemSnapshotSandbox>;
   };
   snapshot?: {
-    create(sandboxId: string, options?: { name?: string; scope?: 'disk' | 'full' }): Promise<{ id: string }>;
+    create(sandboxId: string, options?: { name?: string }): Promise<{ id: string }>;
     delete(snapshotId: string): Promise<unknown>;
   };
 }
@@ -238,7 +237,8 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         const snapStart = performance.now();
         const snapshot = await step('snapshot-create', () =>
           withTimeout(
-            createBenchmarkSnapshot(compute, sandbox!.sandboxId, `fs-snap-${runId}`, p.snapshotScope),
+            // @ts-expect-error - 'scope' lands in @computesdk/microsandbox >= 0.1.27 types
+            compute.snapshot!.create(sandbox!.sandboxId, { name: `fs-snap-${runId}`, scope: 'full' }),
             createTimeout,
             'Snapshot creation timed out',
           ),

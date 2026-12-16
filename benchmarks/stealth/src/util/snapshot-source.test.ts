@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { checkSourceIntact, createBenchmarkSnapshot, resolveSnapshotDir, startSourceHeartbeat } from './snapshot.js';
+import { checkSourceIntact, resolveSnapshotDir, startSourceHeartbeat } from './snapshot.js';
 
 const exec = promisify(execFile);
 
@@ -160,110 +160,6 @@ async function main() {
   const stalled = await checkSourceIntact(kept, box(['alive\n5', 'alive\n5\n1000\n1100']), hb);
   assert.equal(stalled.sourceIntact, false);
   assert.match(stalled.reason ?? '', /heartbeat stopped/);
-
-  // Explicit snapshotScope:'disk' skips the scope:'full' probe on the first call.
-  const directDiskCalls: Array<{ name?: string; scope?: string }> = [];
-  const directDiskSnap = await createBenchmarkSnapshot(
-    {
-      snapshot: {
-        capabilities: { memory: false },
-        create: async (_id, opts) => {
-          directDiskCalls.push(opts ?? {});
-          return { id: 'snap-direct-disk' };
-        },
-      },
-    },
-    'sbx-0',
-    'direct-disk-1',
-    'disk',
-  );
-  assert.equal(directDiskSnap.id, 'snap-direct-disk');
-  assert.deepEqual(directDiskCalls, [{ name: 'direct-disk-1', scope: 'disk' }]);
-
-  // Disk-only providers that reject scope:'full' fall back to default live capture
-  // and memoize the rejection per compute instance for subsequent calls.
-  const microCalls: Array<{ name?: string; scope?: string }> = [];
-  const microCompute = {
-    snapshot: {
-      capabilities: { memory: false },
-      create: async (_id: string, opts?: { name?: string; scope?: string }) => {
-        microCalls.push(opts ?? {});
-        if (opts?.scope === 'full') {
-          throw new Error("Microsandbox cloud does not support live full-memory snapshots. Use scope: 'disk'.");
-        }
-        return { id: 'snap-disk' };
-      },
-    },
-  };
-  const microSnap = await createBenchmarkSnapshot(microCompute, 'sbx-1', 'disk-1');
-  const microSnap2 = await createBenchmarkSnapshot(microCompute, 'sbx-1', 'disk-2');
-  assert.equal(microSnap.id, 'snap-disk');
-  assert.equal(microSnap2.id, 'snap-disk');
-  assert.deepEqual(microCalls, [
-    { name: 'disk-1', scope: 'full' },
-    { name: 'disk-1' },
-    { name: 'disk-2' },
-  ]);
-
-  // Providers like Heaven that declare memory:false yet accept scope:'full' stay untouched.
-  const heavenCalls: Array<{ name?: string; scope?: string }> = [];
-  const heavenSnap = await createBenchmarkSnapshot(
-    {
-      snapshot: {
-        capabilities: { memory: false },
-        create: async (_id, opts) => {
-          heavenCalls.push(opts ?? {});
-          return { id: 'snap-heaven' };
-        },
-      },
-    },
-    'sbx-2',
-    'heaven-1',
-  );
-  assert.equal(heavenSnap.id, 'snap-heaven');
-  assert.deepEqual(heavenCalls, [{ name: 'heaven-1', scope: 'full' }]);
-
-  // Unrelated errors (timeouts, 5xx) on memory:false providers are never retried.
-  let unrelatedCalls = 0;
-  await assert.rejects(
-    () =>
-      createBenchmarkSnapshot(
-        {
-          snapshot: {
-            capabilities: { memory: false },
-            create: async () => {
-              unrelatedCalls++;
-              throw new Error('503 service unavailable');
-            },
-          },
-        },
-        'sbx-3',
-        'err-1',
-      ),
-    /503 service unavailable/,
-  );
-  assert.equal(unrelatedCalls, 1);
-
-  // Memory-capable providers never fall back even if scope:'full' fails.
-  let memoryCalls = 0;
-  await assert.rejects(
-    () =>
-      createBenchmarkSnapshot(
-        {
-          snapshot: {
-            capabilities: { memory: true },
-            create: async () => {
-              memoryCalls++;
-              throw new Error('does not support live full-memory snapshots');
-            },
-          },
-        },
-        'sbx-4',
-        'full-1',
-      ),
-    /full-memory/,
-  );
-  assert.equal(memoryCalls, 1);
 
   console.log('snapshot-source: ok');
 }

@@ -45,7 +45,6 @@ import {
   DESTROY_TIMEOUT_MS,
   buildExpectedFiles,
   buildRestoreOptions,
-  createBenchmarkSnapshot,
   newRunId,
   populateFilesystem,
   resolveSnapshotDir,
@@ -219,7 +218,8 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         const snapStart = performance.now();
         const snapshot = await step('snapshot_create', () =>
           withTimeout(
-            createBenchmarkSnapshot(compute, sandbox!.sandboxId, `snap-fanout-${runId}`, p.snapshotScope),
+            // @ts-expect-error - 'scope' lands in @computesdk/microsandbox >= 0.1.27 types
+            compute.snapshot!.create(sandbox!.sandboxId, { name: `snap-fanout-${runId}`, scope: 'full' }),
             createTimeout,
             'Snapshot creation timed out',
             p.name === 'createos' ? (late) => compute.snapshot!.delete(late.id) : undefined,
