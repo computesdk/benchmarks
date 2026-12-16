@@ -235,13 +235,19 @@ function isFullScopeRejected(error: unknown): boolean {
   return /full-memory|scope['"]?\s*[:=]?\s*['"]?full/i.test(message);
 }
 
+const fullScopeRejected = new WeakSet<object>();
+
 /**
- * Create a benchmark snapshot requesting `scope: 'full'` first, falling back
- * to the provider's default live capture only when the provider declares
- * `capabilities.memory === false` and explicitly rejects `scope: 'full'` (for
- * example, Microsandbox Cloud's live disk-only snapshots). Providers like
- * Heaven that declare `memory: false` yet accept `scope: 'full'` continue
- * capturing full-memory snapshots unchanged.
+ * Create a benchmark snapshot requesting `scope` (defaulting to `'full'`).
+ *
+ * Disk-only providers can declare `snapshotScope: 'disk'` on their
+ * `ProviderConfig` to skip the `'full'` probe altogether so timed
+ * `snapshot-create` runs never include a rejected first round trip. For
+ * providers without an explicit `snapshotScope`, we request `'full'` first
+ * (keeping Heaven's full-memory snapshots unchanged) and fall back to the
+ * provider's default live capture only when `capabilities.memory === false`
+ * and `'full'` is explicitly rejected, caching that rejection per compute
+ * instance.
  */
 export async function createBenchmarkSnapshot(
   compute: {
@@ -252,15 +258,22 @@ export async function createBenchmarkSnapshot(
   },
   sandboxId: string,
   name: string,
+  scope: 'disk' | 'full' = 'full',
 ): Promise<{ id: string }> {
-  try {
-    return await compute.snapshot!.create(sandboxId, { name, scope: 'full' });
-  } catch (error) {
-    if (snapshotCapabilities(compute)?.memory === false && isFullScopeRejected(error)) {
-      return await compute.snapshot!.create(sandboxId, { name });
-    }
-    throw error;
+  if (scope === 'disk') {
+    return await compute.snapshot!.create(sandboxId, { name, scope: 'disk' });
   }
+  if (!fullScopeRejected.has(compute)) {
+    try {
+      return await compute.snapshot!.create(sandboxId, { name, scope: 'full' });
+    } catch (error) {
+      if (!(snapshotCapabilities(compute)?.memory === false && isFullScopeRejected(error))) {
+        throw error;
+      }
+      fullScopeRejected.add(compute);
+    }
+  }
+  return await compute.snapshot!.create(sandboxId, { name });
 }
 
 /** Cap on `snapshot.waitUntilReady` for eventual-readiness providers. */

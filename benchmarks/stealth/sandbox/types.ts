@@ -13,6 +13,8 @@ export interface ProviderConfig {
   sandboxOptions?: Record<string, any>;
   /** Persistent payload workspace when command cwd differs from filesystem API scope. */
   snapshotWorkdir?: string;
+  /** Snapshot scope to request in snapshot benchmarks (defaults to 'full'). */
+  snapshotScope?: 'disk' | 'full';
   /** Timeout for sandbox.destroy() in ms (default: 15000) */
   destroyTimeoutMs?: number;
   /** The provider's sandbox.create options accept `name`. Benchmarks that tag

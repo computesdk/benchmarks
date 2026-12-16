@@ -294,7 +294,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         const snapStart = performance.now();
         const snapshot = await step('snapshot-create', () =>
           withTimeout(
-            createBenchmarkSnapshot(compute, sandbox!.sandboxId, `snap-${runId}`),
+            createBenchmarkSnapshot(compute, sandbox!.sandboxId, `snap-${runId}`, p.snapshotScope),
             createTimeout,
             'Snapshot creation timed out',
           ),

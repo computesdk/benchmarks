@@ -161,26 +161,49 @@ async function main() {
   assert.equal(stalled.sourceIntact, false);
   assert.match(stalled.reason ?? '', /heartbeat stopped/);
 
-  // Disk-only providers that reject scope:'full' fall back to default live capture.
-  const microCalls: Array<{ name?: string; scope?: string }> = [];
-  const microSnap = await createBenchmarkSnapshot(
+  // Explicit snapshotScope:'disk' skips the scope:'full' probe on the first call.
+  const directDiskCalls: Array<{ name?: string; scope?: string }> = [];
+  const directDiskSnap = await createBenchmarkSnapshot(
     {
       snapshot: {
         capabilities: { memory: false },
         create: async (_id, opts) => {
-          microCalls.push(opts ?? {});
-          if (opts?.scope === 'full') {
-            throw new Error("Microsandbox cloud does not support live full-memory snapshots. Use scope: 'disk'.");
-          }
-          return { id: 'snap-disk' };
+          directDiskCalls.push(opts ?? {});
+          return { id: 'snap-direct-disk' };
         },
       },
     },
-    'sbx-1',
-    'disk-1',
+    'sbx-0',
+    'direct-disk-1',
+    'disk',
   );
+  assert.equal(directDiskSnap.id, 'snap-direct-disk');
+  assert.deepEqual(directDiskCalls, [{ name: 'direct-disk-1', scope: 'disk' }]);
+
+  // Disk-only providers that reject scope:'full' fall back to default live capture
+  // and memoize the rejection per compute instance for subsequent calls.
+  const microCalls: Array<{ name?: string; scope?: string }> = [];
+  const microCompute = {
+    snapshot: {
+      capabilities: { memory: false },
+      create: async (_id: string, opts?: { name?: string; scope?: string }) => {
+        microCalls.push(opts ?? {});
+        if (opts?.scope === 'full') {
+          throw new Error("Microsandbox cloud does not support live full-memory snapshots. Use scope: 'disk'.");
+        }
+        return { id: 'snap-disk' };
+      },
+    },
+  };
+  const microSnap = await createBenchmarkSnapshot(microCompute, 'sbx-1', 'disk-1');
+  const microSnap2 = await createBenchmarkSnapshot(microCompute, 'sbx-1', 'disk-2');
   assert.equal(microSnap.id, 'snap-disk');
-  assert.deepEqual(microCalls, [{ name: 'disk-1', scope: 'full' }, { name: 'disk-1' }]);
+  assert.equal(microSnap2.id, 'snap-disk');
+  assert.deepEqual(microCalls, [
+    { name: 'disk-1', scope: 'full' },
+    { name: 'disk-1' },
+    { name: 'disk-2' },
+  ]);
 
   // Providers like Heaven that declare memory:false yet accept scope:'full' stay untouched.
   const heavenCalls: Array<{ name?: string; scope?: string }> = [];

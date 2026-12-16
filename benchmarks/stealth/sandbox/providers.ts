@@ -262,6 +262,7 @@ export const providers: ProviderConfig[] = [
     requiredEnvVars: ['MSB_API_KEY'],
     createCompute: () => microsandbox({ apiKey: process.env.MSB_API_KEY! }),
     sandboxOptions: { image: 'node:22' },
+    snapshotScope: 'disk',
   },
   {
     name: 'promigence',
