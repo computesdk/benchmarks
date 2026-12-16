@@ -651,3 +651,39 @@ test('run_with_timeout closes fd 9 for children and noclobber SIGTERM trap clean
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('read_pgid resolves PGID cleanly and buildRetryCommand terminates active timeout child pidfile', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cpu-rw-child-'));
+  const pidFile = path.join(tmpDir, 'cpu-real-workloads.pid');
+  const childPidFile = `${pidFile}.child`;
+  const lockFile = path.join(tmpDir, 'cpu-real-workloads.lock');
+  try {
+    // 1. read_pgid returns numeric PGID for current shell.
+    const pgidOut = execFileSync(
+      'bash',
+      ['-c', `BENCH_LIB_ONLY=1 source "${BENCH_SCRIPT_PATH}"; read_pgid "$$"`],
+      { encoding: 'utf8' },
+    ).trim();
+    assert.match(pgidOut, /^[0-9]+$/);
+
+    // 2. Active child workload tracked in <pidFile>.child in its own process group
+    //    must also be terminated and cleaned up by buildRetryCommand.
+    const child = spawn('bash', ['-c', 'sleep 30 & wait'], { detached: true, stdio: 'ignore' });
+    assert.ok(child.pid && child.pid > 1);
+    fs.writeFileSync(pidFile, `999999 \n`);
+    fs.writeFileSync(childPidFile, `${child.pid}\n`);
+
+    const childExit = new Promise<number | null>((resolve) => {
+      child.once('exit', (code, signal) => resolve(signal ? 128 : code));
+    });
+
+    const cmd = buildRetryCommand('echo "CHILD_KILLED_OK"', pidFile, lockFile);
+    const out = execFileSync('sh', ['-c', cmd], { encoding: 'utf8' });
+    assert.match(out, /CHILD_KILLED_OK/);
+    assert.notEqual(await childExit, 0);
+    assert.equal(fs.existsSync(pidFile), false);
+    assert.equal(fs.existsSync(childPidFile), false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

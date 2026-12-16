@@ -116,20 +116,32 @@ compute_parallel_workers() {
 # Runs a command with a wall-clock timeout in seconds. Returns 124 on timeout.
 # Distinguishes SIGKILL-after-timeout (elapsed >= limit) from early OOM kill (137).
 TIMEOUT_STYLE=""
-TIMEOUT_FG_FLAG=""
 detect_timeout_style() {
   if [ -n "$TIMEOUT_STYLE" ]; then return 0; fi
   if ! command -v timeout >/dev/null 2>&1; then
     TIMEOUT_STYLE="bash"
   elif timeout --version >/dev/null 2>&1; then
     TIMEOUT_STYLE="gnu"
-    if timeout --foreground 1 true >/dev/null 2>&1; then
-      TIMEOUT_FG_FLAG="--foreground"
-    fi
   elif timeout -k 1 1 true >/dev/null 2>&1; then
     TIMEOUT_STYLE="busybox-k"
   else
     TIMEOUT_STYLE="basic"
+  fi
+}
+
+read_pgid() {
+  local pid="${1:-$$}" stat=""
+  if [ -r "/proc/$pid/stat" ]; then
+    IFS= read -r stat < "/proc/$pid/stat" 2>/dev/null || true
+    if [ -n "$stat" ]; then
+      stat="${stat##*) }"
+      set -- $stat
+      printf '%s' "${3:-}"
+      return 0
+    fi
+  fi
+  if command -v ps >/dev/null 2>&1; then
+    ps -o pgid= -p "$pid" 2>/dev/null | tr -d ' \t' || true
   fi
 }
 
@@ -138,20 +150,30 @@ run_with_timeout() {
   shift
   detect_timeout_style
 
-  local t_start t_end elapsed_s rc=0
+  local t_start t_end elapsed_s rc=0 child_file=""
   t_start="$(now_us)"
 
   case "$TIMEOUT_STYLE" in
-    gnu)
-      # Keep timeout in the caller's process group (--foreground) so retrying
-      # via PGID terminates timeout and its workload children cleanly.
-      timeout ${TIMEOUT_FG_FLAG:+"$TIMEOUT_FG_FLAG"} --kill-after=10 "$limit_sec" "$@" 9>&- || rc=$?
-      ;;
-    busybox-k)
-      timeout -k 10 "$limit_sec" "$@" 9>&- || rc=$?
-      ;;
-    basic)
-      timeout "$limit_sec" "$@" 9>&- || rc=$?
+    gnu|busybox-k|basic)
+      local cmd_pid=0
+      case "$TIMEOUT_STYLE" in
+        gnu)
+          timeout --kill-after=10 "$limit_sec" "$@" 9>&- &
+          ;;
+        busybox-k)
+          timeout -k 10 "$limit_sec" "$@" 9>&- &
+          ;;
+        basic)
+          timeout "$limit_sec" "$@" 9>&- &
+          ;;
+      esac
+      cmd_pid=$!
+      if [ -n "${BENCH_ACTIVE_PID_FILE:-}" ]; then
+        child_file="${BENCH_ACTIVE_PID_FILE}.child"
+        printf '%s\n' "$cmd_pid" > "$child_file" 2>/dev/null || true
+      fi
+      wait "$cmd_pid" || rc=$?
+      [ -n "$child_file" ] && rm -f "$child_file"
       ;;
     bash)
       local marker
@@ -159,6 +181,10 @@ run_with_timeout() {
       rm -f "$marker"
       "$@" 9>&- &
       local cmd_pid=$!
+      if [ -n "${BENCH_ACTIVE_PID_FILE:-}" ]; then
+        child_file="${BENCH_ACTIVE_PID_FILE}.child"
+        printf '%s\n' "$cmd_pid" > "$child_file" 2>/dev/null || true
+      fi
       (
         sleep "$limit_sec"
         : > "$marker"
@@ -168,6 +194,7 @@ run_with_timeout() {
       ) 9>&- &
       local watch_pid=$!
       wait "$cmd_pid" || rc=$?
+      [ -n "$child_file" ] && rm -f "$child_file"
       kill "$watch_pid" 2>/dev/null || true
       wait "$watch_pid" 2>/dev/null || true
       if [ -e "$marker" ]; then
@@ -213,22 +240,39 @@ net_bytes() {
 }
 
 cleanup_bench_lock() {
-  [ -n "${BENCH_ACTIVE_PID_FILE:-}" ] && rm -f "$BENCH_ACTIVE_PID_FILE"
+  local terminate_child="${1:-0}" cpid="" cpgid="" my_pgid=""
+  if [ "$terminate_child" -eq 1 ] && [ -n "${BENCH_ACTIVE_PID_FILE:-}" ] && [ -r "${BENCH_ACTIVE_PID_FILE}.child" ]; then
+    read -r cpid < "${BENCH_ACTIVE_PID_FILE}.child" 2>/dev/null || true
+    if [[ "$cpid" =~ ^[0-9]+$ ]] && [ "$cpid" -gt 1 ]; then
+      cpgid="$(read_pgid "$cpid")"
+      my_pgid="$(read_pgid "$$")"
+      if [[ "$cpgid" =~ ^[0-9]+$ ]] && [ "$cpgid" -gt 1 ] && [ "$cpgid" != "$my_pgid" ]; then
+        kill -TERM "-$cpgid" 2>/dev/null || true
+        kill -KILL "-$cpgid" 2>/dev/null || true
+      elif [ "$cpid" != "$my_pgid" ]; then
+        kill -TERM "-$cpid" "$cpid" 2>/dev/null || true
+        kill -KILL "-$cpid" "$cpid" 2>/dev/null || true
+      else
+        kill -TERM "$cpid" 2>/dev/null || true
+      fi
+    fi
+  fi
+  [ -n "${BENCH_ACTIVE_PID_FILE:-}" ] && rm -f "$BENCH_ACTIVE_PID_FILE" "${BENCH_ACTIVE_PID_FILE}.child"
   [ -n "${BENCH_ACTIVE_LOCK_FILE:-}" ] && rm -f "$BENCH_ACTIVE_LOCK_FILE"
   exec 9>&- 2>/dev/null || true
 }
 
 record_bench_pidfile() {
   local pid_file="$1" pgid=""
-  pgid="$(ps -o pgid= -p "$$" 2>/dev/null | tr -d ' \t' || true)"
+  pgid="$(read_pgid "$$")"
   BENCH_ACTIVE_PID_FILE="$pid_file"
   printf '%s %s\n' "$$" "${pgid:-}" > "$pid_file" 2>/dev/null || true
 }
 
 install_bench_lock_traps() {
-  trap 'cleanup_bench_lock' EXIT
-  trap 'cleanup_bench_lock; exit 130' INT
-  trap 'cleanup_bench_lock; exit 143' TERM
+  trap 'cleanup_bench_lock 0' EXIT
+  trap 'cleanup_bench_lock 1; exit 130' INT
+  trap 'cleanup_bench_lock 1; exit 143' TERM
 }
 
 # Acquire an exclusive non-blocking lock so overlapping retries cannot race on $WORK or $RESULTS.

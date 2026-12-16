@@ -775,22 +775,32 @@ export function buildRetryCommand(
   pidFile = '/tmp/cpu-real-workloads.pid',
   lockFile = '/tmp/cpu-real-workloads.lock',
 ): string {
-  // Terminate any prior cpu-real-workloads.sh process group (or PID) via its
-  // recorded pidfile/lockfile rather than `pkill -f`, because `pkill -f` matches
-  // the retry wrapper `sh -c "...; bash /tmp/cpu-real-workloads.sh"` itself.
+  // Terminate any prior cpu-real-workloads.sh process group AND any active
+  // `timeout` child process group via recorded pidfiles (reading PGID from
+  // /proc/<pid>/stat with `ps` fallback so slim/BusyBox images work cleanly)
+  // rather than `pkill -f`, which matches the retry wrapper `sh -c ...`.
   const qPid = shellQuote(pidFile);
+  const qChildPid = shellQuote(`${pidFile}.child`);
   const qLock = shellQuote(lockFile);
   const preKill = [
-    `_my_pgid=$(ps -o pgid= -p $$ 2>/dev/null | tr -d ' \\t' || true)`,
+    `_bp(){ if [ -r "/proc/$1/stat" ]; then IFS= read -r _s < "/proc/$1/stat" 2>/dev/null || true; if [ -n "$_s" ]; then _s="\${_s##*) }"; set -- $_s; printf '%s' "\${3:-}"; return 0; fi; fi; if command -v ps >/dev/null 2>&1; then ps -o pgid= -p "$1" 2>/dev/null | tr -d ' \\t' || true; fi; }`,
+    `_my_pgid=$(_bp $$)`,
     `_tpid=''`,
     `_tpgid=''`,
     `if [ -r ${qPid} ]; then read -r _tpid _tpgid < ${qPid} || true; fi`,
     `if [ -z "$_tpid" ] && [ -r ${qLock} ]; then _tpid=$(cat ${qLock} 2>/dev/null | tr -d ' \\t\\n' || true); fi`,
-    `_sig=''`,
-    `case "$_tpgid" in ''|*[!0-9]*) ;; *) if [ "$_tpgid" -gt 1 ] && [ "$_tpgid" != "$_my_pgid" ]; then _sig="-$_tpgid"; fi ;; esac`,
-    `if [ -z "$_sig" ]; then case "$_tpid" in ''|*[!0-9]*) ;; *) if [ "$_tpid" -gt 1 ] && [ "$_tpid" != "$$" ] && [ "$_tpid" != "$PPID" ]; then _sig="$_tpid"; fi ;; esac; fi`,
-    `if [ -n "$_sig" ]; then kill -TERM "$_sig" 2>/dev/null || true; _i=0; while [ "$_i" -lt 10 ] && kill -0 "$_sig" 2>/dev/null; do sleep 0.2; _i=$((_i + 1)); done; if kill -0 "$_sig" 2>/dev/null; then kill -KILL "$_sig" 2>/dev/null || true; fi; fi`,
-    `rm -f ${qPid}`,
+    `if [ -z "$_tpgid" ]; then case "$_tpid" in ''|*[!0-9]*) ;; *) _tpgid=$(_bp "$_tpid") ;; esac; fi`,
+    `_cpid=''`,
+    `_cpgid=''`,
+    `if [ -r ${qChildPid} ]; then read -r _cpid < ${qChildPid} || true; fi`,
+    `case "$_cpid" in ''|*[!0-9]*) ;; *) _cpgid=$(_bp "$_cpid") ;; esac`,
+    `_sigs=''`,
+    `case "$_cpgid" in ''|*[!0-9]*) ;; *) if [ "$_cpgid" -gt 1 ] && [ "$_cpgid" != "$_my_pgid" ]; then _sigs="$_sigs -$_cpgid"; fi ;; esac`,
+    `case "$_cpid" in ''|*[!0-9]*) ;; *) if [ "$_cpid" -gt 1 ] && [ "$_cpid" != "$$" ] && [ "$_cpid" != "$PPID" ]; then if [ "$_cpid" != "$_my_pgid" ]; then _sigs="$_sigs -$_cpid"; fi; _sigs="$_sigs $_cpid"; fi ;; esac`,
+    `case "$_tpgid" in ''|*[!0-9]*) ;; *) if [ "$_tpgid" -gt 1 ] && [ "$_tpgid" != "$_my_pgid" ]; then _sigs="$_sigs -$_tpgid"; fi ;; esac`,
+    `case "$_tpid" in ''|*[!0-9]*) ;; *) if [ "$_tpid" -gt 1 ] && [ "$_tpid" != "$$" ] && [ "$_tpid" != "$PPID" ]; then _sigs="$_sigs $_tpid"; fi ;; esac`,
+    `if [ -n "$_sigs" ]; then kill -TERM $_sigs 2>/dev/null || true; _i=0; while [ "$_i" -lt 10 ]; do _alive=0; for _t in $_sigs; do if kill -0 "$_t" 2>/dev/null; then _alive=1; break; fi; done; [ "$_alive" -eq 0 ] && break; sleep 0.2; _i=$((_i + 1)); done; for _t in $_sigs; do if kill -0 "$_t" 2>/dev/null; then kill -KILL "$_t" 2>/dev/null || true; fi; done; fi`,
+    `rm -f ${qPid} ${qChildPid}`,
   ].join('; ');
   return `${preKill}; ${shellCmd}`;
 }
