@@ -274,11 +274,10 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // bead sizeClass xl is its `large` machine (8 vCPU / 16 GiB); its default
   // 5-minute lifetime is below the 10-min build deadline, so raise it.
   bead:         { sizeClass: 'xl', timeout: 900_000 },
-  // getrollouts sizes only through per-account `sizeTemplates` (one template
-  // per sizeClass, built at that size); none are configured, so it cannot be
-  // pinned to 8 vCPU / 16 GiB here and runs its `base` template. Its 5-minute
-  // default lifetime is raised to clear the build deadline.
-  getrollouts:  { timeout: 900_000 },
+  // getrollouts sizes via templates (E2B-style); computesdk-8c16g is its prebuilt 8 vCPU / 16 GiB
+  // template, built on the provider side, so no pre-step build is needed. Keep the lifetime
+  // raised above the default 5-minute TTL so the DAX build can finish.
+  getrollouts:  { templateId: 'computesdk-8c16g', timeout: 900_000 },
 };
 
 // Provider-factory overrides for settings the SDK reads only from provider
