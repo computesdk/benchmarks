@@ -1,7 +1,8 @@
 import 'dotenv/config';
 import { Template } from '@superserve/sdk';
 
-const NAME = 'node22-8cpu-16gb';
+// A new recipe needs a new name because existing templates are reused.
+const NAME = 'node22-8cpu-16gb-buildtools-v1';
 
 async function main() {
   const apiKey = process.env.SUPERSERVE_API_KEY;
@@ -17,6 +18,9 @@ async function main() {
       vcpu: 8,
       memoryMib: 16384,
       diskMib: 10240,
+      steps: [{
+        run: 'apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential python3-setuptools && rm -rf /var/lib/apt/lists/*',
+      }],
     });
     await template.waitUntilReady();
     console.log(`Superserve template ${NAME} built successfully`);
