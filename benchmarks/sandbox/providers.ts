@@ -2,10 +2,12 @@ import { agent37 } from '@computesdk/agent37';
 import { archil } from '@computesdk/archil';
 import { arker } from '@computesdk/arker';
 import { beam } from '@computesdk/beam';
+import { bead } from '@computesdk/bead';
 import { blaxel } from '@computesdk/blaxel';
 import { boat } from '@computesdk/boat';
 import { briq } from '@computesdk/briq';
 import { buddy } from '@computesdk/buddy';
+import { buildpulse } from '@computesdk/buildpulse';
 import { codesandbox } from '@computesdk/codesandbox';
 import { cloudRun } from '@computesdk/gcp/cloud-run';
 // import { collimate } from '@computesdk/collimate';
@@ -15,12 +17,17 @@ import { daytona } from '@computesdk/daytona';
 import { daytonaSandboxOptions } from './daytona-options.js';
 import { e2b } from '@computesdk/e2b';
 import { freestyle } from '@computesdk/freestyle';
+import { getrollouts } from '@computesdk/getrollouts';
 import { givemeanode } from '@computesdk/givemeanode';
 import { gravixlayer } from '@computesdk/gravixlayer';
+import { inis } from '@computesdk/inis';
 import { instabox } from '@computesdk/instabox';
 import { isorun } from '@computesdk/isorun';
+import { kedge } from '@computesdk/kedge';
 import { kosa8 } from '@computesdk/kosa8';
 // import { lightning } from '@computesdk/lightning';
+import { lizard } from '@computesdk/lizard';
+import { maritime } from '@computesdk/maritime';
 import { modal } from '@computesdk/modal';
 import { microsandbox } from '@computesdk/microsandbox';
 import { miosa } from '@computesdk/miosa';
@@ -29,6 +36,7 @@ import { namespace } from '@computesdk/namespace';
 import { northflank } from '@computesdk/northflank';
 import { novita } from '@computesdk/novita';
 // import { opencomputer } from '@computesdk/opencomputer';
+import { platinum } from '@computesdk/platinum';
 import { promigence } from '@computesdk/promigence';
 // import { quilt } from '@computesdk/quilt';
 import { railway } from '@computesdk/railway';
@@ -119,6 +127,14 @@ export const providers: ProviderConfig[] = [
     sandboxOptions: { name: 'computesdk-benchmarks', runtime: 'node' },
   },
   {
+    // bead is E2B-compatible but refuses to run while E2B_SANDBOX_URL is set —
+    // the e2b SDK behind it would send bead's command/file traffic there. The
+    // workflows unset E2B_SANDBOX_URL in the bead leg.
+    name: 'bead',
+    requiredEnvVars: ['BEAD_API_KEY'],
+    createCompute: () => bead({ apiKey: process.env.BEAD_API_KEY! }),
+  },
+  {
     name: 'blaxel',
     requiredEnvVars: ['BL_API_KEY', 'BL_WORKSPACE'],
     createCompute: () => blaxel({ apiKey: process.env.BL_API_KEY!, workspace: process.env.BL_WORKSPACE!, region: 'us-was-1' }),
@@ -141,6 +157,11 @@ export const providers: ProviderConfig[] = [
       workspace: process.env.BUDDY_WORKSPACE!,
       project: process.env.BUDDY_PROJECT!,
     }),
+  },
+  {
+    name: 'buildpulse',
+    requiredEnvVars: ['BUILDPULSE_API_KEY'],
+    createCompute: () => buildpulse({ apiKey: process.env.BUILDPULSE_API_KEY! }),
   },
   {
     name: 'cloud-run',
@@ -186,6 +207,11 @@ export const providers: ProviderConfig[] = [
     createCompute: () => freestyle({ apiKey: process.env.FREESTYLE_API_KEY! }),
   },
   {
+    name: 'getrollouts',
+    requiredEnvVars: ['GETROLLOUTS_API_KEY'],
+    createCompute: () => getrollouts({ apiKey: process.env.GETROLLOUTS_API_KEY! }),
+  },
+  {
     name: 'sfcompute',
     requiredEnvVars: ['GMN_TOKEN'],
     createCompute: () => givemeanode({ apiKey: process.env.GMN_TOKEN!, baseUrl: process.env.GMN_API_HOST }),
@@ -202,6 +228,11 @@ export const providers: ProviderConfig[] = [
     sandboxOptions: { templateId: 'base-small' },
   },
   {
+    name: 'inis',
+    requiredEnvVars: ['INIS_API_KEY'],
+    createCompute: () => inis({ apiKey: process.env.INIS_API_KEY! }),
+  },
+  {
     name: 'instabox',
     requiredEnvVars: ['INSTABOX_API_KEY'],
     createCompute: () => instabox({ apiKey: process.env.INSTABOX_API_KEY! }),
@@ -211,6 +242,11 @@ export const providers: ProviderConfig[] = [
     requiredEnvVars: ['ISORUN_API_KEY'],
     createCompute: () => isorun({ apiKey: process.env.ISORUN_API_KEY! }),
     sandboxOptions: { image: 'node:22' },
+  },
+  {
+    name: 'kedge',
+    requiredEnvVars: ['KEDGE_API_KEY'],
+    createCompute: () => kedge({ apiKey: process.env.KEDGE_API_KEY! }),
   },
   {
     name: 'kosa8',
@@ -231,6 +267,19 @@ export const providers: ProviderConfig[] = [
   //     instanceType: process.env.LIGHTNING_INSTANCE_TYPE || 'cpu-1',
   //   }),
   // },
+  {
+    name: 'lizard',
+    requiredEnvVars: ['LIZARD_API_KEY'],
+    createCompute: () => lizard({
+      apiKey: process.env.LIZARD_API_KEY!,
+      projectId: process.env.LIZARD_PROJECT_ID,
+    }),
+  },
+  {
+    name: 'maritime',
+    requiredEnvVars: ['MARITIME_API_KEY'],
+    createCompute: () => maritime({ apiKey: process.env.MARITIME_API_KEY! }),
+  },
   {
     name: 'modal',
     requiredEnvVars: ['MODAL_TOKEN_ID', 'MODAL_TOKEN_SECRET'],
@@ -294,6 +343,11 @@ export const providers: ProviderConfig[] = [
   //   }),
   //   sandboxOptions: { timeout: 600_000 },
   // },
+  {
+    name: 'platinum',
+    requiredEnvVars: ['PLATINUM_API_KEY'],
+    createCompute: () => platinum({ apiKey: process.env.PLATINUM_API_KEY! }),
+  },
   {
     name: 'promigence',
     requiredEnvVars: ['PROMIGENCE_API_KEY'],

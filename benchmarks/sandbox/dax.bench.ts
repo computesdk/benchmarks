@@ -254,6 +254,31 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // Railway sizes via `resources` on create(); matches the 8 vCPU / 16 GiB
   // DAX shape used in the stealth suite.
   railway:      { resources: { cpu: 8, memoryGB: 16 } },
+  // Platinum sizeClass xl is 8 vCPU / 16 GiB. Without a create `timeout` a
+  // sandbox has no lifetime, so no TTL backstop is needed.
+  platinum:     { sizeClass: 'xl' },
+  // Maritime takes raw vcpu/memoryMib on create (1-16 vCPU, 1024-65536 MiB).
+  maritime:     { vcpu: 8, memoryMib: 16384 },
+  // Lizard `large` is 8 vCPU / 16 GiB; its default 5-minute lifetime is below
+  // the 10-min build deadline, so raise it (same backstop as blaxel/novita).
+  lizard:       { size: 'large', timeout: 900_000 },
+  // Kedge sizeClass xl is 8 vCPU / 16 GiB; the 5-minute idle default is below
+  // the 10-min build deadline, so raise it.
+  kedge:        { sizeClass: 'xl', timeout: 900_000 },
+  // inis sizeClass xl is 8 vCPU / 16 GiB; sessions run until destroyed, so no
+  // TTL backstop is needed.
+  inis:         { sizeClass: 'xl' },
+  // BuildPulse sizeClass xl is x64-8x (8 vCPU / 16 GiB). It declares no
+  // lifetime, so no TTL backstop.
+  buildpulse:   { sizeClass: 'xl' },
+  // bead sizeClass xl is its `large` machine (8 vCPU / 16 GiB); its default
+  // 5-minute lifetime is below the 10-min build deadline, so raise it.
+  bead:         { sizeClass: 'xl', timeout: 900_000 },
+  // getrollouts sizes only through per-account `sizeTemplates` (one template
+  // per sizeClass, built at that size); none are configured, so it cannot be
+  // pinned to 8 vCPU / 16 GiB here and runs its `base` template. Its 5-minute
+  // default lifetime is raised to clear the build deadline.
+  getrollouts:  { timeout: 900_000 },
 };
 
 // Provider-factory overrides for settings the SDK reads only from provider

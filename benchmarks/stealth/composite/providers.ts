@@ -18,10 +18,12 @@ const SANDBOX_PROVIDERS = [
   'archil',
   'arker',
   'beam',
+  'bead',
   'blaxel',
   'boat',
   'briq',
   'buddy',
+  'buildpulse',
   'cloud-run',
   'cloudflare',
   'codesandbox',
@@ -30,14 +32,20 @@ const SANDBOX_PROVIDERS = [
   'declaw',
   'e2b',
   'freestyle',
+  'getrollouts',
   'sfcompute',
   'gravixlayer',
+  'inis',
   'instabox',
   'isorun',
+  'kedge',
   'kosa8',
   // 'lightning', // parked — re-activate with the sandbox registry entry
+  'lizard',
+  'maritime',
   'modal',
   'microsandbox',
+  'platinum',
   'promigence',
   'miosa',
   'mosaic',
@@ -74,7 +82,7 @@ const SANDBOX_PROVIDERS = [
 
 // Browser-only providers — benchmarks/stealth/browser/concurrent-providers.ts (and the
 // upstream computesdk/benchmarks browser registry).
-const BROWSER_PROVIDERS = ['browserbase', 'browseruse', 'codewire-browser', 'hyperbrowser', 'kernel', 'notte', 'outcrawl', 'steel', 'tilion'] as const;
+const BROWSER_PROVIDERS = ['browserbase', 'browseruse', 'cloudbrowser', 'codewire-browser', 'hyperbrowser', 'kernel', 'notte', 'outcrawl', 'platinum-browser', 'steel', 'tilion'] as const;
 
 // Storage-only providers — benchmarks/stealth/storage/providers.ts (tensorlake/archil
 // already appear in the sandbox list).

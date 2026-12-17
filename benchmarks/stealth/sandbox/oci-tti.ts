@@ -139,6 +139,14 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   lithosbox: { mechanism: 'image', resolve: image() },
   microsandbox: { mechanism: 'image', resolve: image() },
   miosa: { mechanism: 'image', resolve: image() },
+  // platinum's create() maps `image` to image.base_image (built in the org on
+  // first use, then cached).
+  platinum: { mechanism: 'image', resolve: image() },
+  // kedge's create() accepts an OCI `image` ref on supported hosts.
+  kedge: { mechanism: 'image', resolve: image() },
+  // buildpulse's create() takes a public container image ref as `image` (built
+  // once per organization and region, then reused).
+  buildpulse: { mechanism: 'image', resolve: image() },
   // modal resolves templateId → images.fromRegistry (built + cached server-side).
   modal: {
     mechanism: 'image',
@@ -181,6 +189,12 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   // digitalocean builds templates from an OCI ref via template.create({ sourceOciRef })
   // and boots them with create({ templateId }).
   digitalocean: { mechanism: 'template', resolve: artifact('digitalocean', (ref) => ({ templateId: ref })) },
+  // inis imports a public OCI image with template.create({ image }) (waits until
+  // it is ready) and boots it with create({ templateId }).
+  inis: { mechanism: 'template', resolve: artifact('inis', (ref) => ({ templateId: ref })) },
+  // maritime builds a customer template from exactly one of image/dockerfile
+  // (template.create) and boots it with create({ templateId: <name> }).
+  maritime: { mechanism: 'template', resolve: artifact('maritime', (ref) => ({ templateId: ref })) },
   // amber has no registry pull: the reference image is prebuilt on its hosts
   // as template `ubuntu-24-04` (template names allow no ':' or '.'), and
   // templateId → template on create. Nothing to materialize.

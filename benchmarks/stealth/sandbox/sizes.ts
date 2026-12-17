@@ -273,6 +273,26 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // tiers are per-account setup (size-templates.ts). Raise the default 300s
   // lifetime — same backstop pattern as blaxel/novita.
   lumicage: templateTiers('lumicage', { timeout: 900_000 }),
+  // Platinum sizeClass sm/md/lg/xl is exactly 1/2048, 2/4096, 4/8192 and
+  // 8/16384 (vCPU/MiB), the four market tiers.
+  platinum: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // Maritime takes raw vcpu (1-16) and memoryMib (1024-65536) on create, so it
+  // covers every market tier exactly.
+  maritime: allTiers((c, m) => ({ vcpu: c, memoryMib: m })),
+  // Lizard's named tiers are mini 1/2, small 2/4, medium 4/8 and large 8/16
+  // (vCPU/GiB); market small-medium-large-xlarge map onto mini/small/medium/large.
+  lizard: { small: { size: 'mini' }, medium: { size: 'small' }, large: { size: 'medium' }, xlarge: { size: 'large' } },
+  // Kedge sizeClass sm/md/lg/xl is 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  kedge: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // inis sizeClass sm/md/lg/xl is 1/2048, 2/4096, 4/8192 and 8/16384 (vCPU/MiB).
+  inis: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // BuildPulse sizeClass sm/md/lg/xl is x64-1x/2x/4x/8x (1/2, 2/4, 4/8, 8/16).
+  buildpulse: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // bead sizeClass sm/md/lg/xl is 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  bead: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // getrollouts is intentionally absent: it sizes only through per-account
+  // `sizeTemplates` (one template built per sizeClass); none are configured, so
+  // like kosa8 it has no tier mapping and runs its `base` template.
 };
 
 /**

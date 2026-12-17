@@ -2,12 +2,14 @@ import { unzipSync } from 'fflate';
 import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
+import { cloudbrowser } from '@computesdk/cloudbrowser';
 import { codewireBrowser } from '@computesdk/codewire-browser';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
 import { kernel } from '@computesdk/kernel';
 import { mosaic } from '../../browser/mosaic-provider.js';
 import { notte } from '@computesdk/notte';
 import { outcrawl } from '@computesdk/outcrawl';
+import { fetchSessionDownloads as platinumFetchSessionDownloads, platinumBrowser } from '@computesdk/platinum-browser';
 import { steel } from '@computesdk/steel';
 import { styneBrowser } from '@computesdk/styne-browser';
 import { tilion } from '@computesdk/tilion';
@@ -105,6 +107,21 @@ async function kernelFetchRemoteFile(sessionId: string, remotePath: string): Pro
     } catch { /* fall through to raw body */ }
   }
   return body;
+}
+
+// ── platinum-browser: the provider keeps every finished download ────────────
+// Platinum retains every file a page downloads — whatever drives the browser —
+// and serves them over its own API (GET /v1/browsers/:id/downloads), so the
+// provider-api mechanism needs no downloadBehavior override to point Chrome at
+// a scanned directory. fetchSessionDownloads() reads them all back.
+async function platinumBrowserFetchSessionDownloads(sessionId: string): Promise<RetrievedFile[]> {
+  return platinumFetchSessionDownloads(
+    {
+      apiKey: process.env.PLATINUM_API_KEY!,
+      // apiUrl falls back to PLATINUM_API_URL inside the adapter.
+    },
+    sessionId,
+  );
 }
 
 // ── steel: session files zip (provider-api mechanism) ───────────────────────
@@ -277,6 +294,18 @@ export const fileTransferProviders: FileTransferProviderConfig[] = [
     fetchSessionDownloads: browseruseFetchSessionDownloads,
   },
   {
+    name: 'cloudbrowser',
+    requiredEnvVars: ['CLOUDBROWSER_API_KEY'],
+    createBrowserProvider: () => cloudbrowser({
+      apiKey: process.env.CLOUDBROWSER_API_KEY!,
+    }),
+    // CDP-only provider (chromium.connectOverCDP). The adapter models neither
+    // stealth nor proxies and honours only keepAlive — it warns once per option
+    // it drops. They are passed anyway so the enrollment matches every other
+    // provider and the bench records the resulting capability outcome.
+    sessionCreateOptions: { stealth: false, proxies: false, headless: true, viewport: VIEWPORT },
+  },
+  {
     name: 'codewire-browser',
     requiredEnvVars: ['CODEWIRE_API_KEY'],
     createBrowserProvider: () => codewireBrowser({
@@ -378,6 +407,20 @@ export const fileTransferProviders: FileTransferProviderConfig[] = [
       headless: true,
       viewport: VIEWPORT,
     },
+  },
+  {
+    name: 'platinum-browser',
+    requiredEnvVars: ['PLATINUM_API_KEY'],
+    createBrowserProvider: () => platinumBrowser({
+      apiKey: process.env.PLATINUM_API_KEY!,
+      // apiUrl falls back to PLATINUM_API_URL inside the adapter.
+    }),
+    // CDP-only provider (chromium.connectOverCDP); proxies/stealth/headless/
+    // viewport/keepAlive are all modelled natively.
+    sessionCreateOptions: { stealth: false, proxies: false, headless: true, viewport: VIEWPORT },
+    // Platinum keeps every finished download itself, so only the provider-api
+    // mechanism applies; no CDP downloadBehavior override is needed.
+    fetchSessionDownloads: platinumBrowserFetchSessionDownloads,
   },
   {
     name: 'steel',

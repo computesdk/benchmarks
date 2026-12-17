@@ -162,9 +162,18 @@ const CREATE_MOUNT_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageCla
   { provider: 'groundbox', storageClass: 'unknown' },   // attached at create only
   { provider: 'lithosbox', storageClass: 'block' },     // block volume, attached at create only
   { provider: 'tensorlake', storageClass: 'unknown' },  // TLFS
+  { provider: 'platinum', storageClass: 'block' },      // fixed-size disk (default volumeType 'block'), mounted at create
+  { provider: 'inis', storageClass: 'block' },          // durable disk addressed by id, mounted at create
+  { provider: 'kedge', storageClass: 'block' },         // one volume per sandbox, attached at create
+  { provider: 'buildpulse', storageClass: 'block' },    // fixed-size disk (1-20 GiB), mounted at create
   // instabox is intentionally absent: it exposes no `volume` surface (no
   // create-time volume/disk option and no compute.volume), only a per-machine
   // /data disk, so the bench reports volumes_not_supported.
+  // maritime, lizard and getrollouts are absent for the same reason: no
+  // `compute.volume` CRUD and no unified create-time mount.
+  // bead is absent too: it passes a native E2B `volumeMounts` field straight
+  // through but exposes no `compute.volume`, so the unified adapter cannot
+  // create or destroy a volume for it.
 ];
 
 const RUNTIME_ATTACH_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageClass'>> = [
