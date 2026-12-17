@@ -54,6 +54,44 @@ test('Superserve mounts the same bounded volume on replacement guests', async (t
   assert.deepEqual(deleted, ['volume-id']);
 });
 
+test('Amber mounts a block volume at create, with the handle the SDK returned', async () => {
+  const volumeCreates: unknown[] = [];
+  const creates: unknown[] = [];
+  const deleted: unknown[] = [];
+  const compute = {
+    volume: {
+      create: async (options: unknown) => {
+        volumeCreates.push(options);
+        return { id: 'vol_aaaaaaaaaaaaaaaa', name: 'fixture-volume', native: { size_gib: 4 } };
+      },
+      delete: async (id: string) => { deleted.push(id); },
+    },
+    sandbox: {
+      create: async (options: unknown) => {
+        creates.push(options);
+        return { attachVolume: async () => { throw new Error('Amber mounts at create, never at runtime'); } };
+      },
+    },
+  };
+  const adapter = getVolumeAdapter('amber');
+  assert.ok(adapter);
+  assert.equal(adapter.storageClass, 'block');
+  assert.equal(adapter.mountStyle, 'create');
+  // No size: the SDK makes the volume 4 GiB, room for the bench's 256 MiB file and its small files.
+  const volume = await adapter.createVolume('fixture-volume', MOUNT_PATH, compute);
+  assert.deepEqual(volumeCreates, [{ name: 'fixture-volume' }]);
+  const options = { timeout: 600_000 };
+  const first = await adapter.createMounted({ compute, sandboxOptions: options, volume, mountPath: MOUNT_PATH });
+  const reattached = await adapter.createMounted({ compute, sandboxOptions: options, volume, mountPath: MOUNT_PATH });
+  assert.notEqual(first.sandbox, reattached.sandbox);
+  assert.equal(first.mountMs, 0);
+  const mount = { volume: { id: 'vol_aaaaaaaaaaaaaaaa', name: 'fixture-volume', native: { size_gib: 4 } }, mountPath: MOUNT_PATH };
+  assert.deepEqual(creates, [{ timeout: 600_000, volumes: [mount] }, { timeout: 600_000, volumes: [mount] }]);
+  assert.deepEqual(options, { timeout: 600_000 });
+  await adapter.destroyVolume(volume, compute);
+  assert.deepEqual(deleted, ['vol_aaaaaaaaaaaaaaaa']);
+});
+
 test('a selected prepared template UUID is used only for Superserve volume guests', async (t) => {
   const id = '00000000-0000-4000-8000-000000000001';
   const previous = process.env.SUPERSERVE_VOLUME_TEMPLATE_ID;

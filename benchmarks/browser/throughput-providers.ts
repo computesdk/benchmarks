@@ -1,7 +1,10 @@
+import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
+import { codewireBrowser } from '@computesdk/codewire-browser';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
 import { kernel } from '@computesdk/kernel';
+import { mosaic } from './mosaic-provider.js';
 import { notte } from '@computesdk/notte';
 import { outcrawl } from '@computesdk/outcrawl';
 import { steel } from '@computesdk/steel';
@@ -18,6 +21,19 @@ import type { ThroughputProviderConfig } from './throughput-types.js';
 const VIEWPORT = { width: 1920, height: 1080 };
 
 export const throughputProviders: ThroughputProviderConfig[] = [
+  {
+    name: 'anchorbrowser',
+    requiredEnvVars: ['ANCHORBROWSER_API_KEY'],
+    createBrowserProvider: () => anchorbrowser({
+      apiKey: process.env.ANCHORBROWSER_API_KEY!,
+    }),
+    sessionCreateOptions: {
+      stealth: false,
+      proxies: false,
+      recording: false,
+      viewport: VIEWPORT,
+    },
+  },
   {
     name: 'browserbase',
     requiredEnvVars: ['BROWSERBASE_API_KEY', 'BROWSERBASE_PROJECT_ID'],
@@ -50,6 +66,25 @@ export const throughputProviders: ThroughputProviderConfig[] = [
     },
   },
   {
+    name: 'codewire-browser',
+    requiredEnvVars: ['CODEWIRE_API_KEY'],
+    createBrowserProvider: () => codewireBrowser({
+      apiKey: process.env.CODEWIRE_API_KEY!,
+      // organizationId and apiUrl fall back to CODEWIRE_ORGANIZATION_ID /
+      // CODEWIRE_ORG_ID and CODEWIRE_API_URL / CODEWIRE_SERVER_URL inside the
+      // adapter, so they are only passed when set explicitly here.
+      ...(process.env.CODEWIRE_ORGANIZATION_ID ? { organizationId: process.env.CODEWIRE_ORGANIZATION_ID } : {}),
+    }),
+    // CDP-only provider (chromium.connectOverCDP). `stealth`/`proxies: false`
+    // are accepted as no-ops; the adapter models neither.
+    sessionCreateOptions: {
+      stealth: false,
+      proxies: false,
+      headless: true,
+      viewport: VIEWPORT,
+    },
+  },
+  {
     name: 'hyperbrowser',
     requiredEnvVars: ['HYPERBROWSER_API_KEY'],
     createBrowserProvider: () => hyperbrowser({
@@ -72,6 +107,18 @@ export const throughputProviders: ThroughputProviderConfig[] = [
     sessionCreateOptions: {
       stealth: false,
       proxies: false,
+      headless: true,
+      viewport: VIEWPORT,
+    },
+  },
+  {
+    name: 'mosaic',
+    requiredEnvVars: ['MOSAIC_API_TOKEN'],
+    createBrowserProvider: () => mosaic({
+      apiKey: process.env.MOSAIC_API_TOKEN!,
+      baseUrl: process.env.MOSAIC_API_URL,
+    }),
+    sessionCreateOptions: {
       headless: true,
       viewport: VIEWPORT,
     },

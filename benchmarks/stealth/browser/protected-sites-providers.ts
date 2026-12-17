@@ -1,8 +1,10 @@
 import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
+import { codewireBrowser } from '@computesdk/codewire-browser';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
 import { kernel } from '@computesdk/kernel';
+import { mosaic } from '../../browser/mosaic-provider.js';
 import { notte } from '@computesdk/notte';
 import { outcrawl } from '@computesdk/outcrawl';
 import { steel } from '@computesdk/steel';
@@ -11,7 +13,7 @@ import { tilion } from '@computesdk/tilion';
 import type { ConcurrentProviderConfig } from './concurrent-types.js';
 
 /**
- * Protected-sites provider configurations — the nine providers of
+ * Protected-sites provider configurations — the providers of
  * concurrent-providers.ts plus anchorbrowser, with `stealth: true` (and `proxies: true`
  * where the adapter maps it). Stealth support notes, per the current adapter
  * implementations:
@@ -25,6 +27,9 @@ import type { ConcurrentProviderConfig } from './concurrent-types.js';
  * - browseruse: stealth is always on (the adapter only warns on the flag);
  *   `proxies` only accepts an array or false — a US datacenter geolocation is
  *   the closest expressible option. No CAPTCHA-solve flag.
+ * - codewire-browser: neither flag is modelled — stock Chromium on the
+ *   organization's default egress. Both are warned about and dropped, so the
+ *   run records the capability outcome rather than a stealth result.
  * - hyperbrowser: stealth → useStealth; proxies → useProxy. The underlying
  *   SDK's `solveCaptchas` option is not exposed through sessionCreateOptions.
  * - kernel: stealth → stealth mode (CAPTCHA solving included); proxies →
@@ -94,6 +99,26 @@ export const protectedSitesProviders: ConcurrentProviderConfig[] = [
     },
   },
   {
+    name: 'codewire-browser',
+    requiredEnvVars: ['CODEWIRE_API_KEY'],
+    createBrowserProvider: () => codewireBrowser({
+      apiKey: process.env.CODEWIRE_API_KEY!,
+      // organizationId and apiUrl fall back to CODEWIRE_ORGANIZATION_ID /
+      // CODEWIRE_ORG_ID and CODEWIRE_API_URL / CODEWIRE_SERVER_URL inside the
+      // adapter, so they are only passed when set explicitly here.
+      ...(process.env.CODEWIRE_ORGANIZATION_ID ? { organizationId: process.env.CODEWIRE_ORGANIZATION_ID } : {}),
+    }),
+    sessionCreateOptions: {
+      // Both warned about and ignored by the adapter (stock Chromium, no
+      // managed proxy) — included so the enrollment matches every other
+      // provider and the bench records the resulting capability outcome.
+      stealth: true,
+      proxies: true,
+      headless: true,
+      viewport: VIEWPORT,
+    },
+  },
+  {
     name: 'hyperbrowser',
     requiredEnvVars: ['HYPERBROWSER_API_KEY'],
     createBrowserProvider: () => hyperbrowser({
@@ -116,6 +141,18 @@ export const protectedSitesProviders: ConcurrentProviderConfig[] = [
     sessionCreateOptions: {
       stealth: true,
       proxies: true,
+      headless: true,
+      viewport: VIEWPORT,
+    },
+  },
+  {
+    name: 'mosaic',
+    requiredEnvVars: ['MOSAIC_API_TOKEN'],
+    createBrowserProvider: () => mosaic({
+      apiKey: process.env.MOSAIC_API_TOKEN!,
+      baseUrl: process.env.MOSAIC_API_URL,
+    }),
+    sessionCreateOptions: {
       headless: true,
       viewport: VIEWPORT,
     },

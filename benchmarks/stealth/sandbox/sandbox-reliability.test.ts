@@ -15,11 +15,14 @@ for (const listener of process.listeners('unhandledRejection')) {
   if (!rejectionListeners.has(listener)) process.removeListener('unhandledRejection', listener);
 }
 
-for (const name of ['codesandbox', 'kosa8']) {
-  assert.ok(!providers.some((provider) => provider.name === name), `${name} must not be in the reliability roster`);
-  assert.ok(!config.participants.some((participant) => participant.name === name), `${name} must not be measured`);
-}
-assert.deepEqual(config.participants, providers.filter((provider) => !provider.manualOnly));
+// Every registry provider is measured — the roster is the full sandbox set.
+assert.equal(providers.length > 0, true);
+assert.equal(
+  providers.some((provider) => provider.manualOnly),
+  false,
+  'no roster entry may be marked manualOnly: that would silently deselect it',
+);
+assert.deepEqual(config.participants, providers);
 assert.equal(config.concurrency, config.participants.length);
 
 function fixture(options: {

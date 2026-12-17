@@ -32,7 +32,7 @@ const SANDBOX_PROVIDERS = [
   'freestyle',
   'sfcompute',
   'gravixlayer',
-  'hopx',
+  // 'instabox',
   'isorun',
   'kosa8',
   // 'lightning', // parked — re-activate with the sandbox registry entry
@@ -60,6 +60,9 @@ const SANDBOX_PROVIDERS = [
   'offstage',
   'boxlite',
   'amber',
+  'codewire',
+  'digitalocean',
+  'lumicage',
   'tangle',
   'superserve',
   'luxor',
@@ -71,11 +74,11 @@ const SANDBOX_PROVIDERS = [
 
 // Browser-only providers — benchmarks/stealth/browser/concurrent-providers.ts (and the
 // upstream computesdk/benchmarks browser registry).
-const BROWSER_PROVIDERS = ['browserbase', 'browseruse', 'hyperbrowser', 'kernel', 'notte', 'outcrawl', 'steel', 'tilion'] as const;
+const BROWSER_PROVIDERS = ['browserbase', 'browseruse', 'codewire-browser', 'hyperbrowser', 'kernel', 'notte', 'outcrawl', 'steel', 'tilion'] as const;
 
 // Storage-only providers — benchmarks/stealth/storage/providers.ts (tensorlake/archil
 // already appear in the sandbox list).
-const STORAGE_PROVIDERS = ['aws-s3', 'azure-blob', 'cloudflare-r2', 'gcs', 'neon', 'tigris', 'vercel-blob'] as const;
+const STORAGE_PROVIDERS = ['aws-s3', 'azure-blob', 'bunnycdn', 'cloudflare-r2', 'gcs', 'neon', 'tigris', 'vercel-blob'] as const;
 
 // AI gateway providers — upstream computesdk/benchmarks ai-gateway registry
 // (neon/novita already appear above).

@@ -14,14 +14,12 @@ import { createosSandbox } from '@computesdk/createos-sandbox';
 import { daytona } from '@computesdk/daytona';
 import { daytonaSandboxOptions } from './daytona-options.js';
 import { e2b } from '@computesdk/e2b';
-import { ec2Firecrab } from '@computesdk/ec2-firecrab';
 import { freestyle } from '@computesdk/freestyle';
 import { givemeanode } from '@computesdk/givemeanode';
 import { gravixlayer } from '@computesdk/gravixlayer';
-import { hopx } from '@computesdk/hopx';
+// import { instabox } from '@computesdk/instabox';
 import { isorun } from '@computesdk/isorun';
 import { kosa8 } from '@computesdk/kosa8';
-// import { lelantos } from '@computesdk/lelantos';
 // import { lightning } from '@computesdk/lightning';
 import { modal } from '@computesdk/modal';
 import { microsandbox } from '@computesdk/microsandbox';
@@ -48,6 +46,9 @@ import { lithosbox } from '@computesdk/lithosbox';
 import { offstage } from '@computesdk/offstage';
 import { boxlite } from '@computesdk/boxlite';
 import { amber } from '@computesdk/amber';
+import { codewire } from '@computesdk/codewire';
+import { digitalocean } from '@computesdk/digitalocean';
+import { lumicage } from '@computesdk/lumicage';
 import { tangle } from '@computesdk/tangle';
 import { superserve } from '@computesdk/superserve';
 import { tenki } from '@computesdk/tenki';
@@ -180,43 +181,6 @@ export const providers: ProviderConfig[] = [
     sandboxOptions: { templateId: 'base-8cpu-16gb', timeout: 600_000 },
   },
   {
-    // Self-hosted firecrab host(s) on EC2 — comma-separated SSH targets + key
-    // (one entry for a single host; a pool comes from host/pool-up.sh). The
-    // adapter self-opens per-host API tunnels, derives the exec jumphosts,
-    // and round-robins creates across hosts.
-    // destroy is ~30s graceful ACPI, hence the longer timeout.
-    name: 'ec2-firecrab',
-    requiredEnvVars: ['EC2_FIRECRAB_SSH_TARGETS', 'EC2_FIRECRAB_SSH_KEY', 'EC2_FIRECRAB_MICRO_NETWORK'],
-    createCompute: () => ec2Firecrab({
-      sshTargets: process.env.EC2_FIRECRAB_SSH_TARGETS!.split(',').map((s) => s.trim()).filter(Boolean),
-      sshTarget: process.env.EC2_FIRECRAB_SSH_TARGET,
-      sshIdentityPem: process.env.EC2_FIRECRAB_SSH_KEY!,
-      microNetwork: process.env.EC2_FIRECRAB_MICRO_NETWORK!,
-      // Slim node rootfs (~150MB) instead of the ~2GB act image — disk
-      // materialization dominates TTI; ~6s create vs ~20s+ bare.
-      template: process.env.EC2_FIRECRAB_TEMPLATE ?? 'node-22-alpine',
-      // Smallest viable guest for the burst TTI probe (just `node -v`):
-      // 128MiB is firecrab's floor but the act image idles ~119MiB, so
-      // 256MiB is the honest minimum; diskGb floor is 2 (API enforces).
-      // ~200 of these fit on one c8i.8xlarge.
-      cpus: 1,
-      memoryMib: 256,
-      diskGb: 2,
-      // Adapter's internal create→running deadline (default 120s) — same
-      // headroom as `timeout` below or the boot wait caps first.
-      bootTimeoutMs: 600_000,
-      egressPolicy: 'internet',
-    }),
-    // Burst create latency is the metric under test — 40 concurrent
-    // preparingDisk ops on a small host push TTI well past the 120s
-    // default (observed ~107s on the successes), so don't truncate it.
-    timeout: 600_000,
-    destroyTimeoutMs: 90_000,
-    // Dispatch-only: the host pool is spun up per manual run, so scheduled
-    // matrices derived from this list (benchmarks-daily) must skip it.
-    manualOnly: true,
-  },
-  {
     name: 'freestyle',
     requiredEnvVars: ['FREESTYLE_API_KEY'],
     createCompute: () => freestyle({ apiKey: process.env.FREESTYLE_API_KEY! }),
@@ -237,11 +201,11 @@ export const providers: ProviderConfig[] = [
       }),
     sandboxOptions: { templateId: 'base-small' },
   },
-  {
-    name: 'hopx',
-    requiredEnvVars: ['HOPX_API_KEY'],
-    createCompute: () => hopx({ apiKey: process.env.HOPX_API_KEY! }),
-  },
+  // {
+  //   name: 'instabox',
+  //   requiredEnvVars: ['INSTABOX_API_KEY'],
+  //   createCompute: () => instabox({ apiKey: process.env.INSTABOX_API_KEY! }),
+  // },
   {
     name: 'isorun',
     requiredEnvVars: ['ISORUN_API_KEY'],
@@ -253,11 +217,6 @@ export const providers: ProviderConfig[] = [
     requiredEnvVars: ['KOSA8_API_KEY'],
     createCompute: () => kosa8({ apiKey: process.env.KOSA8_API_KEY! }),
   },
-  // {
-  //   name: 'lelantos',
-  //   requiredEnvVars: ['LELANTOS_API_KEY'],
-  //   createCompute: () => lelantos({ apiKey: process.env.LELANTOS_API_KEY! }),
-  // },
   // Parked with OpenComputer — re-activate when Lightning AI returns.
   // {
   //   name: 'lightning',
@@ -428,6 +387,25 @@ export const providers: ProviderConfig[] = [
     requiredEnvVars: ['AMBER_API_KEY'],
     // Amber's default network only reaches its model gateway; benchmarks need public egress.
     createCompute: () => amber({ apiKey: process.env.AMBER_API_KEY!, network: 'public' }),
+  },
+  {
+    name: 'codewire',
+    requiredEnvVars: ['CODEWIRE_API_KEY'],
+    createCompute: () => codewire({ apiKey: process.env.CODEWIRE_API_KEY! }),
+    // TTI modes (sequential, staggered, and burst) run on xs (1 vCPU / 1 GiB),
+    // matching Codewire's 100-member warm pool instead of the 2 vCPU / 8 GiB
+    // platform default. DAX overrides sizeClass to xl (8 vCPU / 16 GiB).
+    sandboxOptions: { sizeClass: 'xs' },
+  },
+  {
+    name: 'digitalocean',
+    requiredEnvVars: ['DIGITALOCEAN_ACCESS_TOKEN'],
+    createCompute: () => digitalocean({ token: process.env.DIGITALOCEAN_ACCESS_TOKEN! }),
+  },
+  {
+    name: 'lumicage',
+    requiredEnvVars: ['LUMICAGE_API_KEY'],
+    createCompute: () => lumicage({ apiKey: process.env.LUMICAGE_API_KEY! }),
   },
   {
     name: 'tangle',

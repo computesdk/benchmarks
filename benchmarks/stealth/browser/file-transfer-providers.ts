@@ -1,8 +1,11 @@
 import { unzipSync } from 'fflate';
+import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
+import { codewireBrowser } from '@computesdk/codewire-browser';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
 import { kernel } from '@computesdk/kernel';
+import { mosaic } from '../../browser/mosaic-provider.js';
 import { notte } from '@computesdk/notte';
 import { outcrawl } from '@computesdk/outcrawl';
 import { steel } from '@computesdk/steel';
@@ -13,9 +16,10 @@ import type { ConcurrentProviderConfig } from './concurrent-types.js';
 /**
  * File-transfer provider configurations.
  *
- * Same 9 browser providers as concurrent-providers.ts (browserbase,
- * browseruse, hyperbrowser, kernel, notte, outcrawl, steel, styne, tilion)
- * with the same 1920x1080 viewport. On top of that, each provider can expose
+ * Same 12 browser providers as concurrent-providers.ts (anchorbrowser,
+ * browserbase, browseruse, codewire-browser, hyperbrowser, kernel, mosaic,
+ * notte, outcrawl, steel, styne, tilion) with the same 1920x1080 viewport. On
+ * top of that, each provider can expose
  * hooks that let the benchmark retrieve downloaded bytes when the remote
  * browser cannot hand them back through playwright:
  *
@@ -26,8 +30,8 @@ import type { ConcurrentProviderConfig } from './concurrent-types.js';
  *     downloads. Enables the `provider-api` mechanism (poll the provider's
  *     own downloads/files API for the file the page triggered).
  *
- * Providers with no hook (outcrawl, styne) can still pass via the
- * `playwright` mechanism; if that fails the download step records a
+ * Providers with no hook (codewire-browser, outcrawl, styne) can still pass
+ * via the `playwright` mechanism; if that fails the download step records a
  * capability result of unsupported rather than failing the task.
  */
 
@@ -70,6 +74,17 @@ function unzipEntries(zipBytes: Buffer): RetrievedFile[] {
   return Object.entries(unzipSync(new Uint8Array(zipBytes)))
     .filter(([name]) => !name.endsWith('/'))
     .map(([name, data]) => ({ name, bytes: Buffer.from(data) }));
+}
+
+// ── mosaic: remote fs read (CDP mechanism) ──────────────────────────────────
+async function mosaicFetchRemoteFile(sessionId: string, remotePath: string): Promise<Buffer> {
+  const baseUrl = (process.env.MOSAIC_API_URL || 'https://sandbox.mosaicos.com').replace(/\/+$/, '');
+  const url = `${baseUrl}/v1/sandboxes/${encodeURIComponent(sessionId)}/files/content?path=${encodeURIComponent(remotePath)}`;
+  const json = await httpJson(url, { Authorization: `Bearer ${process.env.MOSAIC_API_TOKEN!}` });
+  if (typeof json?.content_base64 !== 'string') {
+    throw new Error(`mosaic files/content missing content_base64 for ${remotePath}`);
+  }
+  return Buffer.from(json.content_base64, 'base64');
 }
 
 // ── kernel: remote fs read (CDP mechanism) ──────────────────────────────────
@@ -213,6 +228,19 @@ async function tilionFetchSessionDownloads(sessionId: string): Promise<Retrieved
 
 export const fileTransferProviders: FileTransferProviderConfig[] = [
   {
+    name: 'anchorbrowser',
+    requiredEnvVars: ['ANCHORBROWSER_API_KEY'],
+    createBrowserProvider: () => anchorbrowser({
+      apiKey: process.env.ANCHORBROWSER_API_KEY!,
+    }),
+    sessionCreateOptions: {
+      stealth: false,
+      proxies: false,
+      headless: true,
+      viewport: VIEWPORT,
+    },
+  },
+  {
     name: 'browserbase',
     requiredEnvVars: ['BROWSERBASE_API_KEY', 'BROWSERBASE_PROJECT_ID'],
     createBrowserProvider: () => browserbase({
@@ -249,6 +277,28 @@ export const fileTransferProviders: FileTransferProviderConfig[] = [
     fetchSessionDownloads: browseruseFetchSessionDownloads,
   },
   {
+    name: 'codewire-browser',
+    requiredEnvVars: ['CODEWIRE_API_KEY'],
+    createBrowserProvider: () => codewireBrowser({
+      apiKey: process.env.CODEWIRE_API_KEY!,
+      // organizationId and apiUrl fall back to CODEWIRE_ORGANIZATION_ID /
+      // CODEWIRE_ORG_ID and CODEWIRE_API_URL / CODEWIRE_SERVER_URL inside the
+      // adapter, so they are only passed when set explicitly here.
+      ...(process.env.CODEWIRE_ORGANIZATION_ID ? { organizationId: process.env.CODEWIRE_ORGANIZATION_ID } : {}),
+    }),
+    // CDP-only provider (chromium.connectOverCDP). `stealth`/`proxies: false`
+    // are accepted as no-ops; the adapter models neither. No provider-side
+    // downloads or remote-fs hook is exposed, so only the `playwright`
+    // download mechanism can apply — the download step records
+    // downloadSupported = 0 when it does not.
+    sessionCreateOptions: {
+      stealth: false,
+      proxies: false,
+      headless: true,
+      viewport: VIEWPORT,
+    },
+  },
+  {
     name: 'hyperbrowser',
     requiredEnvVars: ['HYPERBROWSER_API_KEY'],
     createBrowserProvider: () => hyperbrowser({
@@ -283,6 +333,20 @@ export const fileTransferProviders: FileTransferProviderConfig[] = [
     },
     remoteDownloadDir: '/tmp',
     fetchRemoteFile: kernelFetchRemoteFile,
+  },
+  {
+    name: 'mosaic',
+    requiredEnvVars: ['MOSAIC_API_TOKEN'],
+    createBrowserProvider: () => mosaic({
+      apiKey: process.env.MOSAIC_API_TOKEN!,
+      baseUrl: process.env.MOSAIC_API_URL,
+    }),
+    sessionCreateOptions: {
+      headless: true,
+      viewport: VIEWPORT,
+    },
+    remoteDownloadDir: '/tmp',
+    fetchRemoteFile: mosaicFetchRemoteFile,
   },
   {
     name: 'notte',

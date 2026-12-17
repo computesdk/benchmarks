@@ -144,6 +144,7 @@ function sdkRuntimeAttach(args: MountArgs, attach: (sandbox: any) => Promise<voi
 /* ------------------------------ adapters ------------------------------ */
 
 const CREATE_MOUNT_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageClass'>> = [
+  { provider: 'amber', storageClass: 'block' },         // disk on the sandbox's host, one writer, attached at create
   { provider: 'arker', storageClass: 'object' },        // shared filesystem on object storage
   { provider: 'daytona', storageClass: 'object' },      // S3-backed fuse mount
   { provider: 'e2b', storageClass: 'object' },

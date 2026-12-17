@@ -33,7 +33,9 @@ import {
   settings as blaxelSettings,
   type ImageTag as BlaxelImageTag,
 } from '@blaxel/core';
+import { digitalocean } from '@computesdk/digitalocean';
 import { gravixlayer } from '@computesdk/gravixlayer';
+import { lumicage } from '@computesdk/lumicage';
 import { mosaic } from '@computesdk/mosaic';
 import { novita } from '@computesdk/novita';
 import { runloop } from '@computesdk/runloop';
@@ -212,19 +214,19 @@ async function buildE2bStyle(opts: { apiKey: string; domain?: string }): Promise
 
 const MATERIALIZERS: Record<string, () => Promise<{ ref: string; note?: string } | null>> = {
   // --- template-mechanism providers ---
+  async digitalocean() {
+    needEnv('DIGITALOCEAN_ACCESS_TOKEN');
+    const t = (await digitalocean({
+      token: process.env.DIGITALOCEAN_ACCESS_TOKEN!,
+    }).template!.create({ name: ARTIFACT_NAME, sourceOciRef: REFERENCE_IMAGE } as any)) as {
+      id?: string;
+    };
+    if (!t?.id) throw new Error('digitalocean template create returned no template id');
+    return { ref: t.id };
+  },
   async e2b() {
     needEnv('E2B_API_KEY');
     return { ref: await buildE2bStyle({ apiKey: process.env.E2B_API_KEY! }) };
-  },
-  async lelantos() {
-    needEnv('LELANTOS_API_KEY');
-    // Lelantos is e2b-SDK compatible; builds hit api.lelantos.ai via `domain`.
-    return {
-      ref: await buildE2bStyle({
-        apiKey: process.env.LELANTOS_API_KEY!,
-        domain: process.env.LELANTOS_DOMAIN ?? 'lelantos.ai',
-      }),
-    };
   },
   async mosaic() {
     needEnv('MOSAIC_API_URL', 'MOSAIC_API_TOKEN');
@@ -240,6 +242,14 @@ const MATERIALIZERS: Record<string, () => Promise<{ ref: string; note?: string }
   async novita() {
     needEnv('NOVITA_API_KEY');
     const t = await novita({ apiKey: process.env.NOVITA_API_KEY! }).template!.create({
+      name: ARTIFACT_NAME,
+      image: REFERENCE_IMAGE,
+    } as any);
+    return { ref: t.id };
+  },
+  async lumicage() {
+    needEnv('LUMICAGE_API_KEY');
+    const t = await lumicage({ apiKey: process.env.LUMICAGE_API_KEY! }).template!.create({
       name: ARTIFACT_NAME,
       image: REFERENCE_IMAGE,
     } as any);

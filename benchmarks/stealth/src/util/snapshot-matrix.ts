@@ -22,6 +22,7 @@
  */
 import type { JsonObject } from '@benchsdk/client';
 import type { BenchmarkRunOutcome, ParticipantRecords } from '@benchsdk/runner';
+import { putPresigned } from './presigned-put.js';
 
 const FETCH_TIMEOUT_MS = 30_000;
 
@@ -258,13 +259,7 @@ export async function uploadRunArtifact(
   if (!res.ok) throw new Error(`matrix artifact create failed: HTTP ${res.status}`);
   const created = (await res.json().catch(() => null)) as { uploadUrl?: string } | null;
   if (!created?.uploadUrl) throw new Error('matrix artifact create returned no uploadUrl');
-  const put = await fetch(created.uploadUrl, {
-    method: 'PUT',
-    headers: { 'Content-Type': input.contentType },
-    body,
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  });
-  if (!put.ok) throw new Error(`matrix artifact upload failed: HTTP ${put.status}`);
+  await putPresigned(created.uploadUrl, body, input.contentType, FETCH_TIMEOUT_MS);
 }
 
 /**

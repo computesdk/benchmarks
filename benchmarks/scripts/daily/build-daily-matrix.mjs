@@ -89,7 +89,16 @@ const storageProviders = await load('./benchmarks/storage/providers.ts', 'storag
 const storageFileSize = defaultsFor('storage').scheduleFileSize;
 const fileSize = storageFileSize || '1MB,4MB,10MB,16MB';
 add('storage', storageProviders, { fileSize });
-add('snapshot-fork', storageProviders.filter((provider) => provider.snapshotFork));
+
+// snapshot-fork runs every storage provider; providers with no `snapshotFork`
+// override (gcs, tensorlake) fall back to their base config in
+// benchmarks/storage/snapshot-fork.bench.ts. vercel-blob is the one provider
+// intentionally left out (its snapshotFork override is commented out pending an
+// adapter fix), matching the weekly snapshot-fork-benchmarks.yml matrix.
+add(
+  'snapshot-fork',
+  storageProviders.filter((provider) => provider.name !== 'vercel-blob'),
+);
 
 const browserProviders = await load('./benchmarks/browser/providers.ts', 'browserProviders');
 add('browser', browserProviders);

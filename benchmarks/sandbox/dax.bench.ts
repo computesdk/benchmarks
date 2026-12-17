@@ -227,7 +227,7 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // lifetime is below the 10-min build deadline, so raise it (same backstop as blaxel/novita).
   kubi:         { timeout: 900_000 },
   // LithosBox sizeClass xl is exactly 8 vCPU / 16 GiB. It sets no lifetime unless asked.
-  lithosbox:    { sizeClass: 'xl' },
+  lithosbox:    { sizeClass: 'xl', image: 'lithos/base-exact' },
   // Offstage has one fixed shape (a macOS user account on an Apple silicon Mac;
   // POST /v1/sandboxes takes no CPU/memory/disk fields). 15-minute default
   // lifetime is set explicitly as the build backstop.
@@ -239,6 +239,17 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   boxlite:      { image: 'node:22', vcpus: 8, memoryMiB: 16384 },
   // Amber sizeClass xl is its l shape: 8 vCPU / 16 GiB.
   amber:        { sizeClass: 'xl' },
+  // Codewire sizeClass xs-2xl (up to 16 vCPU / 32 GiB); xl is 8 vCPU / 16 GiB.
+  codewire:     { sizeClass: 'xl' },
+  // DigitalOcean has no 8 vCPU / 16 GiB mars slug (xs 1/1, md 2/4, lg 4/8, 2xl 16/32);
+  // lg is the largest shape at or under 8/16 and meets the 4/8 CI floor.
+  digitalocean: { sizeClass: 'lg' },
+  // instabox:     { sizeClass: 'xl' }, // 8 vCPU / 16 GiB
+  // LumiCage sizes via templates (E2B-compatible), so dax runs on the
+  // base-8cpu-16gb template built in the workflow pre-step (same pattern as
+  // e2b/novita). Default sandbox lifetime (300s) is below the 10-min build
+  // deadline, so raise it to 900s.
+  lumicage:     { templateId: 'base-8cpu-16gb', timeout: 900_000 },
   tangle:       { cpu: 8, memory: 16384, timeout: 900_000 },
   // Railway sizes via `resources` on create(); matches the 8 vCPU / 16 GiB
   // DAX shape used in the stealth suite.
