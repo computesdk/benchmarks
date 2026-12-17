@@ -63,7 +63,7 @@ importers:
         version: 0.1.46(@computesdk/daytona@1.7.85(@opentelemetry/api@1.10.0)(bufferutil@4.2.0)(utf-8-validate@6.0.6))(@computesdk/e2b@1.7.97)(@computesdk/modal@1.9.54)(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@computesdk/bead':
         specifier: ^0.1.5
-        version: 0.1.5
+        version: 0.1.6
       '@computesdk/beam':
         specifier: ^0.3.48
         version: 0.3.48(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.0.6)
@@ -887,8 +887,8 @@ packages:
   '@computesdk/arker@0.1.46':
     resolution: {integrity: sha512-rCArzrXiLoICHyQL754Ymoa1GLYEO3xvBlqTdDiO+YOfqqmAx3GQK9eg3w/BNbZWPQYmSqlS4S2a7KShE5U1QQ==}
 
-  '@computesdk/bead@0.1.5':
-    resolution: {integrity: sha512-rSMLcjQIGh1ApfzzvS0576x15LVJQHidkVyq7fUQhVHJcEmJi05D3/0X7bdnREprhn08bdpIcg+qvduQo2ckIA==}
+  '@computesdk/bead@0.1.6':
+    resolution: {integrity: sha512-17V5cTGK3oLRbKuwS/1ypNU8G+cQarAS6GzvjmnR/Esp7yd7td4KRy5U1HMyMqsfe7fVUv92PWEkqVqv9CrDCA==}
 
   '@computesdk/beam@0.3.48':
     resolution: {integrity: sha512-BK+LnkNWqRhBO7gd0Y5wJKrqUtV48tnkW+UxyXmvdjnUDQ0p5n2OMxIxh0HQCYMLKKzFK4fRgB2CVztfeZGjVQ==}
@@ -1057,6 +1057,9 @@ packages:
 
   '@computesdk/provider@2.1.43':
     resolution: {integrity: sha512-84CjMy3qWLQqlWvhbJTPI10WNeiXh6rBCAkqXJMXJgxQzKRM3QPDLG/lextm0wQhXbb5NvaviqjaUOA42e9eOg==}
+
+  '@computesdk/provider@2.1.45':
+    resolution: {integrity: sha512-iv/XQT0qFE0q65jgzqqon4QjRafvJPEIJghQYn1PNm3G5lJgSO7PpH7hhpobt6uupE5mOKwO25O0r+Bz7PAqwQ==}
 
   '@computesdk/quilt@1.0.41':
     resolution: {integrity: sha512-Lr0IvsmLN7SasolldZXPOIrqsI6+01ArUapPNW51n7vtl0s9pK8bc5NWilPnin3kNgAqzLQ6pkT49F58f/fSxw==}
@@ -3491,6 +3494,9 @@ packages:
 
   computesdk@4.1.37:
     resolution: {integrity: sha512-tS0G+A1tK0MDttsRa5eDLK+riN8VtiAEJMtbkMbkdO66i5wKfW0sk8HuS4MOXvEmWwuPLDz8qmwBPeqFHqEqwQ==}
+
+  computesdk@4.1.39:
+    resolution: {integrity: sha512-N1fzYYU3/Bf3Fm5wHtYbnZF2V6LPRZyz6Y8JhqYOplEsipLXGVy9wvKIP9r8Qpw/MaMb1cTBUo25aSc9S62LQQ==}
 
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
@@ -6979,10 +6985,10 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@computesdk/bead@0.1.5':
+  '@computesdk/bead@0.1.6':
     dependencies:
-      '@computesdk/provider': 2.1.43
-      computesdk: 4.1.37
+      '@computesdk/provider': 2.1.45
+      computesdk: 4.1.39
       e2b: 2.68.0
 
   '@computesdk/beam@0.3.48(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.0.6)':
@@ -7328,6 +7334,12 @@ snapshots:
     dependencies:
       '@computesdk/cmd': 0.4.3
       computesdk: 4.1.37
+      daemond: 0.1.12
+
+  '@computesdk/provider@2.1.45':
+    dependencies:
+      '@computesdk/cmd': 0.4.3
+      computesdk: 4.1.39
       daemond: 0.1.12
 
   '@computesdk/quilt@1.0.41':
@@ -8233,7 +8245,7 @@ snapshots:
 
   '@opencomputer/sdk@2.3.1':
     dependencies:
-      undici: 7.30.2
+      undici: 7.30.5
 
   '@opentelemetry/api-logs@0.57.2':
     dependencies:
@@ -9267,7 +9279,7 @@ snapshots:
       async-retry: 1.3.3
       ms: 2.1.3
       picocolors: 1.1.1
-      undici: 8.12.4
+      undici: 8.14.0
       zod: 4.6.7
 
   '@vercel/oidc@3.8.10':
@@ -9881,6 +9893,13 @@ snapshots:
       daemond: 0.1.10
 
   computesdk@4.1.37:
+    dependencies:
+      '@benchsdk/cli': 0.9.5
+      '@computesdk/cmd': 0.4.3
+      daemond: 0.1.12
+      undici: 7.30.5
+
+  computesdk@4.1.39:
     dependencies:
       '@benchsdk/cli': 0.9.5
       '@computesdk/cmd': 0.4.3
@@ -10541,7 +10560,7 @@ snapshots:
       ws: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       yargs: 17.7.3
     optionalDependencies:
-      undici: 8.12.4
+      undici: 8.14.0
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
