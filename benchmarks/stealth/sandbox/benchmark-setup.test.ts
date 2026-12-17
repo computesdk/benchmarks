@@ -60,23 +60,32 @@ assert.equal(oci.sandboxOptions.image, REFERENCE_IMAGE);
 assert.equal(oci.imageRef, REFERENCE_IMAGE);
 assert.equal('autoStopInterval' in oci.sandboxOptions, false);
 
-let burstOptions: Record<string, any> | undefined;
-const burstContext: TaskContext<ProviderConfig> = {
-  participant: {
-    name: 'daytona', requiredEnvVars: [], sandboxOptions: daytonaOptions,
-    createCompute: () => ({ sandbox: { create: async (options: Record<string, any>) => {
-      burstOptions = options;
-      throw new Error('daytona create fixture');
-    } } }),
-  },
-  taskIndex: 0,
-  step: (async (_name: string, fn: () => unknown) => fn()) as TaskContext<ProviderConfig>['step'],
-  measure: () => {}, log: () => {},
-};
-await assert.rejects(Promise.resolve(cpuBurstTask(burstContext)), /daytona create fixture/);
-assert.deepEqual(burstOptions!.resources, { cpu: 0.5, cpuMax: 0.5, memory: 2, memoryMax: 2, disk: 20, diskMax: 20 });
-assert.equal(burstOptions!.templateId, DAYTONA_IMAGE_NAME);
-assert.equal('image' in burstOptions!, false);
+async function cpuBurstCreateOptions(name: string) {
+  const participant = stealthProviders.find((p) => p.name === name)!;
+  let requested: Record<string, any> | undefined;
+  const ctx: TaskContext<ProviderConfig> = {
+    participant: {
+      ...participant,
+      createCompute: () => ({ sandbox: { create: async (options: Record<string, any>) => {
+        requested = options;
+        throw new Error('capture CPU burst create');
+      } } }),
+    },
+    taskIndex: 0,
+    step: (async (_name: string, fn: () => unknown) => fn()) as TaskContext<ProviderConfig>['step'],
+    measure: () => {}, log: () => {},
+  };
+  await assert.rejects(Promise.resolve(cpuBurstTask(ctx)), /capture CPU burst create/);
+  assert.ok(requested);
+  return requested;
+}
+const burstOptions = await cpuBurstCreateOptions('daytona');
+assert.deepEqual(burstOptions.resources, { cpu: 0.5, cpuMax: 0.5, memory: 2, memoryMax: 2, disk: 20, diskMax: 20 });
+assert.equal(burstOptions.templateId, DAYTONA_IMAGE_NAME);
+assert.equal('image' in burstOptions, false);
+const tangleBurst = await cpuBurstCreateOptions('tangle');
+assert.equal(tangleBurst.cpu, 1);
+assert.equal(tangleBurst.memory, 2048);
 
 async function pauseFixture(snapshotWorkdir?: string, capabilityPath?: string) {
   const files = new Map<string, string>();
