@@ -101,7 +101,8 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // DigitalOcean has no 8 vCPU / 16 GiB mars slug (xs 1/1, md 2/4, lg 4/8, 2xl 16/32);
   // lg is the largest shape at or under 8/16 and meets the 4/8 CI floor.
   digitalocean: { sizeClass: 'lg' },
-  // instabox:     { ...PROVIDER_SIZE_OPTIONS.instabox.xlarge }, // 8 vCPU / 16 GiB
+  // InstaBox's smallest tier is 2 vCPU / 4 GiB, so market small is unsupported; xl is 8 vCPU / 16 GiB.
+  instabox:     { ...PROVIDER_SIZE_OPTIONS.instabox.xlarge }, // 8 vCPU / 16 GiB
   lumicage:     { ...PROVIDER_SIZE_OPTIONS.lumicage.xlarge }, // 8 vCPU / 16 GiB template
   tangle:       { cpu: 8, memory: 16384, timeout: 900_000 },
   // Boat sizes via fixed machine `type`; `large` is 8 vCPU / 16 GB (as in dax.bench.ts).

@@ -65,8 +65,10 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
     small: { cpus: 1, memoryMb: 1024 },
     xlarge: { cpus: 8, memoryMb: 16000 },
   },
-  // InstaBox's smallest tier is 2 vCPU / 4 GiB.
-  // instabox: { small: null, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // InstaBox's smallest tier is 2 vCPU / 4 GiB, so market small is
+  // unsupported; md/lg/xl map to medium/large/xlarge. It also offers 2xl
+  // (16/32) and 3xl (32/64), which have no market tier.
+  instabox: { small: null, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // isorun sizes to named tiers (micro 1/256, nano 1/1024, small 2/4096,
   // medium 4/8192, large 8/16384): market medium/large/xlarge map onto
   // small/medium/large, but there is no 1 vCPU / 2048 MiB tier — market
