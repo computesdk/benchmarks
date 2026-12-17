@@ -35,7 +35,9 @@ import {
 } from '@blaxel/core';
 import { digitalocean } from '@computesdk/digitalocean';
 import { gravixlayer } from '@computesdk/gravixlayer';
+import { inis } from '@computesdk/inis';
 import { lumicage } from '@computesdk/lumicage';
+import { maritime } from '@computesdk/maritime';
 import { mosaic } from '@computesdk/mosaic';
 import { novita } from '@computesdk/novita';
 import { runloop } from '@computesdk/runloop';
@@ -253,6 +255,28 @@ const MATERIALIZERS: Record<string, () => Promise<{ ref: string; note?: string }
       name: ARTIFACT_NAME,
       image: REFERENCE_IMAGE,
     } as any);
+    return { ref: t.id };
+  },
+  async inis() {
+    needEnv('INIS_API_KEY');
+    // template.create({ image }) imports the public OCI ref and waits until it
+    // is ready; create({ templateId }) boots it.
+    const t = await inis({ apiKey: process.env.INIS_API_KEY! }).template!.create({
+      name: ARTIFACT_NAME,
+      image: REFERENCE_IMAGE,
+    } as any);
+    if (!t?.id) throw new Error('inis template create returned no id');
+    return { ref: t.id };
+  },
+  async maritime() {
+    needEnv('MARITIME_API_KEY');
+    // A customer template is built from exactly one of image/dockerfile;
+    // MaritimeTemplate.id is the template name create({ templateId }) takes.
+    const t = await maritime({ apiKey: process.env.MARITIME_API_KEY! }).template!.create({
+      name: ARTIFACT_NAME,
+      image: REFERENCE_IMAGE,
+    } as any);
+    if (!t?.id) throw new Error('maritime template create returned no id');
     return { ref: t.id };
   },
   async gravixlayer() {

@@ -107,6 +107,23 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   tangle:       { cpu: 8, memory: 16384, timeout: 900_000 },
   // Boat sizes via fixed machine `type`; `large` is 8 vCPU / 16 GB (as in dax.bench.ts).
   boat:         { type: 'large' },
+  // Platinum sizeClass xl is 8 vCPU / 16 GiB.
+  platinum:     { sizeClass: 'xl' },
+  // Maritime takes raw vcpu/memoryMib on create (1-16 vCPU, 1024-65536 MiB).
+  maritime:     { vcpu: 8, memoryMib: 16384 },
+  // Lizard `large` is 8 vCPU / 16 GiB.
+  lizard:       { size: 'large' },
+  // Kedge sizeClass xl is 8 vCPU / 16 GiB.
+  kedge:        { sizeClass: 'xl' },
+  // inis sizeClass xl is 8 vCPU / 16 GiB.
+  inis:         { sizeClass: 'xl' },
+  // BuildPulse sizeClass xl is x64-8x (8 vCPU / 16 GiB).
+  buildpulse:   { sizeClass: 'xl' },
+  // bead sizeClass xl is its `large` machine (8 vCPU / 16 GiB).
+  bead:         { sizeClass: 'xl' },
+  // getrollouts is intentionally absent: it sizes only through per-account
+  // `sizeTemplates`, so (like kosa8) it runs its `base` template; the CI
+  // deadline still comes from getCiSandboxOptions' explicit timeout.
 };
 
 export function getSandboxOptionsWithResources(providerName: string, baseOptions?: Record<string, any>): Record<string, any> {

@@ -1,12 +1,14 @@
 import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
+import { cloudbrowser } from '@computesdk/cloudbrowser';
 import { codewireBrowser } from '@computesdk/codewire-browser';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
 import { kernel } from '@computesdk/kernel';
 import { mosaic } from '../../browser/mosaic-provider.js';
 import { notte } from '@computesdk/notte';
 import { outcrawl } from '@computesdk/outcrawl';
+import { platinumBrowser } from '@computesdk/platinum-browser';
 import { steel } from '@computesdk/steel';
 import { styneBrowser } from '@computesdk/styne-browser';
 import { tilion } from '@computesdk/tilion';
@@ -99,6 +101,18 @@ export const protectedSitesProviders: ConcurrentProviderConfig[] = [
     },
   },
   {
+    name: 'cloudbrowser',
+    requiredEnvVars: ['CLOUDBROWSER_API_KEY'],
+    createBrowserProvider: () => cloudbrowser({
+      apiKey: process.env.CLOUDBROWSER_API_KEY!,
+    }),
+    // CDP-only provider (chromium.connectOverCDP). The adapter models neither
+    // stealth nor proxies and honours only keepAlive — it warns once per option
+    // it drops. They are passed anyway so the enrollment matches every other
+    // provider and the bench records the resulting capability outcome.
+    sessionCreateOptions: { stealth: true, proxies: true, headless: true, viewport: VIEWPORT },
+  },
+  {
     name: 'codewire-browser',
     requiredEnvVars: ['CODEWIRE_API_KEY'],
     createBrowserProvider: () => codewireBrowser({
@@ -184,6 +198,17 @@ export const protectedSitesProviders: ConcurrentProviderConfig[] = [
       headless: true,
       viewport: VIEWPORT,
     },
+  },
+  {
+    name: 'platinum-browser',
+    requiredEnvVars: ['PLATINUM_API_KEY'],
+    createBrowserProvider: () => platinumBrowser({
+      apiKey: process.env.PLATINUM_API_KEY!,
+      // apiUrl falls back to PLATINUM_API_URL inside the adapter.
+    }),
+    // CDP-only provider (chromium.connectOverCDP); proxies/stealth/headless/
+    // viewport/keepAlive are all modelled natively.
+    sessionCreateOptions: { stealth: true, proxies: true, headless: true, viewport: VIEWPORT },
   },
   {
     name: 'steel',

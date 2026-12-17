@@ -4,9 +4,10 @@ name: Browser Throughput Benchmark
 # computesdk:secrets-env=declared
 # Keys an organization running this from its own vault may hold (node benchmarks/scripts/workflow-secret-names.mjs):
 # computesdk:secrets=ANCHORBROWSER_API_KEY, BENCHMARKS_PLATFORM_API_KEY, BROWSERBASE_API_KEY, BROWSERBASE_PROJECT_ID
-# computesdk:secrets=BROWSER_USE_API_KEY, CODEWIRE_API_KEY, CODEWIRE_API_URL, CODEWIRE_ORGANIZATION_ID, CODEWIRE_ORG_ID
-# computesdk:secrets=CODEWIRE_SERVER_URL, HYPERBROWSER_API_KEY, KERNEL_API_KEY, MOSAIC_API_TOKEN, MOSAIC_API_URL
-# computesdk:secrets=NOTTE_API_KEY, OUTCRAWL_API_KEY, STEEL_API_KEY, STYNE_API_KEY, TILION_API_KEY, TILION_BASE_URL
+# computesdk:secrets=BROWSER_USE_API_KEY, CLOUDBROWSER_API_KEY, CODEWIRE_API_KEY, CODEWIRE_API_URL
+# computesdk:secrets=CODEWIRE_ORGANIZATION_ID, CODEWIRE_ORG_ID, CODEWIRE_SERVER_URL, HYPERBROWSER_API_KEY
+# computesdk:secrets=KERNEL_API_KEY, MOSAIC_API_TOKEN, MOSAIC_API_URL, NOTTE_API_KEY, OUTCRAWL_API_KEY, PLATINUM_API_KEY
+# computesdk:secrets=PLATINUM_API_URL, STEEL_API_KEY, STYNE_API_KEY, TILION_API_KEY, TILION_BASE_URL
 
 on:
   push:
@@ -139,6 +140,8 @@ jobs:
           - styne
           - anchorbrowser
           - codewire-browser
+          - cloudbrowser
+          - platinum-browser
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -224,6 +227,18 @@ jobs:
           # optional — the adapter discovers them from the API key when unset.
           if [ "${{ matrix.provider }}" = "codewire-browser" ]; then
             . benchmarks/scripts/load-vault-secrets.sh '^(CODEWIRE_API_KEY|CODEWIRE_ORGANIZATION_ID|CODEWIRE_ORG_ID|CODEWIRE_API_URL|CODEWIRE_SERVER_URL|BENCHMARKS_PLATFORM_API_KEY)'
+          fi
+
+          # cloudbrowser's credential is loaded only in its own leg, not through
+          # the shared allowlist above.
+          if [ "${{ matrix.provider }}" = "cloudbrowser" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(CLOUDBROWSER_API_KEY|BENCHMARKS_PLATFORM_API_KEY)'
+          fi
+
+          # platinum-browser's credentials are loaded only in its own leg, not
+          # through the shared allowlist above. Its apiUrl key is optional.
+          if [ "${{ matrix.provider }}" = "platinum-browser" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(PLATINUM_API_KEY|PLATINUM_API_URL|BENCHMARKS_PLATFORM_API_KEY)'
           fi
 
           # All matrix jobs for this workflow run share a single platform run. The
