@@ -9,8 +9,8 @@ name: Sandbox Dax Benchmark
 # computesdk:secrets=BUDDY_PROJECT, BUDDY_TOKEN, BUDDY_WORKSPACE, CLOUDFLARE_SANDBOX_URL, CLOUD_RUN_SANDBOX_SECRET
 # computesdk:secrets=CLOUD_RUN_SANDBOX_URL, CODEWIRE_API_KEY, CREATEOS_SANDBOX_API_KEY, CSB_API_KEY, DAYTONA_API_KEY
 # computesdk:secrets=DECLAW_API_KEY, DIGITALOCEAN_ACCESS_TOKEN, E2B_API_KEY, FREESTYLE_API_KEY, GMN_API_HOST, GMN_TOKEN
-# computesdk:secrets=GRAVIXLAYER_API_KEY, GROUNDBOX_API_KEY, HEAVEN_API_KEY, HOPX_API_KEY, ISORUN_API_KEY, KOSA8_API_KEY
-# computesdk:secrets=KUBI_API_KEY, LIGHTNING_API_KEY, LITHOSBOX_API_KEY, MIOSA_API_KEY, MODAL_TOKEN_ID
+# computesdk:secrets=GRAVIXLAYER_API_KEY, GROUNDBOX_API_KEY, HEAVEN_API_KEY, ISORUN_API_KEY, KOSA8_API_KEY, KUBI_API_KEY
+# computesdk:secrets=LIGHTNING_API_KEY, LITHOSBOX_API_KEY, LUMICAGE_API_KEY, MIOSA_API_KEY, MODAL_TOKEN_ID
 # computesdk:secrets=MODAL_TOKEN_SECRET, MOSAIC_API_TOKEN, MOSAIC_API_URL, MSB_API_KEY, NORTHFLANK_PROJECT_ID
 # computesdk:secrets=NORTHFLANK_TOKEN, NOVITA_API_KEY, OFFSTAGE_API_KEY, OPENCOMPUTER_API_KEY, OPENCOMPUTER_API_URL
 # computesdk:secrets=ORBLE_API_KEY, PETHOST_TOKEN, PROMIGENCE_API_KEY, RAILWAY_API_TOKEN, RAILWAY_ENVIRONMENT_ID
@@ -108,11 +108,10 @@ jobs:
             createos
             daytona
             e2b
-            # ec2-firecrab  # pending @computesdk/ec2-firecrab publish + host/vault
             freestyle
             sfcompute
             gravixlayer
-            # hopx  # parked — kept out of weekly tti/dax
+            # instabox
             isorun
             kosa8
             # lightning
@@ -121,7 +120,7 @@ jobs:
             miosa
             mosaic
             namespace
-            # northflank  # parked — kept out of weekly tti/dax
+            northflank
             novita
             # opencomputer  # parked — re-activate with the registry
             promigence
@@ -142,6 +141,7 @@ jobs:
             amber
             codewire
             digitalocean
+            lumicage
             tangle
             superserve
             luxor
@@ -247,6 +247,17 @@ jobs:
             exit 0
           fi
           npx tsx benchmarks/scripts/build-novita-template.ts
+      - name: Build LumiCage template with 8 vCPU / 16 GiB
+        if: matrix.provider == 'lumicage'
+        run: |
+          # Tolerate a missing vault entry: without LUMICAGE_API_KEY the
+          # benchmark reports skipped rather than failing the whole job here.
+          . benchmarks/scripts/load-vault-secrets.sh '^(LUMICAGE_API_KEY)' || true
+          if [ -z "${LUMICAGE_API_KEY:-}" ]; then
+            echo "LUMICAGE_API_KEY not in the vault — skipping template build; the benchmark will report skipped."
+            exit 0
+          fi
+          npx tsx benchmarks/scripts/build-lumicage-template.ts
       - name: Find Northflank plan for 8 vCPU / 16 GiB
         if: matrix.provider == 'northflank'
         run: |
@@ -259,7 +270,7 @@ jobs:
           # Sandbox family: dedicated VM per create() instead of shared-disk exec.
           ARCHIL_EXECUTION: persistent
         run: |
-          . benchmarks/scripts/load-vault-secrets.sh '^(AGENT37_API_KEY|ARCHIL_API_KEY|ARCHIL_REGION|ARCHIL_DISK_ID_SANDBOX|ARKER_API_KEY|BEAM_TOKEN|BEAM_WORKSPACE_ID|BL_API_KEY|BL_WORKSPACE|BUDDY_TOKEN|BUDDY_WORKSPACE|BUDDY_PROJECT|BL_DAX_API_KEY|BL_DAX_WORKSPACE|CLOUD_RUN_SANDBOX_URL|CLOUD_RUN_SANDBOX_SECRET|CLOUDFLARE_SANDBOX_URL|SANDBOX_API_KEY|CSB_API_KEY|CREATEOS_SANDBOX_API_KEY|DAYTONA_API_KEY|DECLAW_API_KEY|E2B_API_KEY|FREESTYLE_API_KEY|GMN_API_HOST|GMN_TOKEN|GRAVIXLAYER_API_KEY|HOPX_API_KEY|ISORUN_API_KEY|LIGHTNING_API_KEY|MIOSA_API_KEY|MODAL_TOKEN_ID|MODAL_TOKEN_SECRET|MSB_API_KEY|MOSAIC_API_URL|MOSAIC_API_TOKEN|NSC_TOKEN|NORTHFLANK_TOKEN|NORTHFLANK_PROJECT_ID|NOVITA_API_KEY|OPENCOMPUTER_API_KEY|OPENCOMPUTER_API_URL|PROMIGENCE_API_KEY|RAILWAY_API_TOKEN|RAILWAY_ENVIRONMENT_ID|RUN_CLOUD_API_KEY|RUNLOOP_API_KEY|SAIL_API_KEY|SANDBOX0_TOKEN|SPRITES_TOKEN|SUPERSERVE_API_KEY|TENKI_API_KEY|TENSORLAKE_API_KEY|UPSTASH_BOX_API_KEY|VERCEL_TOKEN|VERCEL_TEAM_ID|VERCEL_PROJECT_ID|BENCHMARKS_PLATFORM_API_KEY)'
+          . benchmarks/scripts/load-vault-secrets.sh '^(AGENT37_API_KEY|ARCHIL_API_KEY|ARCHIL_REGION|ARCHIL_DISK_ID_SANDBOX|ARKER_API_KEY|BEAM_TOKEN|BEAM_WORKSPACE_ID|BL_API_KEY|BL_WORKSPACE|BUDDY_TOKEN|BUDDY_WORKSPACE|BUDDY_PROJECT|BL_DAX_API_KEY|BL_DAX_WORKSPACE|CLOUD_RUN_SANDBOX_URL|CLOUD_RUN_SANDBOX_SECRET|CLOUDFLARE_SANDBOX_URL|SANDBOX_API_KEY|CSB_API_KEY|CREATEOS_SANDBOX_API_KEY|DAYTONA_API_KEY|DECLAW_API_KEY|E2B_API_KEY|FREESTYLE_API_KEY|GMN_API_HOST|GMN_TOKEN|GRAVIXLAYER_API_KEY|ISORUN_API_KEY|LIGHTNING_API_KEY|MIOSA_API_KEY|MODAL_TOKEN_ID|MODAL_TOKEN_SECRET|MSB_API_KEY|MOSAIC_API_URL|MOSAIC_API_TOKEN|NSC_TOKEN|NORTHFLANK_TOKEN|NORTHFLANK_PROJECT_ID|NOVITA_API_KEY|OPENCOMPUTER_API_KEY|OPENCOMPUTER_API_URL|PROMIGENCE_API_KEY|RAILWAY_API_TOKEN|RAILWAY_ENVIRONMENT_ID|RUN_CLOUD_API_KEY|RUNLOOP_API_KEY|SAIL_API_KEY|SANDBOX0_TOKEN|SPRITES_TOKEN|SUPERSERVE_API_KEY|TENKI_API_KEY|TENSORLAKE_API_KEY|UPSTASH_BOX_API_KEY|VERCEL_TOKEN|VERCEL_TEAM_ID|VERCEL_PROJECT_ID|BENCHMARKS_PLATFORM_API_KEY)'
           # Register/reuse the image before the runner starts its timers.
           if [ "${{ matrix.provider }}" = "daytona" ]; then
             pnpm exec tsx benchmarks/scripts/prepare-daytona-image.ts
@@ -271,6 +282,10 @@ jobs:
           if [ "${{ matrix.provider }}" = "uno" ]; then
             . benchmarks/scripts/load-vault-secrets.sh '^(UNO_API_KEY)'
           fi
+
+          # if [ "${{ matrix.provider }}" = "instabox" ]; then
+          #   . benchmarks/scripts/load-vault-secrets.sh '^(INSTABOX_API_KEY|BENCHMARKS_PLATFORM_API_KEY)='
+          # fi
 
           # briq's credential is loaded only in its own leg, not through the
           # shared allowlist above.
@@ -354,6 +369,12 @@ jobs:
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "digitalocean" ]; then
             . benchmarks/scripts/load-vault-secrets.sh '^(DIGITALOCEAN_ACCESS_TOKEN)'
+          fi
+
+          # lumicage's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "lumicage" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(LUMICAGE_API_KEY)'
           fi
 
           # tangle's credential is loaded only in its own leg, not through the

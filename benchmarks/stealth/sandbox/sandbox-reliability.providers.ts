@@ -6,6 +6,7 @@ import { blaxel } from '@computesdk/blaxel';
 import { boat } from '@computesdk/boat';
 import { briq } from '@computesdk/briq';
 import { buddy } from '@computesdk/buddy';
+import { codesandbox } from '@computesdk/codesandbox';
 import { cloudRun } from '@computesdk/gcp/cloud-run';
 // import { collimate } from '@computesdk/collimate';
 import { cloudflare } from '@computesdk/cloudflare';
@@ -13,17 +14,18 @@ import { createosSandbox } from '@computesdk/createos-sandbox';
 import { daytona } from '@computesdk/daytona';
 import { daytonaSandboxOptions } from '../../sandbox/daytona-options.js';
 import { e2b } from '@computesdk/e2b';
-import { ec2Firecrab } from '@computesdk/ec2-firecrab';
 import { freestyle } from '@computesdk/freestyle';
 import { givemeanode } from '@computesdk/givemeanode';
 import { gravixlayer } from '@computesdk/gravixlayer';
+// import { instabox } from '@computesdk/instabox';
 import { isorun } from '@computesdk/isorun';
-// import { lelantos } from '@computesdk/lelantos';
+import { kosa8 } from '@computesdk/kosa8';
 import { modal } from '@computesdk/modal';
 import { microsandbox } from '@computesdk/microsandbox';
 import { miosa } from '@computesdk/miosa';
 import { mosaic } from '@computesdk/mosaic';
 import { namespace } from '@computesdk/namespace';
+import { northflank } from '@computesdk/northflank';
 import { novita } from '@computesdk/novita';
 import { promigence } from '@computesdk/promigence';
 // import { quilt } from '@computesdk/quilt';
@@ -45,6 +47,7 @@ import { boxlite } from '@computesdk/boxlite';
 import { amber } from '@computesdk/amber';
 import { codewire } from '@computesdk/codewire';
 import { digitalocean } from '@computesdk/digitalocean';
+import { lumicage } from '@computesdk/lumicage';
 import { tangle } from '@computesdk/tangle';
 import { superserve } from '@computesdk/superserve';
 import { tenki } from '@computesdk/tenki';
@@ -142,6 +145,11 @@ export const providers: ProviderConfig[] = [
   //   createCompute: () => collimate({ apiKey: process.env.COLLIMATE_API_KEY! }),
   // },
   {
+    name: 'codesandbox',
+    requiredEnvVars: ['CSB_API_KEY'],
+    createCompute: () => codesandbox({ apiKey: process.env.CSB_API_KEY! }),
+  },
+  {
     name: 'createos',
     requiredEnvVars: ['CREATEOS_SANDBOX_API_KEY'],
     createCompute: () => createosSandbox({ apiKey: process.env.CREATEOS_SANDBOX_API_KEY! }),
@@ -157,43 +165,6 @@ export const providers: ProviderConfig[] = [
     requiredEnvVars: ['E2B_API_KEY'],
     createCompute: () => e2b({ apiKey: process.env.E2B_API_KEY! }),
     sandboxOptions: { templateId: 'base-8cpu-16gb', timeout: 600_000 },
-  },
-  {
-    // Self-hosted firecrab host(s) on EC2 — comma-separated SSH targets + key
-    // (one entry for a single host; a pool comes from host/pool-up.sh). The
-    // adapter self-opens per-host API tunnels, derives the exec jumphosts,
-    // and round-robins creates across hosts.
-    // destroy is ~30s graceful ACPI, hence the longer timeout.
-    name: 'ec2-firecrab',
-    requiredEnvVars: ['EC2_FIRECRAB_SSH_TARGETS', 'EC2_FIRECRAB_SSH_KEY', 'EC2_FIRECRAB_MICRO_NETWORK'],
-    createCompute: () => ec2Firecrab({
-      sshTargets: process.env.EC2_FIRECRAB_SSH_TARGETS!.split(',').map((s) => s.trim()).filter(Boolean),
-      sshTarget: process.env.EC2_FIRECRAB_SSH_TARGET,
-      sshIdentityPem: process.env.EC2_FIRECRAB_SSH_KEY!,
-      microNetwork: process.env.EC2_FIRECRAB_MICRO_NETWORK!,
-      // Slim node rootfs (~150MB) instead of the ~2GB act image — disk
-      // materialization dominates TTI; ~6s create vs ~20s+ bare.
-      template: process.env.EC2_FIRECRAB_TEMPLATE ?? 'node-22-alpine',
-      // Smallest viable guest for the burst TTI probe (just `node -v`):
-      // 128MiB is firecrab's floor but the act image idles ~119MiB, so
-      // 256MiB is the honest minimum; diskGb floor is 2 (API enforces).
-      // ~200 of these fit on one c8i.8xlarge.
-      cpus: 1,
-      memoryMib: 256,
-      diskGb: 2,
-      // Adapter's internal create→running deadline (default 120s) — same
-      // headroom as `timeout` below or the boot wait caps first.
-      bootTimeoutMs: 600_000,
-      egressPolicy: 'internet',
-    }),
-    // Burst create latency is the metric under test — 40 concurrent
-    // preparingDisk ops on a small host push TTI well past the 120s
-    // default (observed ~107s on the successes), so don't truncate it.
-    timeout: 600_000,
-    destroyTimeoutMs: 90_000,
-    // Dispatch-only: the host pool is spun up per manual run, so scheduled
-    // matrices derived from this list (benchmarks-daily) must skip it.
-    manualOnly: true,
   },
   {
     name: 'freestyle',
@@ -215,17 +186,22 @@ export const providers: ProviderConfig[] = [
         region: process.env.GRAVIXLAYER_REGION ?? 'us-central-1',
       }),
   },
+  // {
+  //   name: 'instabox',
+  //   requiredEnvVars: ['INSTABOX_API_KEY'],
+  //   createCompute: () => instabox({ apiKey: process.env.INSTABOX_API_KEY! }),
+  // },
   {
     name: 'isorun',
     requiredEnvVars: ['ISORUN_API_KEY'],
     createCompute: () => isorun({ apiKey: process.env.ISORUN_API_KEY! }),
     sandboxOptions: { image: 'node:22' },
   },
-  // {
-  //   name: 'lelantos',
-  //   requiredEnvVars: ['LELANTOS_API_KEY'],
-  //   createCompute: () => lelantos({ apiKey: process.env.LELANTOS_API_KEY! }),
-  // },
+  {
+    name: 'kosa8',
+    requiredEnvVars: ['KOSA8_API_KEY'],
+    createCompute: () => kosa8({ apiKey: process.env.KOSA8_API_KEY! }),
+  },
   {
     name: 'modal',
     requiredEnvVars: ['MODAL_TOKEN_ID', 'MODAL_TOKEN_SECRET'],
@@ -264,6 +240,15 @@ export const providers: ProviderConfig[] = [
         memoryMegabytes: 16384,
       }),
     // Use namespace's builtin:base image (default in @computesdk/namespace@1.6.14+)
+  },
+  {
+    name: 'northflank',
+    requiredEnvVars: ['NORTHFLANK_TOKEN', 'NORTHFLANK_PROJECT_ID'],
+    createCompute: () => northflank({
+      token: process.env.NORTHFLANK_TOKEN!,
+      projectId: process.env.NORTHFLANK_PROJECT_ID!,
+      runtime: 'node',
+    }),
   },
   {
     name: 'novita',
@@ -378,6 +363,11 @@ export const providers: ProviderConfig[] = [
     name: 'digitalocean',
     requiredEnvVars: ['DIGITALOCEAN_ACCESS_TOKEN'],
     createCompute: () => digitalocean({ token: process.env.DIGITALOCEAN_ACCESS_TOKEN! }),
+  },
+  {
+    name: 'lumicage',
+    requiredEnvVars: ['LUMICAGE_API_KEY'],
+    createCompute: () => lumicage({ apiKey: process.env.LUMICAGE_API_KEY! }),
   },
   {
     name: 'tangle',

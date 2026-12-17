@@ -65,6 +65,8 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
     small: { cpus: 1, memoryMb: 1024 },
     xlarge: { cpus: 8, memoryMb: 16000 },
   },
+  // InstaBox's smallest tier is 2 vCPU / 4 GiB.
+  // instabox: { small: null, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // isorun sizes to named tiers (micro 1/256, nano 1/1024, small 2/4096,
   // medium 4/8192, large 8/16384): market medium/large/xlarge map onto
   // small/medium/large, but there is no 1 vCPU / 2048 MiB tier — market
@@ -114,8 +116,6 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // Uno takes vcpus/memoryMiB on create (adapter maps them to vcpu/ram_mb);
   // without an entry every tier ran its 2 vCPU / 2 GiB default.
   uno: allTiers((c, m) => ({ vcpus: c, memoryMiB: m })),
-  // NeevCloud takes cpu (vCPU) / memory (MB) on create.
-  neevcloud: allTiers((c, m) => ({ cpu: c, memory: m })),
   // Daytona v2 accepts resources on image creates; cpu is cores (2 vCPUs each)
   // and memory is GiB. Limits equal requests so the sandbox can't boot more
   // vCPUs than the tier. The base participant supplies the prepared Node 22
@@ -267,6 +267,10 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // are per-account setup (size-templates.ts). Raise the default 300s
   // lifetime — same backstop pattern as blaxel.
   novita: templateTiers('novita', { timeout: 900_000 }),
+  // LumiCage sizes at template build (cpuCount/memoryMB, E2B-compatible);
+  // tiers are per-account setup (size-templates.ts). Raise the default 300s
+  // lifetime — same backstop pattern as blaxel/novita.
+  lumicage: templateTiers('lumicage', { timeout: 900_000 }),
 };
 
 /**

@@ -1,5 +1,7 @@
+import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
+import { codewireBrowser } from '@computesdk/codewire-browser';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
 import { kernel } from '@computesdk/kernel';
 import { mosaic } from '../../browser/mosaic-provider.js';
@@ -19,6 +21,19 @@ import type { ConcurrentProviderConfig } from './concurrent-types.js';
 const VIEWPORT = { width: 1920, height: 1080 };
 
 export const concurrentProviders: ConcurrentProviderConfig[] = [
+  {
+    name: 'anchorbrowser',
+    requiredEnvVars: ['ANCHORBROWSER_API_KEY'],
+    createBrowserProvider: () => anchorbrowser({
+      apiKey: process.env.ANCHORBROWSER_API_KEY!,
+    }),
+    sessionCreateOptions: {
+      stealth: false,
+      proxies: false,
+      headless: true,
+      viewport: VIEWPORT,
+    },
+  },
   {
     name: 'browserbase',
     requiredEnvVars: ['BROWSERBASE_API_KEY', 'BROWSERBASE_PROJECT_ID'],
@@ -43,6 +58,25 @@ export const concurrentProviders: ConcurrentProviderConfig[] = [
     createBrowserProvider: () => browseruse({
       apiKey: process.env.BROWSER_USE_API_KEY!,
     }),
+    sessionCreateOptions: {
+      stealth: false,
+      proxies: false,
+      headless: true,
+      viewport: VIEWPORT,
+    },
+  },
+  {
+    name: 'codewire-browser',
+    requiredEnvVars: ['CODEWIRE_API_KEY'],
+    createBrowserProvider: () => codewireBrowser({
+      apiKey: process.env.CODEWIRE_API_KEY!,
+      // organizationId and apiUrl fall back to CODEWIRE_ORGANIZATION_ID /
+      // CODEWIRE_ORG_ID and CODEWIRE_API_URL / CODEWIRE_SERVER_URL inside the
+      // adapter, so they are only passed when set explicitly here.
+      ...(process.env.CODEWIRE_ORGANIZATION_ID ? { organizationId: process.env.CODEWIRE_ORGANIZATION_ID } : {}),
+    }),
+    // CDP-only provider (chromium.connectOverCDP). `stealth`/`proxies: false`
+    // are accepted as no-ops; the adapter models neither.
     sessionCreateOptions: {
       stealth: false,
       proxies: false,

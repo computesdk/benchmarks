@@ -146,7 +146,6 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   },
 
   namespace: { mechanism: 'image', resolve: image() },
-  neevcloud: { mechanism: 'image', resolve: image() },
   // northflank maps image → deployment.external.imagePath.
   northflank: { mechanism: 'image', resolve: image() },
   // promigence builds a snapshot from the image on first create, then reuses it.
@@ -171,7 +170,7 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   codesandbox: { mechanism: 'template', resolve: artifact('codesandbox', (ref) => ({ templateId: ref })) },
   e2b: { mechanism: 'template', resolve: artifact('e2b', (ref) => ({ templateId: ref, timeout: 600_000 })) },
   gravixlayer: { mechanism: 'template', resolve: artifact('gravixlayer', (ref) => ({ templateId: ref })) },
-  lelantos: { mechanism: 'template', resolve: artifact('lelantos', (ref) => ({ templateId: ref })) },
+  lumicage: { mechanism: 'template', resolve: artifact('lumicage', (ref) => ({ templateId: ref })) },
   novita: { mechanism: 'template', resolve: artifact('novita', (ref) => ({ templateId: ref })) },
   // runloop blueprint ids (bpt_*) map to blueprint_id on create.
   runloop: { mechanism: 'template', resolve: artifact('runloop', (ref) => ({ templateId: ref })) },

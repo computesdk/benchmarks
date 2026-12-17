@@ -35,6 +35,7 @@ import {
 } from '@blaxel/core';
 import { digitalocean } from '@computesdk/digitalocean';
 import { gravixlayer } from '@computesdk/gravixlayer';
+import { lumicage } from '@computesdk/lumicage';
 import { mosaic } from '@computesdk/mosaic';
 import { novita } from '@computesdk/novita';
 import { runloop } from '@computesdk/runloop';
@@ -227,16 +228,6 @@ const MATERIALIZERS: Record<string, () => Promise<{ ref: string; note?: string }
     needEnv('E2B_API_KEY');
     return { ref: await buildE2bStyle({ apiKey: process.env.E2B_API_KEY! }) };
   },
-  async lelantos() {
-    needEnv('LELANTOS_API_KEY');
-    // Lelantos is e2b-SDK compatible; builds hit api.lelantos.ai via `domain`.
-    return {
-      ref: await buildE2bStyle({
-        apiKey: process.env.LELANTOS_API_KEY!,
-        domain: process.env.LELANTOS_DOMAIN ?? 'lelantos.ai',
-      }),
-    };
-  },
   async mosaic() {
     needEnv('MOSAIC_API_URL', 'MOSAIC_API_TOKEN');
     const t = (await mosaic({
@@ -251,6 +242,14 @@ const MATERIALIZERS: Record<string, () => Promise<{ ref: string; note?: string }
   async novita() {
     needEnv('NOVITA_API_KEY');
     const t = await novita({ apiKey: process.env.NOVITA_API_KEY! }).template!.create({
+      name: ARTIFACT_NAME,
+      image: REFERENCE_IMAGE,
+    } as any);
+    return { ref: t.id };
+  },
+  async lumicage() {
+    needEnv('LUMICAGE_API_KEY');
+    const t = await lumicage({ apiKey: process.env.LUMICAGE_API_KEY! }).template!.create({
       name: ARTIFACT_NAME,
       image: REFERENCE_IMAGE,
     } as any);

@@ -1,5 +1,7 @@
+import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
+import { codewireBrowser } from '@computesdk/codewire-browser';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
 import { kernel } from '@computesdk/kernel';
 import { mosaic } from './mosaic-provider.js';
@@ -16,6 +18,18 @@ import type { BrowserProviderConfig } from './types.js';
  * All providers use ComputeSDK's browser packages directly (no ComputeSDK API key).
  */
 export const browserProviders: BrowserProviderConfig[] = [
+  {
+    name: 'anchorbrowser',
+    requiredEnvVars: ['ANCHORBROWSER_API_KEY'],
+    createBrowserProvider: () => anchorbrowser({
+      apiKey: process.env.ANCHORBROWSER_API_KEY!,
+    }),
+    sessionCreateOptions: {
+      proxies: false,
+      stealth: false,
+      recording: false,
+    },
+  },
   {
     name: 'browserbase',
     requiredEnvVars: ['BROWSERBASE_API_KEY', 'BROWSERBASE_PROJECT_ID'],
@@ -40,6 +54,25 @@ export const browserProviders: BrowserProviderConfig[] = [
     sessionCreateOptions: {
       proxies: false,
       stealth: false,
+    },
+  },
+  {
+    name: 'codewire-browser',
+    requiredEnvVars: ['CODEWIRE_API_KEY'],
+    createBrowserProvider: () => codewireBrowser({
+      apiKey: process.env.CODEWIRE_API_KEY!,
+      // organizationId and apiUrl fall back to CODEWIRE_ORGANIZATION_ID /
+      // CODEWIRE_ORG_ID and CODEWIRE_API_URL / CODEWIRE_SERVER_URL inside the
+      // adapter, so they are only passed when set explicitly here.
+      ...(process.env.CODEWIRE_ORGANIZATION_ID ? { organizationId: process.env.CODEWIRE_ORGANIZATION_ID } : {}),
+    }),
+    // CDP-only provider (chromium.connectOverCDP), not a playwright-native
+    // one. `stealth`/`proxies: false` are accepted as no-ops; the adapter
+    // models neither.
+    sessionCreateOptions: {
+      stealth: false,
+      proxies: false,
+      headless: true,
     },
   },
   {

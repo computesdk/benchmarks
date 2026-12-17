@@ -179,16 +179,14 @@ jobs:
             freestyle) PROVIDER_KEYS='FREESTYLE_API_KEY' ;;
             sfcompute) PROVIDER_KEYS='GMN_API_HOST|GMN_TOKEN' ;;
             gravixlayer) PROVIDER_KEYS='GRAVIXLAYER_API_KEY' ;;
-            hopx) PROVIDER_KEYS='HOPX_API_KEY' ;;
+            # instabox) PROVIDER_KEYS='INSTABOX_API_KEY' ;;
             isorun) PROVIDER_KEYS='ISORUN_API_KEY' ;;
             kosa8) PROVIDER_KEYS='KOSA8_API_KEY' ;;
-            lelantos) PROVIDER_KEYS='LELANTOS_API_KEY' ;;
             modal) PROVIDER_KEYS='MODAL_TOKEN_ID|MODAL_TOKEN_SECRET' ;;
             microsandbox) PROVIDER_KEYS='MSB_API_KEY' ;;
             miosa) PROVIDER_KEYS='MIOSA_API_KEY' ;;
             mosaic) PROVIDER_KEYS='MOSAIC_API_URL|MOSAIC_API_TOKEN' ;;
             namespace) PROVIDER_KEYS='NSC_TOKEN' ;;
-            neevcloud) PROVIDER_KEYS='NEEVCLOUD_API_KEY' ;;
             northflank) PROVIDER_KEYS='NORTHFLANK_TOKEN|NORTHFLANK_PROJECT_ID' ;;
             novita) PROVIDER_KEYS='NOVITA_API_KEY' ;;
             promigence) PROVIDER_KEYS='PROMIGENCE_API_KEY' ;;
@@ -209,6 +207,7 @@ jobs:
             amber) PROVIDER_KEYS='AMBER_API_KEY' ;;
             codewire) PROVIDER_KEYS='CODEWIRE_API_KEY' ;;
             digitalocean) PROVIDER_KEYS='DIGITALOCEAN_ACCESS_TOKEN' ;;
+            lumicage) PROVIDER_KEYS='LUMICAGE_API_KEY' ;;
             tangle) PROVIDER_KEYS='TANGLE_API_KEY' ;;
             superserve) PROVIDER_KEYS='SUPERSERVE_API_KEY' ;;
             luxor) PROVIDER_KEYS='TENKI_API_KEY' ;;

@@ -17,17 +17,15 @@ import { e2b } from '@computesdk/e2b';
 import { freestyle } from '@computesdk/freestyle';
 import { givemeanode } from '@computesdk/givemeanode';
 import { gravixlayer } from '@computesdk/gravixlayer';
-import { hopx } from '@computesdk/hopx';
+// import { instabox } from '@computesdk/instabox';
 import { isorun } from '@computesdk/isorun';
 import { kosa8 } from '@computesdk/kosa8';
-import { lelantos } from '@computesdk/lelantos';
 // import { lightning } from '@computesdk/lightning';
 import { modal } from '@computesdk/modal';
 import { microsandbox } from '@computesdk/microsandbox';
 import { miosa } from '@computesdk/miosa';
 import { mosaic } from '@computesdk/mosaic';
 import { namespace } from '@computesdk/namespace';
-import { neevcloud } from '@computesdk/neevcloud';
 import { northflank } from '@computesdk/northflank';
 import { novita } from '@computesdk/novita';
 // import { opencomputer } from '@computesdk/opencomputer';
@@ -50,6 +48,7 @@ import { boxlite } from '@computesdk/boxlite';
 import { amber } from '@computesdk/amber';
 import { codewire } from '@computesdk/codewire';
 import { digitalocean } from '@computesdk/digitalocean';
+import { lumicage } from '@computesdk/lumicage';
 import { tangle } from '@computesdk/tangle';
 import { superserve } from '@computesdk/superserve';
 import { tenki } from '@computesdk/tenki';
@@ -71,6 +70,15 @@ import type { ProviderConfig } from './types.js';
  */
 export function luxorCompute(options: { user?: string } = {}) {
   return tenki({ apiKey: process.env.TENKI_API_KEY!, ...options });
+}
+
+/**
+ * Amber's compute config, shared so a suite can add options (such as `user`)
+ * without copying the rest of it. Amber's default network only reaches its
+ * model gateway; benchmarks need public egress.
+ */
+export function amberCompute(options: { user?: string } = {}) {
+  return amber({ apiKey: process.env.AMBER_API_KEY!, network: 'public', ...options });
 }
 
 export const providers: ProviderConfig[] = [
@@ -214,11 +222,11 @@ export const providers: ProviderConfig[] = [
       }),
     sandboxOptions: { templateId: 'base-xlarge' },
   },
-  {
-    name: 'hopx',
-    requiredEnvVars: ['HOPX_API_KEY'],
-    createCompute: () => hopx({ apiKey: process.env.HOPX_API_KEY! }),
-  },
+  // {
+  //   name: 'instabox',
+  //   requiredEnvVars: ['INSTABOX_API_KEY'],
+  //   createCompute: () => instabox({ apiKey: process.env.INSTABOX_API_KEY! }),
+  // },
   {
     name: 'isorun',
     requiredEnvVars: ['ISORUN_API_KEY'],
@@ -229,11 +237,6 @@ export const providers: ProviderConfig[] = [
     name: 'kosa8',
     requiredEnvVars: ['KOSA8_API_KEY'],
     createCompute: () => kosa8({ apiKey: process.env.KOSA8_API_KEY! }),
-  },
-  {
-    name: 'lelantos',
-    requiredEnvVars: ['LELANTOS_API_KEY'],
-    createCompute: () => lelantos({ apiKey: process.env.LELANTOS_API_KEY! }),
   },
   // Parked with OpenComputer — re-activate when Lightning AI returns.
   // {
@@ -256,7 +259,6 @@ export const providers: ProviderConfig[] = [
   },
   {
     name: 'microsandbox',
-    manualOnly: true,
     requiredEnvVars: ['MSB_API_KEY'],
     createCompute: () => microsandbox({ apiKey: process.env.MSB_API_KEY! }),
     sandboxOptions: { image: 'node:22' },
@@ -298,11 +300,6 @@ export const providers: ProviderConfig[] = [
         memoryMegabytes: 16384,
       }),
     // Use namespace's builtin:base image (default in @computesdk/namespace@1.6.14+)
-  },
-  {
-    name: 'neevcloud',
-    requiredEnvVars: ['NEEVCLOUD_API_KEY'],
-    createCompute: () => neevcloud({ apiKey: process.env.NEEVCLOUD_API_KEY! }),
   },
   {
     name: 'northflank',
@@ -418,8 +415,7 @@ export const providers: ProviderConfig[] = [
   {
     name: 'amber',
     requiredEnvVars: ['AMBER_API_KEY'],
-    // Amber's default network only reaches its model gateway; benchmarks need public egress.
-    createCompute: () => amber({ apiKey: process.env.AMBER_API_KEY!, network: 'public' }),
+    createCompute: () => amberCompute(),
     supportsCreateNameOption: true,
   },
   {
@@ -432,6 +428,11 @@ export const providers: ProviderConfig[] = [
     name: 'digitalocean',
     requiredEnvVars: ['DIGITALOCEAN_ACCESS_TOKEN'],
     createCompute: () => digitalocean({ token: process.env.DIGITALOCEAN_ACCESS_TOKEN! }),
+  },
+  {
+    name: 'lumicage',
+    requiredEnvVars: ['LUMICAGE_API_KEY'],
+    createCompute: () => lumicage({ apiKey: process.env.LUMICAGE_API_KEY! }),
   },
   {
     name: 'tangle',

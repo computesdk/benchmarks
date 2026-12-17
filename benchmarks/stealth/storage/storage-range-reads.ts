@@ -47,7 +47,7 @@ export type RangeMode = 'native' | 'client-sliced' | 'unsupported';
 
 /**
  * What each StorageSDK adapter's `download({ range })` does, from reading
- * @storagesdk/adapters 0.11.0 source. Every one forwards the range to the
+ * @storagesdk/adapters 0.13.x source. Every one forwards the range to the
  * backend; none fetches the full body and slices it. The bench still checks
  * this at run time (wrong sizes + bytes on the wire) in `observedRangeMode`.
  */
@@ -61,6 +61,8 @@ export const INSPECTED_RANGE_MODE: Record<string, { mode: RangeMode; how: string
   tensorlake: { mode: 'native', how: 'readFileWithMetadata({ range }), served by Artifact Storage' },
   archil: { mode: 'native', how: 's3 adapter (GetObject Range)' },
   neon: { mode: 'native', how: 's3 adapter (GetObject Range)' },
+  mosaic: { mode: 'native', how: 's3 adapter (GetObject Range)' },
+  bunnycdn: { mode: 'native', how: 'Bunny Edge Storage GET with Range header' },
 };
 
 if (os.endianness() !== 'LE') {
