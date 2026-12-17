@@ -74,7 +74,7 @@ import {
 function pauseParticipant(p: ProviderConfig): ProviderConfig {
   const opts: Record<string, any> = { ...p.sandboxOptions };
   if (p.name === 'vercel') opts.persistent = true;
-  if (p.name === 'upstash') opts.ephemeral = false;
+  if (p.name === 'upstash' || p.name === 'microsandbox') opts.ephemeral = false;
   if (p.name === 'tensorlake') opts.name ??= `bench-pause-${newRunId()}`;
   if (p.name === 'miosa') opts.runtime = 'firecracker';
   return { ...p, sandboxOptions: opts };
