@@ -89,6 +89,14 @@ export function amberCompute(options: { user?: string } = {}) {
   return amber({ apiKey: process.env.AMBER_API_KEY!, network: 'public', ...options });
 }
 
+/**
+ * Sprites' compute config, shared so a suite can add options (such as `user`)
+ * without copying the rest of it.
+ */
+export function spritesCompute(options: { user?: string } = {}) {
+  return sprites({ apiKey: process.env.SPRITES_TOKEN!, ...options });
+}
+
 export const providers: ProviderConfig[] = [
   // --- Direct mode (provider SDK packages) ---
   {
@@ -417,7 +425,7 @@ export const providers: ProviderConfig[] = [
   {
     name: 'sprites',
     requiredEnvVars: ['SPRITES_TOKEN'],
-    createCompute: () => sprites({ apiKey: process.env.SPRITES_TOKEN! }),
+    createCompute: () => spritesCompute(),
   },
   {
     name: 'styne',
