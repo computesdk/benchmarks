@@ -124,6 +124,8 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // getrollouts is intentionally absent: it sizes only through per-account
   // `sizeTemplates`, so (like kosa8) it runs its `base` template; the CI
   // deadline still comes from getCiSandboxOptions' explicit timeout.
+  // Sprites S2 sizes via config.max_cpus / max_ram_gb (default 8 vCPU / 8 GiB).
+  sprites:      { config: { max_cpus: 8, max_ram_gb: 16 } },
 };
 
 export function getSandboxOptionsWithResources(providerName: string, baseOptions?: Record<string, any>): Record<string, any> {
