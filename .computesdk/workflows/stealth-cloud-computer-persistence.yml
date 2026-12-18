@@ -1,0 +1,192 @@
+name: Stealth — Cloud Computer Persistence
+
+# computesdk:secrets=NSC_TOKEN
+# computesdk:secrets-env=declared
+
+on:
+  schedule:
+    # Daily at 04:00 UTC. One run is one iteration per provider: create a
+    # cloud computer, install a real npm package, idle, reattach from a fresh
+    # client, and verify the install is byte-identical.
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: 'Provider to run (leave empty for all)'
+        required: false
+        default: ''
+      iterations:
+        description: 'Iterations per provider'
+        required: false
+        default: '3'
+      idle_minutes:
+        description: 'Idle window between fingerprint and reattach, in minutes (0 skips the wait)'
+        required: false
+        default: '5'
+      dry_run:
+        description: 'Run without ingesting results'
+        required: false
+        default: true
+        type: boolean
+      slug:
+        description: 'Platform benchmark slug (defaults to the canonical slug)'
+        required: false
+        default: 'cloud-computer-persistence'
+      name:
+        description: 'Platform benchmark name (defaults to the canonical name)'
+        required: false
+        default: 'Cloud Computer Persistence'
+      trigger_source:
+        description: 'Recorded on platform runs as their trigger (e.g. platform-retrigger); leave empty for a plain manual run'
+        required: false
+        default: ''
+      trigger_requested_by:
+        description: 'Who asked for this run (e.g. the platform org slug); recorded alongside trigger_source'
+        required: false
+        default: ''
+      trigger_request_id:
+        description: 'Platform re-trigger request id; recorded so the platform can link this run back to the request'
+        required: false
+        default: ''
+
+concurrency:
+  # A queued run must WAIT for the running one, not kill it.
+  group: bench-cloud-computer-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+  id-token: write
+
+env:
+  # The bench file reads BENCHMARK_SLUG/BENCHMARK_NAME (literal defaults when
+  # unset), so cadence variants are minted here: scheduled runs report as
+  # cloud-computer-persistence-stealth, and the slug/name inputs override for
+  # platform re-triggers.
+  BENCHMARK_SLUG: ${{ github.event.inputs.slug || (github.event_name == 'schedule' && 'cloud-computer-persistence-stealth' || 'cloud-computer-persistence') }}
+  BENCHMARK_NAME: ${{ github.event.inputs.name || (github.event_name == 'schedule' && 'Cloud Computer Persistence - Stealth' || 'Cloud Computer Persistence') }}
+  # workflow_dispatch pre-fills slug/name inputs with the canonical values;
+  # an empty override still falls back to the defaults above.
+  BENCH_TRIGGER_SOURCE: ${{ github.event.inputs.trigger_source || '' }}
+  BENCH_TRIGGER_REQUESTED_BY: ${{ github.event.inputs.trigger_requested_by || '' }}
+  BENCH_TRIGGER_REQUEST_ID: ${{ github.event.inputs.trigger_request_id || '' }}
+
+jobs:
+  providers:
+    name: Provider matrix
+    runs-on: namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal
+    outputs:
+      list: ${{ steps.list.outputs.providers }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: list
+        run: |
+          node -e "const s=require('fs').readFileSync('benchmarks/stealth/sandbox/providers.ts','utf8');console.log('providers='+JSON.stringify([...s.matchAll(/^\s*name:\s*'([^']+)'/gm)].map(m=>m[1])))" >> "$GITHUB_OUTPUT"
+
+  bench:
+    name: Bench ${{ matrix.provider }}
+    runs-on: namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal
+    needs: providers
+    # A literal — the platform's CI parser does not evaluate expressions here.
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      # A single-provider dispatch still starts every matrix job; the ones that
+      # don't match skip all their steps, including setup (whose cache-save post
+      # step otherwise fails the job because nothing was installed).
+      SHOULD_RUN: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.provider == '' || github.event.inputs.provider == matrix.provider }}
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: ${{ fromJSON(needs.providers.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.SHOULD_RUN == 'true'
+      - uses: pnpm/action-setup@v4
+        if: env.SHOULD_RUN == 'true'
+      - uses: actions/setup-node@v4
+        if: env.SHOULD_RUN == 'true'
+        with:
+          node-version: 24
+          cache: 'pnpm'
+      # ComputeSDK runners get no GitHub OIDC token, so nscloud-setup's
+      # `nsc auth exchange-github-token` cannot work there. Pre-seed the
+      # workload token file it checks for when NSC_TOKEN is available;
+      # accepts either the raw bearer token or a full token JSON document.
+      # It also exports NSC_DOCKER_LOGIN/NSC_CONTAINER_REGISTRY so
+      # nscloud-setup skips `nsc docker login`, which this token is not
+      # granted for — the benchmarks only need vault access.
+      - name: Seed Namespace token file
+        if: env.SHOULD_RUN == 'true'
+        env:
+          NSC_TOKEN: ${{ secrets.NSC_TOKEN }}
+        run: |
+          if [ -n "${NSC_TOKEN:-}" ] && [ ! -f /var/run/nsc/token.json ]; then
+            mkdir -p /var/run/nsc
+            case "$NSC_TOKEN" in
+              \{*) printf '%s\n' "$NSC_TOKEN" > /var/run/nsc/token.json ;;
+              *) printf '{"bearer_token":"%s"}\n' "$NSC_TOKEN" > /var/run/nsc/token.json ;;
+            esac
+            chmod 600 /var/run/nsc/token.json
+            # The seeded token has no container-registry grant; tell
+            # nscloud-setup to skip `nsc docker login` for later steps.
+            echo "NSC_DOCKER_LOGIN=1" >> "$GITHUB_ENV"
+            echo "NSC_CONTAINER_REGISTRY=nscr.io" >> "$GITHUB_ENV"
+          fi
+      - uses: namespacelabs/nscloud-setup@v0
+        if: env.SHOULD_RUN == 'true'
+      - name: Install dependencies
+        if: env.SHOULD_RUN == 'true'
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            pnpm update -r --ignore-scripts
+          else
+            pnpm install --frozen-lockfile --ignore-scripts
+          fi
+      - name: Build workspace packages
+        if: env.SHOULD_RUN == 'true'
+        run: pnpm -r --filter './packages/**' run build
+      - name: Run Cloud Computer Persistence benchmark
+        if: env.SHOULD_RUN == 'true'
+        env:
+          # Persistent VM per create(): exec mode has no snapshot/pause/detached
+          # processes. Default in computesdk#1075; explicit until it is released.
+          ARCHIL_EXECUTION: persistent
+          NSC_TOKEN: ${{ secrets.NSC_TOKEN }}
+          PROVIDER: ${{ matrix.provider }}
+          ITERATIONS: ${{ github.event.inputs.iterations || '3' }}
+          IDLE_MINUTES: ${{ github.event.inputs.idle_minutes || '5' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: |
+          . benchmarks/stealth/scripts/load-vault-secrets.sh "$(benchmarks/stealth/scripts/vault-keys.sh benchmarks/stealth/sandbox/providers.ts --provider "$PROVIDER" BENCHMARKS_PLATFORM_API_KEY)"
+          # Register/reuse the image before the runner starts its timers.
+          if [ "$PROVIDER" = "daytona" ]; then
+            pnpm exec tsx benchmarks/scripts/prepare-daytona-image.ts
+          fi
+
+          # Empty platform env vars must not survive: @benchsdk/runner >=0.3.0
+          # resolves the platform URL with ?? so an empty string overrides the
+          # built-in default and the ingest URL fails to parse. Use ${VAR:-}
+          # defaults — load-vault-secrets.sh enables `set -u`, so bare $VAR
+          # expansion of an unset variable aborts the step.
+          [ -z "${BENCHMARKS_PLATFORM_URL:-}" ] && unset BENCHMARKS_PLATFORM_URL
+          [ -z "${BENCHMARKS_PLATFORM_API_KEY:-}" ] && unset BENCHMARKS_PLATFORM_API_KEY
+
+          # Every provider passes the same --run-key, so they get-or-create one
+          # shared run and rank against each other. The run attempt is in the
+          # key so a workflow re-run opens a fresh run instead of rejoining the
+          # completed one. No `--` separator: @benchsdk/runner >=0.3.0 validates
+          # argv and rejects it.
+          RUN_KEY="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          ARGS=(--provider "$PROVIDER" --iterations "$ITERATIONS" --run-key "$RUN_KEY")
+          if [ "${DRY_RUN}" = "true" ]; then
+            ARGS+=(--no-ingest)
+          fi
+          echo "Running: pnpm bench:stealth benchmarks/stealth/cloud-computer/cloud-computer-persistence.bench.ts ${ARGS[*]}"
+          pnpm bench:stealth benchmarks/stealth/cloud-computer/cloud-computer-persistence.bench.ts "${ARGS[@]}"

@@ -86,6 +86,7 @@ benchmarks/
   stealth/           # Open source suites whose results use stealth platform access
     sandbox/
     browser/
+    cloud-computer/
     storage/
     composite/
     web-data/
