@@ -40,9 +40,8 @@ import type { ConcurrentProviderConfig } from './concurrent-types.js';
  * - notte: stealth is not a per-session option (adapter warns; applied
  *   server-side); proxies → notte's default proxy pool. `solve_captchas`
  *   is not exposed through sessionCreateOptions.
- * - steel: stealth → stealthConfig.humanizeInteractions; proxies →
- *   useProxy/proxyUrl. `solveCaptcha` is not exposed through
- *   sessionCreateOptions.
+ * - steel: stealth → Steel's Stealth browser plus `solveCaptcha: true`;
+ *   proxies → useProxy/proxyUrl.
  * - outcrawl: every session is already a stealth browser on a residential
  *   exit; the adapter adds no params for `stealth`/`proxies: true`.
  * - styne: stealth → `captcha: 'solve'` (metered per solve, on top of the
@@ -217,7 +216,7 @@ export const protectedSitesProviders: ConcurrentProviderConfig[] = [
       apiKey: process.env.STEEL_API_KEY!,
     }),
     sessionCreateOptions: {
-      stealth: true, // maps to stealthConfig.humanizeInteractions
+      stealth: true,
       proxies: true,
       headless: true,
       viewport: VIEWPORT,
