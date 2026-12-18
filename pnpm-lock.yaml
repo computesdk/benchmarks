@@ -230,8 +230,8 @@ importers:
         specifier: ^0.1.5
         version: 0.1.5
       '@computesdk/promigence':
-        specifier: ^1.0.37
-        version: 1.0.37
+        specifier: ^1.0.39
+        version: 1.0.40
       '@computesdk/quilt':
         specifier: ^1.0.41
         version: 1.0.41
@@ -1106,8 +1106,8 @@ packages:
   '@computesdk/platinum@1.0.15':
     resolution: {integrity: sha512-wY3LuNQb/I8bY1MuYu+DrkOQIkhiZxHNWkYrTxBLhqQLeKThbqdWaUUAa02uS069nAQpp3qCYjOqiUVtI76Dkg==}
 
-  '@computesdk/promigence@1.0.37':
-    resolution: {integrity: sha512-fJmhQSnBiddTqvHlPibr9muGRkQQwbMVDn8wEQ+Vuaf66uN8LcOwAs9MlLFrLbGg8PLMpxEg9Gh+3ptfQjGy3w==}
+  '@computesdk/promigence@1.0.40':
+    resolution: {integrity: sha512-W+m1PLygn/o1VRgWJXiPvRQldCajtrmd2Q9UQE3zRUxgodsKgPVs5uQVlGxgd7kL+RUURnf5s2907XsOU4JDXQ==}
     engines: {node: '>=22'}
 
   '@computesdk/provider@2.1.43':
@@ -1115,6 +1115,9 @@ packages:
 
   '@computesdk/provider@2.1.45':
     resolution: {integrity: sha512-iv/XQT0qFE0q65jgzqqon4QjRafvJPEIJghQYn1PNm3G5lJgSO7PpH7hhpobt6uupE5mOKwO25O0r+Bz7PAqwQ==}
+
+  '@computesdk/provider@2.1.47':
+    resolution: {integrity: sha512-gmZRfJDCkXeSN5DacP52c00dnFhSoyh2vciS/8bTOfxo/1HLJTwdGnH7dgeO31pk0KZgn4ymGOxI4NVK1jnK6w==}
 
   '@computesdk/quilt@1.0.41':
     resolution: {integrity: sha512-Lr0IvsmLN7SasolldZXPOIrqsI6+01ArUapPNW51n7vtl0s9pK8bc5NWilPnin3kNgAqzLQ6pkT49F58f/fSxw==}
@@ -2983,6 +2986,7 @@ packages:
   '@typespec/ts-http-runtime@0.3.10':
     resolution: {integrity: sha512-vddvvtZ7sejSlCv+OIkn2ztjB1O31Fc2JsxI/YK725r3elXXlF/J3o3lbXJFRhoeWRWK1tjdZ+GTi6Fdtrp+EA==}
     engines: {node: '>=22.0.0'}
+    deprecated: A newer version 0.3.11 has been published.
 
   '@ungap/structured-clone@1.4.0':
     resolution: {integrity: sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ==}
@@ -3564,6 +3568,9 @@ packages:
 
   computesdk@4.1.39:
     resolution: {integrity: sha512-N1fzYYU3/Bf3Fm5wHtYbnZF2V6LPRZyz6Y8JhqYOplEsipLXGVy9wvKIP9r8Qpw/MaMb1cTBUo25aSc9S62LQQ==}
+
+  computesdk@4.2.0:
+    resolution: {integrity: sha512-imFVQaoG69+T/0fkbL0KHQJIFy8oiAGfjmXoDmMrxM0pgtoSR+UOHb3YquFomse/l65Vs05mlhlM61p36ma44w==}
 
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
@@ -7461,11 +7468,11 @@ snapshots:
       '@platinum-dev/sdk': 0.13.7
       computesdk: 4.1.39
 
-  '@computesdk/promigence@1.0.37':
+  '@computesdk/promigence@1.0.40':
     dependencies:
-      '@computesdk/provider': 2.1.43
+      '@computesdk/provider': 2.1.47
       '@promigence/sdk': 0.1.0-beta.27
-      computesdk: 4.1.37
+      computesdk: 4.2.0
 
   '@computesdk/provider@2.1.43':
     dependencies:
@@ -7477,6 +7484,12 @@ snapshots:
     dependencies:
       '@computesdk/cmd': 0.4.3
       computesdk: 4.1.39
+      daemond: 0.1.12
+
+  '@computesdk/provider@2.1.47':
+    dependencies:
+      '@computesdk/cmd': 0.4.3
+      computesdk: 4.2.0
       daemond: 0.1.12
 
   '@computesdk/quilt@1.0.41':
@@ -10054,6 +10067,13 @@ snapshots:
       daemond: 0.1.12
       undici: 7.30.5
 
+  computesdk@4.2.0:
+    dependencies:
+      '@benchsdk/cli': 0.9.5
+      '@computesdk/cmd': 0.4.3
+      daemond: 0.1.12
+      undici: 7.30.5
+
   concat-map@0.0.1: {}
 
   confbox@0.1.8: {}
@@ -11028,7 +11048,7 @@ snapshots:
       type-fest: 5.10.0
       widest-line: 6.0.0
       wrap-ansi: 10.0.2
-      ws: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+      ws: 8.23.3(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       yoga-layout: 3.2.1
     transitivePeerDependencies:
       - bufferutil
