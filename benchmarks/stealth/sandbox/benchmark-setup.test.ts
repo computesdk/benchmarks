@@ -74,7 +74,7 @@ const burstContext: TaskContext<ProviderConfig> = {
   measure: () => {}, log: () => {},
 };
 await assert.rejects(Promise.resolve(cpuBurstTask(burstContext)), /daytona create fixture/);
-assert.deepEqual(burstOptions!.resources, { cpu: 0.5, cpuMax: 0.5, memory: 2, memoryMax: 2, disk: 20, diskMax: 20 });
+assert.deepEqual(burstOptions!.resources, { cpu: 0.5, memory: 2, disk: 20 });
 assert.equal(burstOptions!.templateId, DAYTONA_IMAGE_NAME);
 assert.equal('image' in burstOptions!, false);
 
