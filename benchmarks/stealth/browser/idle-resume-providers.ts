@@ -212,6 +212,8 @@ export const idleResumeProviders: IdleResumeProviderConfig[] = [
       headless: true,
       viewport: VIEWPORT,
       keepAlive: true,
+      // Session timeout; the 300s default would expire the idle-300s gap.
+      timeout: 3600,
     },
   },
   {
