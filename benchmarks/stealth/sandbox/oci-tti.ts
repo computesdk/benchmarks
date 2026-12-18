@@ -162,6 +162,9 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   promigence: { mechanism: 'image', resolve: image() },
   // sail builds the image on an account's first create, then reuses it.
   sail: { mechanism: 'image', resolve: image() },
+  // styne's create() boots an OCI `image` ref directly (any public docker.io, ghcr.io or quay.io image);
+  // an image no node holds yet answers 202 image_building and the adapter repeats the create.
+  styne: { mechanism: 'image', resolve: image() },
   // tenki has no spec: see UNSUPPORTED_REASONS.
   // vercel resolves image against its Container Registry — the ref must be
   // pushed there first (see oci-tti-materialize.ts --provider vercel).
