@@ -341,8 +341,8 @@ importers:
         specifier: ^0.1.62
         version: 0.1.62(@opentelemetry/api@1.10.0)
       microsandbox:
-        specifier: ^0.7.16
-        version: 0.7.16
+        specifier: ^0.8.5
+        version: 0.8.5
       modal:
         specifier: ^0.11.2
         version: 0.11.2
@@ -1968,9 +1968,6 @@ packages:
     resolution: {integrity: sha512-HaEK2CQru1TRXLkO6grY5FP3nBOhsXCn1PyKKqejTi24cNfxaYKRyL7sl/cth+g/OivdCu247DODk0QJUfmKIA==}
     engines: {node: '>= 22'}
 
-  '@microsandbox/types@0.7.16':
-    resolution: {integrity: sha512-T6u/KpX6NJ558uMykhZpM++4XxaUg/zT/5X7dFBp0EZmlygGOIENajQxvls/60nCoWcrs2jce7W7OvKWVB1qnw==}
-
   '@microsandbox/types@0.8.5':
     resolution: {integrity: sha512-SMVbyDX11dd2u8a5yslfO2FGoTH8lI4ZCb6Xo8EsFO5y4U9ezLWF4fernXMQgCWm3LXysqXm8pP5q+/uH0ZUuA==}
 
@@ -2772,36 +2769,16 @@ packages:
     resolution: {integrity: sha512-v4Ya5h4Ulc5yj+FO0iNCm05hvc1UvvFJxT/e44Ip/WcXMHpHAAQioOGG+S89iKJ+YXywRhCjwz0S2141gH/agA==}
     engines: {node: '>=20'}
 
-  '@superradcompany/microsandbox-darwin-arm64@0.7.16':
-    resolution: {integrity: sha512-CVfS/ABvHXVkPhdOqQT7vHn8VuanYkS95hUBapFtKg91r89a7G6Bnc/n3ZJm1NqbbeuiLa30Tdku112WCHzu1w==}
-    engines: {node: '>= 22'}
-    cpu: [arm64]
-    os: [darwin]
-
   '@superradcompany/microsandbox-darwin-arm64@0.8.5':
     resolution: {integrity: sha512-Ws0GpqEQezo00G0Trbh3dskbF7xksf5GRUCwjHGLAoPWv4tF71qgTsFb55XPDBuoe2PsQwXqW6ufbWoQAJS6jQ==}
     engines: {node: '>= 22'}
     cpu: [arm64]
     os: [darwin]
 
-  '@superradcompany/microsandbox-linux-arm64-gnu@0.7.16':
-    resolution: {integrity: sha512-Qg1jA61ymatA1svOpyjdk6svN7dTnAzfO6yWBuLn81u30IJ4hLlTtSwexTyZdwa1IHzL4U2H/314h+Z1sCFo/A==}
-    engines: {node: '>= 22'}
-    cpu: [arm64]
-    os: [linux]
-    libc: [glibc]
-
   '@superradcompany/microsandbox-linux-arm64-gnu@0.8.5':
     resolution: {integrity: sha512-RbfLEb3Hz1d79a7JpsyhFBt9MwbnCl/afzQdE7U5dzaTIhvcO+JUNvgrAruL2n/lxRpw8f40rROMfph8DYVYiw==}
     engines: {node: '>= 22'}
     cpu: [arm64]
-    os: [linux]
-    libc: [glibc]
-
-  '@superradcompany/microsandbox-linux-x64-gnu@0.7.16':
-    resolution: {integrity: sha512-K/Odpa+tUXIhKrPk5PqmpaUqeiL6VPlD0QfzVz8fDqzaS6SFVZ8JIVK2QS9J0/2s6b5kVlgRb59FGXi8vHLNCA==}
-    engines: {node: '>= 22'}
-    cpu: [x64]
     os: [linux]
     libc: [glibc]
 
@@ -2812,22 +2789,10 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@superradcompany/microsandbox-win32-arm64-msvc@0.7.16':
-    resolution: {integrity: sha512-LmRB1go0Ra6kq0FAYU4aFT1t2kcGG9JhEQl1S9NvcpRxeC/JhR8B/ObSci5ssZKZRTfYw+B8MA9ya86e8Uw4Ew==}
-    engines: {node: '>= 22'}
-    cpu: [arm64]
-    os: [win32]
-
   '@superradcompany/microsandbox-win32-arm64-msvc@0.8.5':
     resolution: {integrity: sha512-GHpSqcTuvf25ztytJBRdGtqXFHgTwC+/I+4JGWUfmk60foSuk3u3hQSa/Pnfvt1RIYZDUbf+cCQPylW8d8ewKA==}
     engines: {node: '>= 22'}
     cpu: [arm64]
-    os: [win32]
-
-  '@superradcompany/microsandbox-win32-x64-msvc@0.7.16':
-    resolution: {integrity: sha512-1YU3niRWf+MOt8DqUCd0EnOD1L+xmta62gXXTlm0hjpgQmokPRP2ysMH0U7RxYNayv1OBavE6eo2V/1KH7esGw==}
-    engines: {node: '>= 22'}
-    cpu: [x64]
     os: [win32]
 
   '@superradcompany/microsandbox-win32-x64-msvc@0.8.5':
@@ -4773,11 +4738,6 @@ packages:
   micromatch@4.0.8:
     resolution: {integrity: sha512-PXwfBhYu0hBCPw8Dn0E+WDYb7af3dSLVWKi3HGv84IdF4TyFoC0ysxFd0Goxw7nSv4T/PzEJQxsYsEiFCKo2BA==}
     engines: {node: '>=8.6'}
-
-  microsandbox@0.7.16:
-    resolution: {integrity: sha512-qSlB+OOb/xZAYkzbnN4ss5BpmSZRaYgm00rg8skWsWrYKhx6jabHYSQmRxo+o0YocOuEAScHMJeBe+vKLQxSqA==}
-    engines: {node: '>= 22'}
-    hasBin: true
 
   microsandbox@0.8.5:
     resolution: {integrity: sha512-buoBCmbDfAzBs3JiUVCb1tx5IGXPTPf90M2uFNPhoi9oR4Xy0gHERYs/3hz2AoPb/UIMoNOeUhkJa0rE8cKliw==}
@@ -8298,8 +8258,6 @@ snapshots:
     dependencies:
       '@microsandbox/types': 0.8.5
 
-  '@microsandbox/types@0.7.16': {}
-
   '@microsandbox/types@0.8.5': {}
 
   '@miosa/sdk@3.17.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
@@ -9185,31 +9143,16 @@ snapshots:
 
   '@storagesdk/core@0.5.0': {}
 
-  '@superradcompany/microsandbox-darwin-arm64@0.7.16':
-    optional: true
-
   '@superradcompany/microsandbox-darwin-arm64@0.8.5':
-    optional: true
-
-  '@superradcompany/microsandbox-linux-arm64-gnu@0.7.16':
     optional: true
 
   '@superradcompany/microsandbox-linux-arm64-gnu@0.8.5':
     optional: true
 
-  '@superradcompany/microsandbox-linux-x64-gnu@0.7.16':
-    optional: true
-
   '@superradcompany/microsandbox-linux-x64-gnu@0.8.5':
     optional: true
 
-  '@superradcompany/microsandbox-win32-arm64-msvc@0.7.16':
-    optional: true
-
   '@superradcompany/microsandbox-win32-arm64-msvc@0.8.5':
-    optional: true
-
-  '@superradcompany/microsandbox-win32-x64-msvc@0.7.16':
     optional: true
 
   '@superradcompany/microsandbox-win32-x64-msvc@0.8.5':
@@ -11395,16 +11338,6 @@ snapshots:
     dependencies:
       braces: 3.0.3
       picomatch: 2.3.2
-
-  microsandbox@0.7.16:
-    dependencies:
-      '@microsandbox/types': 0.7.16
-    optionalDependencies:
-      '@superradcompany/microsandbox-darwin-arm64': 0.7.16
-      '@superradcompany/microsandbox-linux-arm64-gnu': 0.7.16
-      '@superradcompany/microsandbox-linux-x64-gnu': 0.7.16
-      '@superradcompany/microsandbox-win32-arm64-msvc': 0.7.16
-      '@superradcompany/microsandbox-win32-x64-msvc': 0.7.16
 
   microsandbox@0.8.5:
     dependencies:
