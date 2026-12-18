@@ -230,9 +230,8 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
     large: { sizeClass: 'lg' },
     xlarge: { sizeClass: 'xl' },
   },
-  // Styne sizes small/default/large are 2/4, 4/8 and 8/16 (vCPU/GiB); it has
-  // no 1-vCPU size, so market small is unsupported.
-  styne: { small: null, medium: { size: 'small' }, large: { size: 'default' }, xlarge: { size: 'large' } },
+  // Styne sizes xsmall/small/default/large are 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  styne: { small: { size: 'xsmall' }, medium: { size: 'small' }, large: { size: 'default' }, xlarge: { size: 'large' } },
   // Groundbox and Orble size by ComputeSDK sizeClass: sm/md/lg/xl are
   // 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB), sent as exactly that shape.
   groundbox: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
