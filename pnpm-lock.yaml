@@ -85,6 +85,9 @@ importers:
       '@computesdk/browseruse':
         specifier: ^0.2.48
         version: 0.2.48
+      '@computesdk/browserwasp':
+        specifier: ^0.1.0
+        version: 0.1.0
       '@computesdk/buddy':
         specifier: ^1.0.45
         version: 1.0.45
@@ -939,6 +942,9 @@ packages:
 
   '@computesdk/browseruse@0.2.48':
     resolution: {integrity: sha512-qESJKK9CRwzUNpPWuYbgbGCBgI0h+tgjXQfrjnocVplPXuvbqosAHNBz5zm5MWw8ujF+e1fXwTBLFeiki/9OIw==}
+
+  '@computesdk/browserwasp@0.1.0':
+    resolution: {integrity: sha512-W1Y8/Tn3XGHcr2WmOBbp1mYG898hD6KYyikYwVsMhgyV7QLcXXoBIOY+4iVH9LWCvBQRXFk1dF9VOt179A9k4A==}
 
   '@computesdk/buddy@1.0.45':
     resolution: {integrity: sha512-/HRnYi81nyveGQABUgomLLgwysyec5Ga1lbcs5pzCcXcI4VpN6+MTkPW1yT1TgPrMPkq3Yq4NRphoA4LFrrVWg==}
@@ -7151,6 +7157,11 @@ snapshots:
       - '@x402/evm'
       - '@x402/fetch'
       - viem
+
+  '@computesdk/browserwasp@0.1.0':
+    dependencies:
+      '@computesdk/provider': 2.1.47
+      computesdk: 4.2.0
 
   '@computesdk/buddy@1.0.45':
     dependencies:
