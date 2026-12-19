@@ -245,12 +245,12 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // Kubi has one size, 4 vCPU / 8 GiB (market large, the adapter's default);
   // every other tier is unsupported.
   kubi: { small: null, medium: null, large: {}, xlarge: null },
-  // Offstage has one fixed Apple-silicon macOS shape and accepts no sizeClass
-  // (no CPU/memory/disk create fields). Map every market tier to an empty
-  // option set so all four sandbox-cpu phases run against that same fixed
-  // shape; the delivered Mac may exceed the market tier, and the bench records
-  // the actual resources rather than an allocation.
-  offstage: { small: {}, medium: {}, large: {}, xlarge: {} },
+  // Offstage has one fixed Apple-silicon macOS shape (8+ vCPU / 16 GiB) and
+  // accepts no sizeClass (no CPU/memory/disk create fields). It matches market
+  // xlarge only; smaller tiers are unsupported because cpu.bench.ts normalizes
+  // per-vCPU throughput by the tier's nominal vCPU count, so running the same
+  // Mac under a smaller tier would inflate its per-vCPU score.
+  offstage: { small: null, medium: null, large: null, xlarge: {} },
   // LithosBox sizeClass sm/md/lg/xl are exactly 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
   lithosbox: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // BoxLite defaults to node:22-alpine (no bash); pass Debian node:22 so bash
