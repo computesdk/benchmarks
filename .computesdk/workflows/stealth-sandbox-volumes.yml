@@ -127,6 +127,14 @@ jobs:
           - uno
           - upstash
           - vercel
+          - bead
+          - buildpulse
+          - getrollouts
+          - inis
+          - kedge
+          - lizard
+          - maritime
+          - platinum
     steps:
       - uses: actions/checkout@v4
         if: env.SHOULD_RUN == 'true'
