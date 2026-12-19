@@ -9,6 +9,7 @@ import { tensorlake } from '@storagesdk/adapters/tensorlake';
 import { archil } from '@storagesdk/adapters/archil';
 import { neon } from '@storagesdk/adapters/neon';
 import { bunny } from '@storagesdk/adapters/bunny';
+import type { BunnyRegion } from '@storagesdk/adapters/bunny';
 import type { StorageProviderConfig } from './types.js';
 
 export function normalizeGcsPrivateKey(value: string): string {
@@ -329,7 +330,7 @@ export const storageProviders: StorageProviderConfig[] = [
         zone: process.env.BUNNY_STORAGE_ZONE!,
         bucket: process.env.BUNNY_STORAGE_BUCKET!,
         accessKey: process.env.BUNNY_STORAGE_ACCESS_KEY!,
-        ...(process.env.BUNNY_STORAGE_REGION ? { region: process.env.BUNNY_STORAGE_REGION } : {}),
+        ...(process.env.BUNNY_STORAGE_REGION ? { region: process.env.BUNNY_STORAGE_REGION as BunnyRegion } : {}),
         ...(process.env.BUNNY_STORAGE_ENDPOINT ? { endpoint: process.env.BUNNY_STORAGE_ENDPOINT } : {}),
         ...(process.env.BUNNY_PULL_ZONE ? { pullZone: process.env.BUNNY_PULL_ZONE } : {}),
       }),
@@ -348,7 +349,7 @@ export const storageProviders: StorageProviderConfig[] = [
           zone: process.env.BUNNY_STORAGE_ZONE!,
           bucket: process.env.BUNNY_STORAGE_BUCKET!,
           accessKey: process.env.BUNNY_STORAGE_ACCESS_KEY!,
-          ...(process.env.BUNNY_STORAGE_REGION ? { region: process.env.BUNNY_STORAGE_REGION } : {}),
+          ...(process.env.BUNNY_STORAGE_REGION ? { region: process.env.BUNNY_STORAGE_REGION as BunnyRegion } : {}),
           ...(process.env.BUNNY_STORAGE_ENDPOINT ? { endpoint: process.env.BUNNY_STORAGE_ENDPOINT } : {}),
           ...(process.env.BUNNY_PULL_ZONE ? { pullZone: process.env.BUNNY_PULL_ZONE } : {}),
         }),
