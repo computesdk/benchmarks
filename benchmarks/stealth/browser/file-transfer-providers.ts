@@ -32,7 +32,7 @@ import type { ConcurrentProviderConfig } from './concurrent-types.js';
  *     downloads. Enables the `provider-api` mechanism (poll the provider's
  *     own downloads/files API for the file the page triggered).
  *
- * Providers with no hook (codewire-browser, outcrawl, styne) can still pass
+ * Providers with no hook (codewire-browser, outcrawl) can still pass
  * via the `playwright` mechanism; if that fails the download step records a
  * capability result of unsupported rather than failing the task.
  */
@@ -190,6 +190,28 @@ async function notteFetchSessionDownloads(sessionId: string): Promise<RetrievedF
     } catch { /* skip unreadable entries */ }
   }
   return out;
+}
+
+// ── styne: sandbox files API read (CDP mechanism) ───────────────────────────
+// A session started with downloads saves into /home/browser/Downloads; with allowAndName the file is named by its
+// download guid. GET /sandboxes/{id}/files?path= serves any path of the session's VM (id = the session id).
+const STYNE_DOWNLOAD_DIR = '/home/browser/Downloads';
+
+async function styneFetchRemoteFile(sessionId: string, remotePath: string): Promise<Buffer> {
+  const base = (process.env.STYNE_API_URL ?? 'https://api.styne.ai').replace(/\/+$/, '');
+  const url = `${base}/sandboxes/${encodeURIComponent(sessionId)}/files?path=${encodeURIComponent(remotePath)}`;
+  let lastStatus = 0;
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${process.env.STYNE_API_KEY}` },
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
+    });
+    if (res.ok) return Buffer.from(await res.arrayBuffer());
+    lastStatus = res.status;
+    if (res.status !== 404) break;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`styne files ${remotePath} -> ${lastStatus}`);
 }
 
 // ── tilion: session download folder via the Tilion REST API ────────────────
@@ -449,7 +471,10 @@ export const fileTransferProviders: FileTransferProviderConfig[] = [
       proxies: false,
       headless: true,
       viewport: VIEWPORT,
+      saveDownloads: true,
     },
+    remoteDownloadDir: STYNE_DOWNLOAD_DIR,
+    fetchRemoteFile: styneFetchRemoteFile,
   },
   {
     name: 'tilion',
