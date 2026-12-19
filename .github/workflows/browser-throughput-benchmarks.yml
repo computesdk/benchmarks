@@ -4,7 +4,7 @@ name: Browser Throughput Benchmark
 # computesdk:secrets-env=declared
 # Keys an organization running this from its own vault may hold (node benchmarks/scripts/workflow-secret-names.mjs):
 # computesdk:secrets=ANCHORBROWSER_API_KEY, BENCHMARKS_PLATFORM_API_KEY, BROWSERBASE_API_KEY, BROWSERBASE_PROJECT_ID
-# computesdk:secrets=BROWSER_USE_API_KEY, CLOUDBROWSER_API_KEY, CODEWIRE_API_KEY, CODEWIRE_API_URL
+# computesdk:secrets=BROWSERWASP_API_KEY, BROWSER_USE_API_KEY, CLOUDBROWSER_API_KEY, CODEWIRE_API_KEY, CODEWIRE_API_URL
 # computesdk:secrets=CODEWIRE_ORGANIZATION_ID, CODEWIRE_ORG_ID, CODEWIRE_SERVER_URL, HYPERBROWSER_API_KEY
 # computesdk:secrets=KERNEL_API_KEY, MOSAIC_API_TOKEN, MOSAIC_API_URL, NOTTE_API_KEY, OUTCRAWL_API_KEY, PLATINUM_API_KEY
 # computesdk:secrets=PLATINUM_API_URL, STEEL_API_KEY, STYNE_API_KEY, TILION_API_KEY, TILION_BASE_URL
@@ -132,6 +132,7 @@ jobs:
           - browseruse
           - hyperbrowser
           - kernel
+          - browserwasp
           - mosaic
           - notte
           - steel
@@ -197,6 +198,12 @@ jobs:
           THROUGHPUT_URLS: ${{ needs.setup.outputs.urls }}
         run: |
           . benchmarks/scripts/load-vault-secrets.sh '^(BROWSERBASE_API_KEY|BROWSERBASE_PROJECT_ID|BROWSER_USE_API_KEY|HYPERBROWSER_API_KEY|KERNEL_API_KEY|NOTTE_API_KEY|STEEL_API_KEY|TILION_API_KEY|TILION_BASE_URL|BENCHMARKS_PLATFORM_API_KEY)'
+
+          # browserwasp's credential is loaded only in its own leg, not through
+          # the shared allowlist above.
+          if [ "${{ matrix.provider }}" = "browserwasp" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(BROWSERWASP_API_KEY|BENCHMARKS_PLATFORM_API_KEY)'
+          fi
 
           # mosaic's credentials are loaded only in its own leg, not through the
           # shared allowlist above.

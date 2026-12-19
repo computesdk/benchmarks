@@ -12,6 +12,7 @@ import { platinumBrowser } from '@computesdk/platinum-browser';
 import { steel } from '@computesdk/steel';
 import { styneBrowser } from '@computesdk/styne-browser';
 import { tilion } from '@computesdk/tilion';
+import { browserwasp } from '@computesdk/browserwasp';
 import type { ConcurrentProviderConfig } from './concurrent-types.js';
 
 /**
@@ -213,6 +214,21 @@ export const concurrentProviders: ConcurrentProviderConfig[] = [
       proxies: false,
       headless: true,
       viewport: VIEWPORT,
+    },
+  },
+  {
+    name: 'browserwasp',
+    requiredEnvVars: ['BROWSERWASP_API_KEY'],
+    createBrowserProvider: () => browserwasp({ apiKey: process.env.BROWSERWASP_API_KEY! }),
+    // Stealth is always on and the browser always has a display: the adapter warns once and
+    // ignores stealth: false and headless: true.
+    sessionCreateOptions: {
+      region: 'us-east-1',
+      stealth: false,
+      proxies: false,
+      headless: true,
+      viewport: VIEWPORT,
+      recording: false,
     },
   },
 ];
