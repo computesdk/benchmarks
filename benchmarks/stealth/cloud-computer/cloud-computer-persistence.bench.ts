@@ -265,6 +265,9 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           return;
         }
         installToolAvailable = 1;
+        // Not every adapter's writeFile creates parent directories, so make
+        // the project dir first (mirrors populateFilesystem in snapshot.ts).
+        await sandbox!.filesystem.mkdir(projectDir);
         await sandbox!.filesystem.writeFile(`${projectDir}/package.json`, WORKLOAD_PACKAGE_JSON);
         await sandbox!.filesystem.writeFile(`${projectDir}/fingerprint.mjs`, FINGERPRINT_SCRIPT);
         await sandbox!.filesystem.writeFile(`${projectDir}/work.mjs`, WORK_SCRIPT);
@@ -283,7 +286,11 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
       measure({ installMs, installToolAvailable, installOk });
     });
 
-    if (installToolAvailable === 1) {
+    // Gate on a successful install, not just an available toolchain: when the
+    // install failed (or the write/timeout path threw) survived can only be 0,
+    // so fingerprint/idle/reattach/verify/work would just waste the idle window.
+    // The capability flags recorded by the install step are still reported.
+    if (installOk === 1) {
       // ── fingerprint (pre-idle) ──────────────────────────────────────────
       await step('fingerprint', async () => {
         const fpStart = performance.now();
@@ -294,12 +301,12 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
             'fingerprint timed out',
           );
           const parsed = parseFingerprint(res.stdout ?? '');
-          if (parsed.error) errorText = `fingerprint: ${parsed.error}`;
+          if (parsed.error) errorText = errorText ?? `fingerprint: ${parsed.error}`;
           fingerprintEntries = parsed.entries;
           fingerprintRootPre = fingerprintRoot(parsed.entries);
           if (res.exitCode !== 0 && !errorText) errorText = `fingerprint exited ${res.exitCode}`;
         } catch (err) {
-          errorText = formatError(err);
+          errorText = errorText ?? formatError(err);
         }
         fingerprintMs = performance.now() - fpStart;
         measure({

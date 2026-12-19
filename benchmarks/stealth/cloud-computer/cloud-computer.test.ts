@@ -133,6 +133,7 @@ assert.equal(tableShorter.covered, false);
 interface FixtureOptions {
   getById?: 'undefined' | 'null' | 'same' | 'changed';
   npmAvailable?: boolean;
+  installFails?: boolean;
   drift?: boolean;
 }
 
@@ -171,7 +172,7 @@ async function runFixture(options: FixtureOptions = {}) {
     if (command === TOOLCHAIN_PROBE_CMD) {
       return { exitCode: options.npmAvailable === false ? 1 : 0, stdout: '', stderr: '' };
     }
-    if (command.includes('npm install')) return { exitCode: 0, stdout: '', stderr: '' };
+    if (command.includes('npm install')) return { exitCode: options.installFails ? 1 : 0, stdout: '', stderr: '' };
     if (command.includes('fingerprint.mjs')) {
       fingerprintCalls += 1;
       return { exitCode: 0, stdout: fingerprintCalls === 1 ? fpOutput(pre) : fpOutput(post), stderr: '' };
@@ -182,12 +183,23 @@ async function runFixture(options: FixtureOptions = {}) {
     return { exitCode: 0, stdout: '', stderr: '' };
   };
 
+  // Track mkdir'd dirs so writeFile can enforce that the parent exists first:
+  // adapters do not create parent directories on write, so a missing mkdir in
+  // the bench must fail the install rather than silently pass the fixture.
+  const createdDirs = new Set<string>();
   const makeSandbox = (id: string) => ({
     sandboxId: id,
     provider: 'fixture',
     filesystem: {
-      mkdir: async () => {},
-      writeFile: async () => {},
+      mkdir: async (dir: string) => {
+        createdDirs.add(dir);
+      },
+      writeFile: async (filePath: string) => {
+        const parent = path.dirname(filePath);
+        if (!createdDirs.has(parent)) {
+          throw new Error(`writeFile before mkdir: ${parent}`);
+        }
+      },
       readFile: async () => '',
       exists: async () => false,
     },
@@ -298,6 +310,23 @@ async function runFixture(options: FixtureOptions = {}) {
   assert.equal(data.idleMs, 0);
   assert.ok(!stepNames.includes('idle'), 'no idle wait without a toolchain');
   assert.deepEqual(stepNames, ['create', 'install', 'destroy']);
+  assert.equal(destroyCount(), 1);
+}
+
+// (g) npm install fails: nothing after install runs, and the install error is
+// what lands in the record (not a later fingerprint/verify error).
+{
+  const { data, stepNames, destroyCount } = await runFixture({ installFails: true });
+  assert.equal(data.installToolAvailable, 1, 'toolchain was available');
+  assert.equal(data.installOk, 0);
+  assert.equal(data.survived, 0);
+  assert.equal(data.idleMs, 0);
+  assert.ok(!stepNames.includes('idle'), 'no idle wait after a failed install');
+  assert.ok(!stepNames.includes('reattach'), 'no reattach after a failed install');
+  assert.ok(!stepNames.includes('verify'), 'no verify after a failed install');
+  assert.ok(!stepNames.includes('work'), 'no work after a failed install');
+  assert.deepEqual(stepNames, ['create', 'install', 'destroy']);
+  assert.match(String(data.error), /npm install exited 1/, 'the install failure is the recorded error');
   assert.equal(destroyCount(), 1);
 }
 
