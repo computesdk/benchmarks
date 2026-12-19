@@ -30,3 +30,8 @@ export const NOW_NS_FN = `now_ns() {
   fi
   printf '%s' "$ns"
 }`;
+
+/** Run optional setup outside the timer and propagate a failed operation. */
+export function timed(script: string, setup = ''): string {
+  return `${NOW_NS_FN}; ${setup && `${setup}; `}start=$(now_ns); ${script}; rc=$?; end=$(now_ns); echo "NS=$((end-start))"; exit $rc`;
+}
