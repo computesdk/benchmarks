@@ -132,7 +132,7 @@ export const providers: ProviderConfig[] = [
     // workflows unset E2B_SANDBOX_URL in the bead leg.
     name: 'bead',
     requiredEnvVars: ['BEAD_API_KEY'],
-    createCompute: () => bead({ apiKey: process.env.BEAD_API_KEY! }),
+    createCompute: () => bead({ apiKey: process.env.BEAD_API_KEY!, domain: process.env.BEAD_DOMAIN }),
   },
   {
     name: 'blaxel',

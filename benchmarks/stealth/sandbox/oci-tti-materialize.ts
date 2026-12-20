@@ -17,7 +17,7 @@
  *   pnpm materialize:oci-tti --provider vercel --image-ref <pushed-vcr-ref>
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, writeFileSync as writeFile, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -229,6 +229,41 @@ const MATERIALIZERS: Record<string, () => Promise<{ ref: string; note?: string }
   async e2b() {
     needEnv('E2B_API_KEY');
     return { ref: await buildE2bStyle({ apiKey: process.env.E2B_API_KEY! }) };
+  },
+  async bead() {
+    needEnv('BEAD_API_KEY');
+    const cli = process.env.BEAD_CLI_PATH ?? 'bead';
+    const domain = process.env.BEAD_DOMAIN || 'bead.run';
+    const result = spawnSync(
+      cli,
+      ['template', 'create', ARTIFACT_NAME, '--from-image', REFERENCE_IMAGE],
+      { encoding: 'utf8', env: { ...process.env, BEAD_CONTROL_URL: process.env.BEAD_CONTROL_URL || `https://api.${domain}` } },
+    );
+    if (result.error) {
+      throw new Error(`could not run the bead CLI (${(result.error as NodeJS.ErrnoException).code ?? 'spawn failed'})`);
+    }
+    if (result.status !== 0) {
+      const stderr = result.stderr?.trim();
+      const httpStatus = stderr?.match(/\bHTTP ([45]\d{2})\b/)?.[1];
+      if (stderr) {
+        // Image import can emit arbitrary guest output. Print only known CLI diagnostics.
+        const safeLines = [
+          `pulling ${REFERENCE_IMAGE}`,
+          'installing system packages',
+          'starting the image',
+          `capturing ${ARTIFACT_NAME}`,
+          'image-import: out of disk space: choose a larger --size',
+        ];
+        const lines = stderr.split(/\r?\n/);
+        const diagnostics = safeLines.filter((line) => lines.includes(line));
+        for (const line of diagnostics) console.error(`[bead CLI] ${line}`);
+        if (lines.length > diagnostics.length) console.error('[bead CLI] Additional stderr omitted');
+      }
+      throw new Error(`bead template create failed (${result.signal ?? result.status})${httpStatus ? `; HTTP ${httpStatus}` : ''}`);
+    }
+    const ref = result.stdout.trim();
+    if (!ref || /\s/.test(ref)) throw new Error('bead template create returned an invalid template id');
+    return { ref, note: 'built with bead template create --from-image' };
   },
   async mosaic() {
     needEnv('MOSAIC_API_URL', 'MOSAIC_API_TOKEN');
