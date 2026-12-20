@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { DAYTONA_IMAGE_NAME } from '../../sandbox/daytona-options.js';
+import { DAYTONA_IDLE_EXPIRY_DISABLED, DAYTONA_IMAGE_NAME, daytonaSoakSandboxOptions } from '../../sandbox/daytona-options.js';
 import type { TaskContext } from '@benchsdk/runner';
 import type { ProviderConfig } from './types.js';
 import { getCiSandboxOptions } from './resource-options.js';
@@ -30,6 +30,7 @@ for (const [key, value] of Object.entries(PROVIDER_SIZE_OPTIONS.mosaic.xlarge!))
 for (const registry of [publicProviders, stealthProviders, reliabilityProviders]) {
   const options = registry.find((p) => p.name === 'daytona')!.sandboxOptions!;
   assert.equal(options.templateId, DAYTONA_IMAGE_NAME);
+  assert.equal(options.cpuType, 'zen3');
   assert.equal('image' in options, false);
   assert.deepEqual(options.resources, { cpu: 4, cpuMax: 4, memory: 16, memoryMax: 16, disk: 20, diskMax: 20 });
   for (const key of ['snapshotId', 'autoStopInterval', 'autoDeleteInterval', 'autoArchiveInterval']) {
@@ -52,12 +53,26 @@ const daytonaOptions = stealthProviders.find((p) => p.name === 'daytona')!.sandb
 const sourceOptions: Record<string, any> = { ...daytonaOptions, envs: { TOKEN: 'captured' }, env: { NATIVE: 'captured' }, volumes: [], persistent: true };
 const restored = buildRestoreOptions(sourceOptions, 'snap-v2', 'daytona');
 assert.deepEqual(restored, { timeout: lease, lifecyclePolicy: daytonaOptions.lifecyclePolicy, snapshotId: 'snap-v2' });
+assert.equal('cpuType' in restored, false, 'snapshot restore must not resend cpuType');
 assert.ok(sourceOptions.resources, 'restoring must not mutate the source options');
+assert.equal(sourceOptions.cpuType, 'zen3', 'restoring must not mutate the source cpuType');
 assert.deepEqual(buildRestoreOptions({ resources: { cpu: 2 } }, 'snap-other', 'other'), { resources: { cpu: 2 }, snapshotId: 'snap-other' });
+
+const soakDaytona = daytonaSoakSandboxOptions(daytonaOptions);
+assert.equal(soakDaytona.cpuType, 'zen3');
+assert.equal(soakDaytona.lifecyclePolicy.idleExpirySeconds, DAYTONA_IDLE_EXPIRY_DISABLED);
+assert.equal('onIdleTimeout' in soakDaytona.lifecyclePolicy, false);
+assert.equal(soakDaytona.lifecyclePolicy.onTimeout, 'delete');
+assert.equal(daytonaOptions.lifecyclePolicy.idleExpirySeconds, 900, 'soak options must not mutate the shared defaults');
 
 const oci = OCI_PARTICIPANTS.daytona.resolve({ artifacts: {} })!;
 assert.equal(oci.sandboxOptions.image, REFERENCE_IMAGE);
 assert.equal(oci.imageRef, REFERENCE_IMAGE);
+assert.equal(oci.sandboxOptions.cpuType, 'zen3');
+assert.equal(oci.sandboxOptions.timeout, lease);
+assert.equal(oci.sandboxOptions.lifecyclePolicy.idleExpirySeconds, 900);
+assert.equal('templateId' in oci.sandboxOptions, false);
+assert.equal('resources' in oci.sandboxOptions, false);
 assert.equal('autoStopInterval' in oci.sandboxOptions, false);
 
 let burstOptions: Record<string, any> | undefined;

@@ -43,6 +43,12 @@ assert.equal(e2b.lifetimeMs, EPOCH);
 assert.equal(e2b.source, "table");
 assert.equal(e2b.maxShorterThanEpoch, false);
 
+// Daytona Starter caps a session at 24h, which is exactly the soak epoch.
+const daytona = soakLifetime("daytona", EPOCH);
+assert.equal(daytona.lifetimeMs, EPOCH);
+assert.equal(daytona.source, "table");
+assert.equal(daytona.maxShorterThanEpoch, false);
+
 // Superserve's fallback cap permits the default 24h epoch plus headroom.
 const superserve = soakLifetime("superserve");
 assert.equal(superserve.lifetimeMs, EPOCH + SOAK_LIFETIME_HEADROOM_MS);
