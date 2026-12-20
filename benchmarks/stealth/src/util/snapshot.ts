@@ -161,6 +161,28 @@ export async function verifyFiles(
 }
 
 /**
+ * Daytona v2 snapshot restore accepts only SNAPSHOT_CREATE_KEYS. `timeout`,
+ * `snapshotId`, and `metadata` are consumed by the ComputeSDK adapter before
+ * that check (`metadata` becomes `labels`). Create-only fields such as
+ * `cpuType`, `resources`, and `templateId` stay on the snapshot and must
+ * not be resent.
+ */
+const DAYTONA_RESTORE_KEYS = new Set([
+  'snapshotId',
+  'timeout',
+  'metadata',
+  'name',
+  'labels',
+  'ports',
+  'lifecyclePolicy',
+  'region',
+  'waitSeconds',
+  'createTimeoutSeconds',
+  'idempotencyKey',
+  'autoDelete',
+]);
+
+/**
  * templateId/image select the boot base for a fresh sandbox; the snapshot
  * replaces them on restore (E2B prefers templateId over snapshotId when both
  * are present, which silently boots the base template instead).
@@ -174,10 +196,10 @@ export function buildRestoreOptions(
   delete restoreOptions.templateId;
   delete restoreOptions.image;
   if (providerName === 'daytona') {
-    // v2 restores the captured resources, environment and mounts. Passing
-    // the source's create-only options causes SNAPSHOT_CREATE_KEYS to reject.
-    for (const key of ['resources', 'envs', 'env', 'volumes', 'persistent']) {
-      delete restoreOptions[key];
+    // v2 restores the captured resources, environment, CPU family and mounts.
+    // Passing the source's create-only options causes SNAPSHOT_CREATE_KEYS to reject.
+    for (const key of Object.keys(restoreOptions)) {
+      if (!DAYTONA_RESTORE_KEYS.has(key)) delete restoreOptions[key];
     }
   }
   return restoreOptions;

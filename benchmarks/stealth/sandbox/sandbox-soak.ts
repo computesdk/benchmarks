@@ -96,6 +96,10 @@ export const SOAK_MAX_LIFETIME_MS: Record<string, number> = {
   superserve: 7 * 24 * 3_600_000,
   miosa: 24 * 3_600_000,
   'run-cloud': 24 * 3_600_000,
+  // Daytona v2 Starter session length is 24h; Team is 48h. The soak requests
+  // the 24h epoch, which both plans accept. `lifetimePlan` only changes the
+  // SDK's declared maxMs and is unnecessary unless a longer epoch is used.
+  daytona: 24 * 3_600_000,
   // Offstage default lifetime is 15 minutes; max is 24 hours.
   offstage: 24 * 3_600_000,
 };

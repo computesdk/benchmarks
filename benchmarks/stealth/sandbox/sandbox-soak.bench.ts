@@ -43,6 +43,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { JsonObject } from '@benchsdk/client';
 import { defineBenchmarkConfig, defineTask, TaskError } from '@benchsdk/runner';
+import { daytonaSoakSandboxOptions } from '../../sandbox/daytona-options.js';
 import { providers } from './providers.js';
 import type { ProviderConfig } from './types.js';
 import {
@@ -185,6 +186,9 @@ function soakParticipant(p: ProviderConfig): ProviderConfig {
   }
   if (p.name === 'miosa') opts.runtime = 'firecracker';
   if (p.name === 'superserve') opts.templateId = 'csdk-node22-1cpu-256mb';
+  // Shared Daytona options delete idle sandboxes after 15 minutes. The soak
+  // writer is detached, so overnight gaps between shifts look idle.
+  if (p.name === 'daytona') Object.assign(opts, daytonaSoakSandboxOptions(opts));
   return { ...p, sandboxOptions: opts };
 }
 
