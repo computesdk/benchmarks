@@ -62,8 +62,8 @@ importers:
         specifier: ^0.1.46
         version: 0.1.46(@computesdk/daytona@1.7.85(@opentelemetry/api@1.10.0)(bufferutil@4.2.0)(utf-8-validate@6.0.6))(@computesdk/e2b@1.7.97)(@computesdk/modal@1.9.54)(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@computesdk/bead':
-        specifier: ^0.1.6
-        version: 0.1.6
+        specifier: ^0.2.0
+        version: 0.2.0
       '@computesdk/beam':
         specifier: ^0.3.48
         version: 0.3.48(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.0.6)
@@ -917,8 +917,8 @@ packages:
   '@computesdk/arker@0.1.46':
     resolution: {integrity: sha512-rCArzrXiLoICHyQL754Ymoa1GLYEO3xvBlqTdDiO+YOfqqmAx3GQK9eg3w/BNbZWPQYmSqlS4S2a7KShE5U1QQ==}
 
-  '@computesdk/bead@0.1.6':
-    resolution: {integrity: sha512-17V5cTGK3oLRbKuwS/1ypNU8G+cQarAS6GzvjmnR/Esp7yd7td4KRy5U1HMyMqsfe7fVUv92PWEkqVqv9CrDCA==}
+  '@computesdk/bead@0.2.0':
+    resolution: {integrity: sha512-+uoEgdaZVRaSbspNVE5RLiGV3k6Z9ohbzjoSXCLtgbInws8i68W+3GvB5XG772dGOrmHbdCXJAYQgbxE3I69eQ==}
 
   '@computesdk/beam@0.3.48':
     resolution: {integrity: sha512-BK+LnkNWqRhBO7gd0Y5wJKrqUtV48tnkW+UxyXmvdjnUDQ0p5n2OMxIxh0HQCYMLKKzFK4fRgB2CVztfeZGjVQ==}
@@ -7081,11 +7081,12 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@computesdk/bead@0.1.6':
+  '@computesdk/bead@0.2.0':
     dependencies:
-      '@computesdk/provider': 2.1.45
-      computesdk: 4.1.39
+      '@computesdk/provider': 2.1.47
+      computesdk: 4.2.0
       e2b: 2.68.0
+      undici: 8.14.1
 
   '@computesdk/beam@0.3.48(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.0.6)':
     dependencies:
