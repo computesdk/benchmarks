@@ -50,6 +50,7 @@ const allTiers = (
  *   sandbox creation time; they run whatever their baseOptions provision.
  */
 export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Record<string, any> | null>>> = {
+  runtime: allTiers((c, m) => ({ vcpus: c, memMiB: m })),
   // --- raw cpu/memory parameters: all four tiers ---
   'run-cloud': allTiers((c, m) => ({ cpu: c, memory: m })),
   // Modal's VM runtime gives the guest one vCPU per core of cpuLimit. Request

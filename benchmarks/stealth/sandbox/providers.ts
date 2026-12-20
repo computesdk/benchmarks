@@ -64,6 +64,7 @@ import { tensorlake } from '@computesdk/tensorlake'
 import { uno } from '@computesdk/uno';
 import { upstash } from '@computesdk/upstash';
 import { vercel } from '@computesdk/vercel';
+import { runtime } from '@computesdk/runtime';
 import type { ProviderConfig } from './types.js';
 
 /**
@@ -97,7 +98,20 @@ export function spritesCompute(options: { user?: string } = {}) {
   return sprites({ apiKey: process.env.SPRITES_TOKEN!, ...options });
 }
 
+/**
+ * Runtime's compute config, shared so a suite can add create options (such as
+ * `user`) without copying the rest of it.
+ */
+export function runtimeCompute(create: { user?: string } = {}) {
+  return runtime({ apiKey: process.env.RUNTIME_API_KEY!, create });
+}
+
 export const providers: ProviderConfig[] = [
+  {
+    name: 'runtime',
+    requiredEnvVars: ['RUNTIME_API_KEY'],
+    createCompute: () => runtimeCompute(),
+  },
   // --- Direct mode (provider SDK packages) ---
   {
     name: 'agent37',
