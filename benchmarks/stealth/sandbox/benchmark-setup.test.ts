@@ -56,6 +56,11 @@ assert.deepEqual(restored, { timeout: lease, lifecyclePolicy: daytonaOptions.lif
 assert.equal('cpuType' in restored, false, 'snapshot restore must not resend cpuType');
 assert.ok(sourceOptions.resources, 'restoring must not mutate the source options');
 assert.equal(sourceOptions.cpuType, 'zen3', 'restoring must not mutate the source cpuType');
+assert.deepEqual(
+  buildRestoreOptions({ ...daytonaOptions, metadata: { run: 'snap-v2' } }, 'snap-v2', 'daytona').metadata,
+  { run: 'snap-v2' },
+  'snapshot restore must keep adapter-consumed metadata',
+);
 assert.deepEqual(buildRestoreOptions({ resources: { cpu: 2 } }, 'snap-other', 'other'), { resources: { cpu: 2 }, snapshotId: 'snap-other' });
 
 const soakDaytona = daytonaSoakSandboxOptions(daytonaOptions);

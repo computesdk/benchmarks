@@ -161,14 +161,16 @@ export async function verifyFiles(
 }
 
 /**
- * Daytona v2 snapshot restore accepts only SNAPSHOT_CREATE_KEYS. `timeout`
- * and `snapshotId` are consumed by the ComputeSDK adapter before that check.
- * Create-only fields such as `cpuType`, `resources`, and `templateId` stay
- * on the snapshot and must not be resent.
+ * Daytona v2 snapshot restore accepts only SNAPSHOT_CREATE_KEYS. `timeout`,
+ * `snapshotId`, and `metadata` are consumed by the ComputeSDK adapter before
+ * that check (`metadata` becomes `labels`). Create-only fields such as
+ * `cpuType`, `resources`, and `templateId` stay on the snapshot and must
+ * not be resent.
  */
 const DAYTONA_RESTORE_KEYS = new Set([
   'snapshotId',
   'timeout',
+  'metadata',
   'name',
   'labels',
   'ports',
