@@ -288,3 +288,25 @@ export function inProjectDirCmd(projectDir: string, script: string): string {
 export function installCmd(projectDir: string): string {
   return `cd '${projectDir}' && npm install --no-audit --no-fund --loglevel=error`;
 }
+
+const INSTALL_STDERR_MAX = 240;
+
+/**
+ * Formats an install failure for the task record, preserving the
+ * `npm install exited <code>` prefix and appending a bounded, single-line
+ * stderr excerpt when available. Never throws on missing/non-string stderr.
+ */
+export function formatInstallFailure(exitCode: number, stderr?: string): string {
+  const base = `npm install exited ${exitCode}`;
+  if (typeof stderr !== 'string') return base;
+  const detail = stderr
+    .replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!detail) return base;
+  const excerpt =
+    detail.length > INSTALL_STDERR_MAX
+      ? `${detail.slice(0, INSTALL_STDERR_MAX - 1).trimEnd()}…`
+      : detail;
+  return `${base}: ${excerpt}`;
+}
