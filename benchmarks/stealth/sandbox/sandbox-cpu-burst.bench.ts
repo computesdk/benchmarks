@@ -115,8 +115,8 @@ const providerSpecific = (
 });
 
 const CPU_BURST_RESOURCE_OPTIONS: Record<string, CpuBurstResourceSpec> = {
-  // Runtime Max: 1 vCPU, with the 4 GB a Max vCPU comes with.
-  runtime: standard({ vcpus: 1, memoryGB: 4, cpu: 'max' }),
+  // Runtime Max (its AMD Zen 5 cpu class): 1 vCPU / 2 GiB, the profile's shape.
+  runtime: standard({ vcpus: 1, memoryGB: (2048 * 1024 * 1024) / 1e9, cpu: 'max' }),
   'run-cloud': standard({ cpu: 1, memory: 2048 }),
   beam: standard({ cpu: 1, memory: 2048 }),
   blaxel: standard({ memory: 2048 }),

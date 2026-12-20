@@ -50,10 +50,11 @@ const allTiers = (
  *   sandbox creation time; they run whatever their baseOptions provision.
  */
 export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Record<string, any> | null>>> = {
-  // Runtime sizes per create (vcpu, memoryGB). Its `max` cpu class, its fastest
-  // vCPUs (AMD Zen 5), is sold to any customer at one price per vCPU with 4 GB
-  // (10^9 bytes) of memory each, so every tier gets the tier's vCPUs and that memory.
-  runtime: allTiers((c) => ({ vcpus: c, memoryGB: 4 * c, cpu: 'max' })),
+  // Runtime sizes per create (vcpu, memoryGB in 10^9 bytes, fractions taken), so
+  // each tier is its exact vCPUs and MiB (2048 MiB = 2.147483648 GB), on its `max`
+  // cpu class: its fastest vCPUs (AMD Zen 5), sold to any customer at one price
+  // per vCPU with 2 to 4 GB each.
+  runtime: allTiers((c, m) => ({ vcpus: c, memoryGB: (m * 1024 * 1024) / 1e9, cpu: 'max' })),
   // --- raw cpu/memory parameters: all four tiers ---
   'run-cloud': allTiers((c, m) => ({ cpu: c, memory: m })),
   // Modal's VM runtime gives the guest one vCPU per core of cpuLimit. Request

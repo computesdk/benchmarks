@@ -131,7 +131,7 @@ export const config = defineBenchmarkConfig({
 // Note: lightning is sized via LIGHTNING_INSTANCE_TYPE=cpu-8 (8 vCPU / 16 GiB), applied on
 // the provider factory in providers.ts — the SDK ignores an instanceType passed to create().
 const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
-  runtime:      { vcpus: 8, memoryGB: 32, cpu: 'max' }, // Max: 4 GB per vCPU
+  runtime:      { vcpus: 8, memoryGB: (16384 * 1024 * 1024) / 1e9, cpu: 'max' }, // 8 vCPU / 16 GiB, on Max
   'run-cloud': { cpu: 8, memory: 16384, timeout: 900_000 },
   // archil maps vcpus -> vcpuCount, memoryMiB -> memSizeMiB on the VM create
   // (persistent mode only; ignored on the shared-disk exec path).
