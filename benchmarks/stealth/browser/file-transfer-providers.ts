@@ -2,6 +2,7 @@ import { unzipSync } from 'fflate';
 import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
+import { browserwasp } from '@computesdk/browserwasp';
 import { cloudbrowser } from '@computesdk/cloudbrowser';
 import { codewireBrowser } from '@computesdk/codewire-browser';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
@@ -18,10 +19,11 @@ import type { ConcurrentProviderConfig } from './concurrent-types.js';
 /**
  * File-transfer provider configurations.
  *
- * Same 12 browser providers as concurrent-providers.ts (anchorbrowser,
- * browserbase, browseruse, codewire-browser, hyperbrowser, kernel, mosaic,
- * notte, outcrawl, steel, styne, tilion) with the same 1920x1080 viewport. On
- * top of that, each provider can expose
+ * Same browser providers as concurrent-providers.ts (anchorbrowser,
+ * browserbase, browseruse, browserwasp, cloudbrowser, codewire-browser,
+ * hyperbrowser, kernel, mosaic, notte, outcrawl, platinum-browser, steel,
+ * styne, tilion) with the same 1920x1080 viewport. On top of that, each
+ * provider can expose
  * hooks that let the benchmark retrieve downloaded bytes when the remote
  * browser cannot hand them back through playwright:
  *
@@ -32,9 +34,9 @@ import type { ConcurrentProviderConfig } from './concurrent-types.js';
  *     downloads. Enables the `provider-api` mechanism (poll the provider's
  *     own downloads/files API for the file the page triggered).
  *
- * Providers with no hook (codewire-browser, outcrawl, styne) can still pass
- * via the `playwright` mechanism; if that fails the download step records a
- * capability result of unsupported rather than failing the task.
+ * Providers with no hook (browserwasp, codewire-browser, outcrawl, styne) can
+ * still pass via the `playwright` mechanism; if that fails the download step
+ * records a capability result of unsupported rather than failing the task.
  */
 
 export interface RetrievedFile {
@@ -470,5 +472,24 @@ export const fileTransferProviders: FileTransferProviderConfig[] = [
     downloadBehavior: { behavior: 'allow', downloadPath: TILION_DOWNLOAD_DIR },
     fetchRemoteFile: tilionFetchRemoteFile,
     fetchSessionDownloads: tilionFetchSessionDownloads,
+  },
+  {
+    name: 'browserwasp',
+    requiredEnvVars: ['BROWSERWASP_API_KEY'],
+    createBrowserProvider: () => browserwasp({ apiKey: process.env.BROWSERWASP_API_KEY! }),
+    // Stealth is always on and the browser always has a display: the adapter warns once and
+    // ignores stealth: false and headless: true.
+    // The adapter does not support saveDownloads yet (ignored with a warning) and
+    // exposes no provider-side download or remote-fs hook, so only the `playwright`
+    // download mechanism can apply — the download step records downloadSupported = 0
+    // when it does not.
+    sessionCreateOptions: {
+      region: 'us-east-1',
+      stealth: false,
+      proxies: false,
+      headless: true,
+      viewport: VIEWPORT,
+      recording: false,
+    },
   },
 ];
