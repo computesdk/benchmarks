@@ -2,6 +2,12 @@ name: AI Gateway Benchmark
 
 # computesdk:secrets=NSC_TOKEN
 # computesdk:secrets-env=declared
+# Keys an organization running this from its own vault may hold (node benchmarks/scripts/workflow-secret-names.mjs):
+# computesdk:secrets=ANTHROPIC_API_KEY, BENCHMARKS_PLATFORM_API_KEY, BLAZERAIL_API_KEY, CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID
+# computesdk:secrets=CLOUDFLARE_AI_GATEWAY_GATEWAY_ID, CLOUDFLARE_AI_GATEWAY_TOKEN, CONCENTRATE_AI_GATEWAY_API_KEY
+# computesdk:secrets=GEMINI_API_KEY, KIMI_API_KEY, LLMAPI_API_KEY, LLM_GATEWAY_API_KEY, NEON_AI_GATEWAY_BASE_URL
+# computesdk:secrets=NEON_AI_GATEWAY_TOKEN, NGROK_AI_GATEWAY_API_KEY, NOVITA_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY
+# computesdk:secrets=PYDANTIC_AI_GATEWAY_API_KEY, VERCEL_AI_GATEWAY_API_KEY
 
 on:
   push:
@@ -164,7 +170,16 @@ jobs:
             echo "NSC_DOCKER_LOGIN=1" >> "$GITHUB_ENV"
             echo "NSC_CONTAINER_REGISTRY=nscr.io" >> "$GITHUB_ENV"
           fi
+          # Without Namespace credentials (a fork of this repo running in an
+          # organization's own ComputeSDK Actions) skip nscloud-setup;
+          # load-vault-secrets.sh then reads that organization's vault keys.
+          if [ -f /var/run/nsc/token.json ] || [ -n "${NSC_TOKEN_FILE:-}" ] || [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            echo "NSC_AVAILABLE=1" >> "$GITHUB_ENV"
+          else
+            echo "NSC_AVAILABLE=0" >> "$GITHUB_ENV"
+          fi
       - uses: namespacelabs/nscloud-setup@v0
+        if: env.NSC_AVAILABLE != '0'
       - name: Install dependencies
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then

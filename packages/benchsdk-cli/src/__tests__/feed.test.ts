@@ -486,6 +486,30 @@ describe('bench run-again', () => {
     expect(stdoutJson(result)).toEqual(accepted);
   });
 
+  // Just me: the body names the scope (and a provider when the org has
+  // several); without --just-me nothing changes; --provider alone is a mistake.
+  it('--just-me POSTs scope self, with --provider when given', async () => {
+    cli.routes['POST /benchmarks/daily-x/run-again'] = () => ({
+      status: 202,
+      body: { ...accepted, scope: 'self', provider: 'blaxel' },
+    });
+    const result = await cli.invoke(['run-again', 'daily-x', '--just-me']);
+    expect(result.exitCode).toBe(0);
+    expect(cli.requests[0].body).toEqual({ scope: 'self' });
+    expect(result.stdout).toContain('Just me (blaxel) run of daily-x (sandbox) requested');
+    expect(result.stdout).toContain('Only your organization sees it');
+
+    await cli.invoke(['run-again', 'daily-x', '--just-me', '--provider', 'blaxel', '--json']);
+    expect(cli.requests.at(-1)?.body).toEqual({ scope: 'self', provider: 'blaxel' });
+  });
+
+  it('refuses --provider without --just-me before calling the platform', async () => {
+    const result = await cli.invoke(['run-again', 'daily-x', '--provider', 'blaxel']);
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain('--provider only applies with --just-me');
+    expect(cli.requests).toHaveLength(0);
+  });
+
   it('prints a human line with the runAgainId and the status command', async () => {
     cli.routes['POST /benchmarks/daily-x/run-again'] = () => ({ status: 202, body: accepted });
     const result = await cli.invoke(['run-again', 'daily-x']);
@@ -636,6 +660,23 @@ describe('bench run-again status', () => {
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain('daily-x (sandbox): run again available');
     expect(result.stdout).toContain('0/1');
+  });
+
+  it('prints the Just me quota when the platform reports one', async () => {
+    cli.routes['GET /benchmarks/daily-x/run-again'] = () => ({
+      body: {
+        ...state,
+        justMe: {
+          available: true,
+          disabledReason: null,
+          provider: 'blaxel',
+          providers: ['blaxel'],
+          quota: { day: '2026-11-06', used: 3, limit: 20, resetsAt: '2026-11-07T00:00:00.000Z' },
+        },
+      },
+    });
+    const result = await cli.invoke(['run-again', 'status', 'daily-x']);
+    expect(result.stdout).toContain('Just me (blaxel): available, 3/20 used');
   });
 
   it('prints a benchmark with no daily category and its disabledReason', async () => {

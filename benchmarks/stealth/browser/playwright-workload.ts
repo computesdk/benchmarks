@@ -13,6 +13,7 @@ import { withTimeout } from '../src/util/timeout.js';
 import type { ActionResult, ActionType } from './playwright-types.js';
 import { safeError } from './playwright-providers.js';
 import { installNavigationRecovery } from '../../browser/navigation-recovery.js';
+import { isArticleLink } from '../../browser/wikipedia.js';
 
 const LOOPS_PER_SESSION = 5;
 export const ACTIONS_PER_SESSION = LOOPS_PER_SESSION * 10;
@@ -59,8 +60,7 @@ export async function firstArticleLink(page: Page): Promise<ElementHandle> {
   const links = await page.$$(ARTICLE_LINK_SELECTOR);
   for (const link of links) {
     const href = await link.getAttribute('href');
-    const match = href?.match(/\/wiki\/([^#]*)/);
-    if (match && !match[1].includes(':')) return link;
+    if (isArticleLink(href)) return link;
   }
   throw new Error('No article body link found on page');
 }
@@ -88,11 +88,11 @@ export async function runActionLoop(page: Page, url: string, actions: ActionResu
       ['waitForSelector', () => recovery.waitForSelector('#firstHeading')],
     ];
     for (let loop = 0; loop < LOOPS_PER_SESSION; loop++) {
-      let clickFailed = false;
+      let skipReason: string | undefined;
       for (const [offset, [type, operation]] of operations.entries()) {
         const index = loop * operations.length + offset + 1;
-        if (clickFailed && offset >= 5) {
-          record({ index, type, durationMs: 0, success: false, error: 'skipped: click failed' });
+        if (skipReason) {
+          record({ index, type, durationMs: 0, success: false, error: `skipped: ${skipReason}` });
           continue;
         }
         const start = performance.now();
@@ -114,7 +114,8 @@ export async function runActionLoop(page: Page, url: string, actions: ActionResu
             diag = ` [url=${page.url()}${status} title=${JSON.stringify(title)}${body ? ` body=${JSON.stringify(body)}` : ''}]`;
           } catch { /* page may be gone */ }
           record({ index, type, durationMs: performance.now() - start, success: false, error: safeError(error) + diag });
-          if (offset === 4) clickFailed = true;
+          if (offset === 4) skipReason = 'click failed';
+          else if (offset === 5) skipReason = 'clicked page waitForSelector failed';
         }
       }
     }

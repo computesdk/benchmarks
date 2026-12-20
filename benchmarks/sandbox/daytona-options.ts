@@ -10,6 +10,8 @@ export const DAYTONA_IMAGE_NAME = 'csdk-node22-v2';
 export function daytonaSandboxOptions() {
   return {
     templateId: DAYTONA_IMAGE_NAME,
+    // Daytona lets callers choose the CPU family; pin it so runs compare like-for-like.
+    cpuType: 'zen3',
     resources: { cpu: 4, cpuMax: 4, memory: 16, memoryMax: 16, disk: 20, diskMax: 20 },
     // Snapshot and filesystem workloads can exceed v2's five-minute default.
     // Suites with their own lifetime (CI deadlines, soak) override timeout.

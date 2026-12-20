@@ -12,7 +12,7 @@ export interface SizeTemplate {
   memoryMib: number;
 }
 
-export type SizeTemplateProvider = 'superserve' | 'novita';
+export type SizeTemplateProvider = 'superserve' | 'novita' | 'lumicage';
 
 const tierName = (vcpu: number, memoryMib: number) => `csdk-node22-${vcpu}cpu-${memoryMib / 1024}gb`;
 const tier = (vcpu: number, memoryMib: number): SizeTemplate => ({
@@ -43,6 +43,14 @@ export const SIZE_TEMPLATES: Record<SizeTemplateProvider, Record<MarketSize, Siz
     medium: tier(2, 4096),
     large: tier(4, 8192),
     xlarge: LEGACY_XLARGE,
+  },
+  // LumiCage sizes at template build (cpuCount/memoryMB, E2B-compatible API);
+  // Pro plan supports up to 8 vCPU / 16 GiB.
+  lumicage: {
+    small: tier(1, 2048),
+    medium: tier(2, 4096),
+    large: tier(4, 8192),
+    xlarge: tier(8, 16384),
   },
 };
 

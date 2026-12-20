@@ -47,6 +47,7 @@ import { providers } from './providers.js';
 import type { ProviderConfig } from './types.js';
 import {
   CHAIN_FILE,
+  DAY_CHECK_REREAD_DELAY_MS,
   SOAK_CHECK_INTERVAL_MS,
   SOAK_EPOCH_MS,
   SOAK_ROLLOVER_CREATE_DELAY_MS,
@@ -61,7 +62,7 @@ import {
   freshState,
   soakLifetime,
   declaredLifetime,
-  launchWriterCmd,
+  launchWriter,
   writerAliveCmd,
   readState,
   stateFilePath,
@@ -175,12 +176,6 @@ function soakParticipant(p: ProviderConfig): ProviderConfig {
   opts.timeout = lifetime.lifetimeMs;
   // Briq refuses create-time timeout; its idle sleep window is the provider bound.
   if (p.name === 'briq') delete opts.timeout;
-  // Archil persistent VMs carry a shared 900s maxTtlSeconds (providers.ts),
-  // which wins over `timeout`; drop it so the box lives through the shift.
-  if (p.name === 'archil' && opts.maxTtlSeconds !== undefined) {
-    delete opts.maxTtlSeconds;
-    opts.timeout ??= lifetime.lifetimeMs;
-  }
   // Sandbox0 carries a shared 900s hardTtl (providers.ts) that outranks
   // `timeout` in the adapter; set both claim TTLs to the soak lifetime.
   if (p.name === 'sandbox0') {
@@ -358,7 +353,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     const workdir = await resolveWorkdir(sandbox, createTimeout);
     state.workdir = workdir;
     await uploadWriter(sandbox, workdir);
-    await sandbox.runCommand(launchWriterCmd(workdir), { timeout: createTimeout });
+    await launchWriter(sandbox, workdir, createTimeout, provider);
     await waitForChain(sandbox, workdir);
     writeState(stateFile, state);
   }
@@ -382,6 +377,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     dayCheckHandle = handle;
     if (handle.sandboxId !== state.sandboxId) return 'sandbox-id-changed';
     const startLines = state.verifiedLines;
+    let reread = false;
     for (let i = 0; i < DAY_CHECK_MAX_TAILS; i++) {
       const res = await withTimeout(
         handle.runCommand(tailCmd(state.workdir!, state.verifiedLines + 1), { timeout: TICK_TIMEOUT_MS - 5_000 }),
@@ -406,7 +402,10 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         // A reboot or a restore kills the detached writer: the chain stops
         // growing and its head falls behind the guest clock.
         const lagging = v.lastTs > 0 && v.guestNowS - v.lastTs > TICK_LAG_S;
-        return dayCheckLines === 0 || lagging ? 'writer-stalled' : 'survived';
+        if (dayCheckLines > 0 && !lagging) return 'survived';
+        if (reread) return 'writer-stalled';
+        reread = true;
+        await sleep(DAY_CHECK_REREAD_DELAY_MS);
       }
     }
     return 'writer-stalled';
@@ -431,6 +430,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     }
 
     // 3. Epoch rollover: retire the ~24h-old box and start a fresh chain.
+    let waitedCreateDelay = false;
     if (Date.now() - Date.parse(state.epochStartedAt) >= SOAK_EPOCH_MS - SOAK_ROLLOVER_SLACK_MS) {
       await step(
         'epoch-rollover',
@@ -459,14 +459,23 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           // Carry still-pending orphans across the epoch reset — otherwise
           // freshState drops them and the leak becomes invisible again.
           const carriedOrphans = [...orphanIds()];
-          const retired = state.sandboxId !== null;
           state = freshState(state.epochIndex + 1);
           state.orphanedSandboxIds = carriedOrphans;
           writeState(stateFile, state);
-          if (retired) await sleep(SOAK_ROLLOVER_CREATE_DELAY_MS);
+          if (SOAK_ROLLOVER_CREATE_DELAY_MS > 0) {
+            await sleep(SOAK_ROLLOVER_CREATE_DELAY_MS);
+            waitedCreateDelay = true;
+          }
         },
         { reportConcurrency: false },
       );
+    }
+
+    // Apply the same create delay when starting a fresh epoch without a
+    // rollover (e.g. a brand-new provider's Day 1 shift), so tomorrow's 24h
+    // check still lands ~10 min before a strict 24h provider cap.
+    if (!state.sandboxId && !waitedCreateDelay && SOAK_ROLLOVER_CREATE_DELAY_MS > 0) {
+      await sleep(SOAK_ROLLOVER_CREATE_DELAY_MS);
     }
 
     // 4. Attach: reattach to the persisted sandbox, or respawn when the box
@@ -528,7 +537,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         state.headHash = '';
         state.headTs = 0;
         await uploadWriter(sandbox, state.workdir);
-        await sandbox.runCommand(launchWriterCmd(state.workdir), { timeout: createTimeout });
+        await launchWriter(sandbox, state.workdir, createTimeout, provider);
         await waitForChain(sandbox, state.workdir);
       }
       // Reap ids earlier shifts replaced but could not destroy — persisted
@@ -570,7 +579,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         return;
       }
       state.writerRestarts++;
-      await sandbox!.runCommand(launchWriterCmd(state.workdir!), { timeout: createTimeout });
+      await launchWriter(sandbox!, state.workdir!, createTimeout, provider);
       await waitForChain(sandbox!, state.workdir!);
       writeState(stateFile, state);
     });

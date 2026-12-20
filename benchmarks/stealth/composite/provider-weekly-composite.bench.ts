@@ -255,6 +255,27 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
       windowEnd: DAYS[DAYS.length - 1],
       hasData,
       dailyComposites: week.dailyComposites,
+      // Each counted day's composite by its UTC date: the platform's daily composite.
+      dailyByDay: Object.fromEntries(
+        DAYS.flatMap((day, i) => (week.dailyByIndex[i] == null ? [] : [[day, week.dailyByIndex[i]]])),
+      ),
+      // What each day's composite is made of: the run page's Daily section.
+      // (Plain numbers and strings; the optional zeroFilled only types as non-JSON.)
+      dailyBreakdown: {
+        days: Object.fromEntries(
+          DAYS.flatMap((day, i) => {
+            const detail = week.dailyDetailByIndex[i];
+            if (!detail) return [];
+            return [[day, sandbox ? { groups: detail.groups, benchmarks: detail.benchmarks } : { benchmarks: detail.benchmarks }]];
+          }),
+        ),
+        ...(sandbox
+          ? {
+              groups: week.groupScores,
+              benchmarkGroups: Object.fromEntries(week.benchmarks.map((bench) => [bench.slug, bench.group])),
+            }
+          : {}),
+      } as unknown as JsonObject,
       weeklyComposite: aggregate.weeklyComposite ?? 0,
       daysWithData: aggregate.daysWithData,
       daysExcluded: aggregate.daysExcluded,

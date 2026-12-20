@@ -1,9 +1,14 @@
+import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
+import { cloudbrowser } from '@computesdk/cloudbrowser';
+import { codewireBrowser } from '@computesdk/codewire-browser';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
 import { kernel } from '@computesdk/kernel';
+import { mosaic } from '../../browser/mosaic-provider.js';
 import { notte } from '@computesdk/notte';
 import { outcrawl } from '@computesdk/outcrawl';
+import { platinumBrowser } from '@computesdk/platinum-browser';
 import { steel } from '@computesdk/steel';
 import { styneBrowser } from '@computesdk/styne-browser';
 import { tilion } from '@computesdk/tilion';
@@ -20,7 +25,7 @@ export interface SessionPersistenceProviderConfig {
 /**
  * Session persistence benchmark provider configurations.
  *
- * Same seven browser-agent providers as browser-concurrency, but sessions are
+ * Same browser-agent providers as browser-concurrency, but sessions are
  * created with `keepAlive: true`: the benchmark measures whether a session
  * survives a client disconnect, which is the flag providers expose for it.
  * Providers that reject the option are retried without it at create time and
@@ -30,6 +35,19 @@ const VIEWPORT = { width: 1920, height: 1080 };
 
 export const sessionPersistenceProviders: SessionPersistenceProviderConfig[] = [
   {
+    name: 'anchorbrowser',
+    requiredEnvVars: ['ANCHORBROWSER_API_KEY'],
+    createBrowserProvider: () => anchorbrowser({
+      apiKey: process.env.ANCHORBROWSER_API_KEY!,
+    }),
+    sessionCreateOptions: {
+      stealth: false,
+      proxies: false,
+      viewport: VIEWPORT,
+      keepAlive: true,
+    },
+  },
+  {
     name: 'browserbase',
     requiredEnvVars: ['BROWSERBASE_API_KEY', 'BROWSERBASE_PROJECT_ID'],
     createBrowserProvider: () => browserbase({
@@ -37,7 +55,8 @@ export const sessionPersistenceProviders: SessionPersistenceProviderConfig[] = [
       projectId: process.env.BROWSERBASE_PROJECT_ID!,
     }),
     sessionCreateOptions: {
-      region: 'us-west-2',
+      size: 'xlarge',
+      region: 'us-east-1',
       stealth: false,
       proxies: false,
       headless: true,
@@ -53,6 +72,39 @@ export const sessionPersistenceProviders: SessionPersistenceProviderConfig[] = [
     createBrowserProvider: () => browseruse({
       apiKey: process.env.BROWSER_USE_API_KEY!,
     }),
+    sessionCreateOptions: {
+      stealth: false,
+      proxies: false,
+      headless: true,
+      viewport: VIEWPORT,
+      keepAlive: true,
+    },
+  },
+  {
+    name: 'cloudbrowser',
+    requiredEnvVars: ['CLOUDBROWSER_API_KEY'],
+    createBrowserProvider: () => cloudbrowser({
+      apiKey: process.env.CLOUDBROWSER_API_KEY!,
+    }),
+    // CDP-only provider (chromium.connectOverCDP). The adapter models neither
+    // stealth nor proxies and honours only keepAlive — it warns once per option
+    // it drops. They are passed anyway so the enrollment matches every other
+    // provider and the bench records the resulting capability outcome.
+    sessionCreateOptions: { stealth: false, proxies: false, headless: true, viewport: VIEWPORT, keepAlive: true },
+  },
+  {
+    name: 'codewire-browser',
+    requiredEnvVars: ['CODEWIRE_API_KEY'],
+    createBrowserProvider: () => codewireBrowser({
+      apiKey: process.env.CODEWIRE_API_KEY!,
+      // organizationId and apiUrl fall back to CODEWIRE_ORGANIZATION_ID /
+      // CODEWIRE_ORG_ID and CODEWIRE_API_URL / CODEWIRE_SERVER_URL inside the
+      // adapter, so they are only passed when set explicitly here.
+      ...(process.env.CODEWIRE_ORGANIZATION_ID ? { organizationId: process.env.CODEWIRE_ORGANIZATION_ID } : {}),
+    }),
+    // CDP-only provider (chromium.connectOverCDP). keepAlive: true keeps the
+    // session (and its TTL default of 3600s) alive across the client
+    // disconnect the benchmark measures.
     sessionCreateOptions: {
       stealth: false,
       proxies: false,
@@ -91,6 +143,19 @@ export const sessionPersistenceProviders: SessionPersistenceProviderConfig[] = [
     },
   },
   {
+    name: 'mosaic',
+    requiredEnvVars: ['MOSAIC_API_TOKEN'],
+    createBrowserProvider: () => mosaic({
+      apiKey: process.env.MOSAIC_API_TOKEN!,
+      baseUrl: process.env.MOSAIC_API_URL,
+    }),
+    sessionCreateOptions: {
+      headless: true,
+      viewport: VIEWPORT,
+      keepAlive: true,
+    },
+  },
+  {
     name: 'notte',
     requiredEnvVars: ['NOTTE_API_KEY'],
     createBrowserProvider: () => notte({
@@ -118,6 +183,17 @@ export const sessionPersistenceProviders: SessionPersistenceProviderConfig[] = [
       viewport: VIEWPORT,
       keepAlive: true,
     },
+  },
+  {
+    name: 'platinum-browser',
+    requiredEnvVars: ['PLATINUM_API_KEY'],
+    createBrowserProvider: () => platinumBrowser({
+      apiKey: process.env.PLATINUM_API_KEY!,
+      // apiUrl falls back to PLATINUM_API_URL inside the adapter.
+    }),
+    // CDP-only provider (chromium.connectOverCDP); proxies/stealth/headless/
+    // viewport/keepAlive are all modelled natively.
+    sessionCreateOptions: { stealth: false, proxies: false, headless: true, viewport: VIEWPORT, keepAlive: true },
   },
   {
     name: 'steel',

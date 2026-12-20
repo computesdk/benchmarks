@@ -106,6 +106,8 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   // --- 'image': create() takes the OCI ref directly ---
   'run-cloud': { mechanism: 'image', resolve: image({ templateId: REFERENCE_IMAGE }) },
   arker: { mechanism: 'image', resolve: image() },
+  // Sprites S2: create({ image }) -> config.image_url (needs the org's custom-images feature).
+  sprites: { mechanism: 'image', resolve: image() },
   // groundbox turns a public Docker image into a disk at create.
   groundbox: { mechanism: 'image', resolve: image() },
   // tangle's create() sends `image` as its `environment` (a container image ref).
@@ -127,12 +129,26 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   daytona: { mechanism: 'image', resolve: image() },
   // givemeanode requires a digest-pinned ref — resolved by the materialize script.
   sfcompute: { mechanism: 'image', resolve: artifact('sfcompute', (ref) => ({ image: ref })) },
+  // boxlite's create() boots an OCI `image` ref directly.
+  boxlite: { mechanism: 'image', resolve: image() },
+  // codewire's create() boots an OCI container `image` ref directly.
+  codewire: { mechanism: 'image', resolve: image() },
   // buddy maps image → its `os` field; only the two Ubuntu refs are valid,
   // which is all REFERENCE_IMAGE needs.
   buddy: { mechanism: 'image', resolve: image() },
   isorun: { mechanism: 'image', resolve: image() },
+  // lithosbox's create() boots an OCI `image` ref directly.
+  lithosbox: { mechanism: 'image', resolve: image() },
   microsandbox: { mechanism: 'image', resolve: image() },
   miosa: { mechanism: 'image', resolve: image() },
+  // platinum's create() maps `image` to image.base_image (built in the org on
+  // first use, then cached).
+  platinum: { mechanism: 'image', resolve: image() },
+  // kedge's create() accepts an OCI `image` ref on supported hosts.
+  kedge: { mechanism: 'image', resolve: image() },
+  // buildpulse's create() takes a public container image ref as `image` (built
+  // once per organization and region, then reused).
+  buildpulse: { mechanism: 'image', resolve: image() },
   // modal resolves templateId → images.fromRegistry (built + cached server-side).
   modal: {
     mechanism: 'image',
@@ -140,7 +156,6 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   },
 
   namespace: { mechanism: 'image', resolve: image() },
-  neevcloud: { mechanism: 'image', resolve: image() },
   // northflank maps image → deployment.external.imagePath.
   northflank: { mechanism: 'image', resolve: image() },
   // promigence builds a snapshot from the image on first create, then reuses it.
@@ -165,7 +180,7 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   codesandbox: { mechanism: 'template', resolve: artifact('codesandbox', (ref) => ({ templateId: ref })) },
   e2b: { mechanism: 'template', resolve: artifact('e2b', (ref) => ({ templateId: ref, timeout: 600_000 })) },
   gravixlayer: { mechanism: 'template', resolve: artifact('gravixlayer', (ref) => ({ templateId: ref })) },
-  lelantos: { mechanism: 'template', resolve: artifact('lelantos', (ref) => ({ templateId: ref })) },
+  lumicage: { mechanism: 'template', resolve: artifact('lumicage', (ref) => ({ templateId: ref })) },
   novita: { mechanism: 'template', resolve: artifact('novita', (ref) => ({ templateId: ref })) },
   // runloop blueprint ids (bpt_*) map to blueprint_id on create.
   runloop: { mechanism: 'template', resolve: artifact('runloop', (ref) => ({ templateId: ref })) },
@@ -173,6 +188,22 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   // refs, so materialize builds the template and create takes its UUID via
   // templateId → fromTemplate.
   superserve: { mechanism: 'template', resolve: artifact('superserve', (ref) => ({ templateId: ref })) },
+  // digitalocean builds templates from an OCI ref via template.create({ sourceOciRef })
+  // and boots them with create({ templateId }).
+  digitalocean: { mechanism: 'template', resolve: artifact('digitalocean', (ref) => ({ templateId: ref })) },
+  // inis imports a public OCI image with template.create({ image }) (waits until
+  // it is ready) and boots it with create({ templateId }).
+  inis: { mechanism: 'template', resolve: artifact('inis', (ref) => ({ templateId: ref })) },
+  // maritime builds a customer template from exactly one of image/dockerfile
+  // (template.create) and boots it with create({ templateId: <name> }).
+  maritime: { mechanism: 'template', resolve: artifact('maritime', (ref) => ({ templateId: ref })) },
+  // amber has no registry pull: the reference image is prebuilt on its hosts
+  // as template `ubuntu-24-04` (template names allow no ':' or '.'), and
+  // templateId → template on create. Nothing to materialize.
+  amber: {
+    mechanism: 'template',
+    resolve: () => ({ sandboxOptions: { templateId: 'ubuntu-24-04' }, imageRef: 'ubuntu-24-04' }),
+  },
 };
 
 /**

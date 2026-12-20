@@ -65,7 +65,6 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // getSandboxOptionsWithResources preserves hardTtl from providers.ts.
   sandbox0:     { memory: 16384 },
   uno:          { vcpus: 8, memoryMiB: 16384, diskMiB: 20480 }, // default 10 GB disk is below the 14,000 MiB free floor
-  neevcloud:    { cpu: 8, memory: 16384 },
   novita:       { ...PROVIDER_SIZE_OPTIONS.novita.xlarge },  // 8 vCPU / 16 GiB template
   sail:         { sizeClass: 'xl' },                         // xl = 8 vCPU / 16 GiB
   freestyle:    { sizeClass: 'xl' },                         // applied by computesdk#1075; older adapters run 4/8
@@ -86,9 +85,47 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // Kubi has one size (4 vCPU / 8 GiB, no 8/16 shape); its default 5-minute
   // lifetime is below the 10-min build deadline, so raise it (same backstop as blaxel/novita).
   kubi:         { timeout: 900_000 },
+  // LithosBox sizeClass xl is exactly 8 vCPU / 16 GiB. It sets no lifetime unless asked.
+  lithosbox:    { sizeClass: 'xl' },
+  // Offstage has one fixed shape (a macOS user account on an Apple silicon Mac;
+  // POST /v1/sandboxes takes no CPU/memory/disk fields). 15-minute default
+  // lifetime is set explicitly as the build backstop.
+  offstage:     { timeout: 900_000 },
+  // BoxLite defaults to node:22-alpine (no bash); pass Debian node:22 so
+  // bash/build workloads run. sizeClass xs-2xl (up to 16 vCPUs); xl is 8 vCPU / 16 GiB.
+  boxlite:      { image: 'node:22', sizeClass: 'xl' },
+  // Amber sizeClass xl is its l shape: 8 vCPU / 16 GiB.
+  amber:        { sizeClass: 'xl' },
+  // Codewire sizeClass xs-2xl (up to 16 vCPU / 32 GiB); xl is 8 vCPU / 16 GiB.
+  codewire:     { sizeClass: 'xl' },
+  // DigitalOcean has no 8 vCPU / 16 GiB mars slug (xs 1/1, md 2/4, lg 4/8, 2xl 16/32);
+  // lg is the largest shape at or under 8/16 and meets the 4/8 CI floor.
+  digitalocean: { sizeClass: 'lg' },
+  // InstaBox's smallest tier is 2 vCPU / 4 GiB, so market small is unsupported; xl is 8 vCPU / 16 GiB.
+  instabox:     { ...PROVIDER_SIZE_OPTIONS.instabox.xlarge }, // 8 vCPU / 16 GiB
+  lumicage:     { ...PROVIDER_SIZE_OPTIONS.lumicage.xlarge }, // 8 vCPU / 16 GiB template
   tangle:       { cpu: 8, memory: 16384, timeout: 900_000 },
   // Boat sizes via fixed machine `type`; `large` is 8 vCPU / 16 GB (as in dax.bench.ts).
   boat:         { type: 'large' },
+  // Platinum sizeClass xl is 8 vCPU / 16 GiB.
+  platinum:     { sizeClass: 'xl' },
+  // Maritime takes raw vcpu/memoryMib on create (1-16 vCPU, 1024-65536 MiB).
+  maritime:     { vcpu: 8, memoryMib: 16384 },
+  // Lizard `large` is 8 vCPU / 16 GiB.
+  lizard:       { size: 'large' },
+  // Kedge sizeClass xl is 8 vCPU / 16 GiB.
+  kedge:        { sizeClass: 'xl' },
+  // inis sizeClass xl is 8 vCPU / 16 GiB.
+  inis:         { sizeClass: 'xl' },
+  // BuildPulse sizeClass xl is x64-8x (8 vCPU / 16 GiB).
+  buildpulse:   { sizeClass: 'xl' },
+  // bead sizeClass xl is its `large` machine (8 vCPU / 16 GiB).
+  bead:         { sizeClass: 'xl' },
+  // getrollouts is intentionally absent: it sizes only through per-account
+  // `sizeTemplates`, so (like kosa8) it runs its `base` template; the CI
+  // deadline still comes from getCiSandboxOptions' explicit timeout.
+  // Sprites S2 sizes via config.max_cpus / max_ram_gb (default 8 vCPU / 8 GiB).
+  sprites:      { config: { max_cpus: 8, max_ram_gb: 16 } },
 };
 
 export function getSandboxOptionsWithResources(providerName: string, baseOptions?: Record<string, any>): Record<string, any> {

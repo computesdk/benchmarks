@@ -495,60 +495,6 @@
       "notes": "Now part of Together AI. VM cloning and forking supported. TypeScript/JavaScript SDK only."
     },
     {
-      "id": "hopx",
-      "benchmark": {
-        "score": 2.9,
-        "success_rate": "66/100",
-        "status": "ok",
-        "cold_start_ms": 100
-      },
-      "pricing": {
-        "model": "per_second",
-        "cpu": {
-          "rate": 1.4e-05,
-          "unit": "vCPU-sec",
-          "confidence": "exact",
-          "notes": "Identical to e2b rates."
-        },
-        "memory": {
-          "rate": 4.5e-06,
-          "unit": "GiB-sec",
-          "bundled_with_cpu": false,
-          "confidence": "exact"
-        },
-        "storage": {
-          "rate": 3e-08,
-          "unit": "GiB-sec",
-          "included_gb": null,
-          "confidence": "exact",
-          "notes": "~$0.078/GiB-month. Within $200 free credit."
-        },
-        "egress": {
-          "rate": null,
-          "free_gb_per_month": null,
-          "confidence": "unknown"
-        },
-        "normalized": {
-          "cpu_per_vcpu_hr": 0.0504,
-          "memory_per_gib_hr": 0.0162,
-          "total_1vcpu_2gb_hr": 0.0828,
-          "confidence": "exact",
-          "notes": "Identical to e2b normalization."
-        }
-      },
-      "plans": [
-        {
-          "name": "pay_as_you_go",
-          "base_fee_per_month": 0,
-          "credits": 200,
-          "requires_cc": false
-        }
-      ],
-      "free_credits": 200,
-      "isolation": "firecracker_microvm",
-      "notes": "Built by Bunnyshell. Early stage \u2014 no subscription tiers yet. Mirrors e2b pricing exactly."
-    },
-    {
       "id": "cloudflare",
       "benchmark": {
         "score": 2.5,
@@ -636,14 +582,14 @@
           "rate": 1.4e-05,
           "unit": "vCPU-sec",
           "confidence": "exact",
-          "notes": "Published directly on pricing page. Same rate as e2b and hopx."
+          "notes": "Published directly on pricing page. Same rate as e2b."
         },
         "memory": {
           "rate": 4.5e-06,
           "unit": "GiB-sec",
           "bundled_with_cpu": false,
           "confidence": "exact",
-          "notes": "First 5 GiB free. Same rate as e2b and hopx."
+          "notes": "First 5 GiB free. Same rate as e2b."
         },
         "storage": {
           "rate": 3e-08,
@@ -664,7 +610,7 @@
           "memory_per_gib_hr": 0.0162,
           "total_1vcpu_2gb_hr": 0.0828,
           "confidence": "exact",
-          "notes": "CPU and memory both exact. Same total as e2b and hopx."
+          "notes": "CPU and memory both exact. Same total as e2b."
         }
       },
       "plans": [

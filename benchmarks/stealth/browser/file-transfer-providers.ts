@@ -1,10 +1,15 @@
 import { unzipSync } from 'fflate';
+import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
+import { cloudbrowser } from '@computesdk/cloudbrowser';
+import { codewireBrowser } from '@computesdk/codewire-browser';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
 import { kernel } from '@computesdk/kernel';
+import { mosaic } from '../../browser/mosaic-provider.js';
 import { notte } from '@computesdk/notte';
 import { outcrawl } from '@computesdk/outcrawl';
+import { fetchSessionDownloads as platinumFetchSessionDownloads, platinumBrowser } from '@computesdk/platinum-browser';
 import { steel } from '@computesdk/steel';
 import { styneBrowser } from '@computesdk/styne-browser';
 import { tilion } from '@computesdk/tilion';
@@ -13,9 +18,10 @@ import type { ConcurrentProviderConfig } from './concurrent-types.js';
 /**
  * File-transfer provider configurations.
  *
- * Same 9 browser providers as concurrent-providers.ts (browserbase,
- * browseruse, hyperbrowser, kernel, notte, outcrawl, steel, styne, tilion)
- * with the same 1920x1080 viewport. On top of that, each provider can expose
+ * Same 12 browser providers as concurrent-providers.ts (anchorbrowser,
+ * browserbase, browseruse, codewire-browser, hyperbrowser, kernel, mosaic,
+ * notte, outcrawl, steel, styne, tilion) with the same 1920x1080 viewport. On
+ * top of that, each provider can expose
  * hooks that let the benchmark retrieve downloaded bytes when the remote
  * browser cannot hand them back through playwright:
  *
@@ -26,8 +32,8 @@ import type { ConcurrentProviderConfig } from './concurrent-types.js';
  *     downloads. Enables the `provider-api` mechanism (poll the provider's
  *     own downloads/files API for the file the page triggered).
  *
- * Providers with no hook (outcrawl, styne, tilion) can still pass via the
- * `playwright` mechanism; if that fails the download step records a
+ * Providers with no hook (codewire-browser, outcrawl, styne) can still pass
+ * via the `playwright` mechanism; if that fails the download step records a
  * capability result of unsupported rather than failing the task.
  */
 
@@ -72,6 +78,17 @@ function unzipEntries(zipBytes: Buffer): RetrievedFile[] {
     .map(([name, data]) => ({ name, bytes: Buffer.from(data) }));
 }
 
+// ── mosaic: remote fs read (CDP mechanism) ──────────────────────────────────
+async function mosaicFetchRemoteFile(sessionId: string, remotePath: string): Promise<Buffer> {
+  const baseUrl = (process.env.MOSAIC_API_URL || 'https://sandbox.mosaicos.com').replace(/\/+$/, '');
+  const url = `${baseUrl}/v1/sandboxes/${encodeURIComponent(sessionId)}/files/content?path=${encodeURIComponent(remotePath)}`;
+  const json = await httpJson(url, { Authorization: `Bearer ${process.env.MOSAIC_API_TOKEN!}` });
+  if (typeof json?.content_base64 !== 'string') {
+    throw new Error(`mosaic files/content missing content_base64 for ${remotePath}`);
+  }
+  return Buffer.from(json.content_base64, 'base64');
+}
+
 // ── kernel: remote fs read (CDP mechanism) ──────────────────────────────────
 async function kernelFetchRemoteFile(sessionId: string, remotePath: string): Promise<Buffer> {
   const url = `https://api.onkernel.com/browsers/${sessionId}/fs/read_file?path=${encodeURIComponent(remotePath)}`;
@@ -90,6 +107,21 @@ async function kernelFetchRemoteFile(sessionId: string, remotePath: string): Pro
     } catch { /* fall through to raw body */ }
   }
   return body;
+}
+
+// ── platinum-browser: the provider keeps every finished download ────────────
+// Platinum retains every file a page downloads — whatever drives the browser —
+// and serves them over its own API (GET /v1/browsers/:id/downloads), so the
+// provider-api mechanism needs no downloadBehavior override to point Chrome at
+// a scanned directory. fetchSessionDownloads() reads them all back.
+async function platinumBrowserFetchSessionDownloads(sessionId: string): Promise<RetrievedFile[]> {
+  return platinumFetchSessionDownloads(
+    {
+      apiKey: process.env.PLATINUM_API_KEY!,
+      // apiUrl falls back to PLATINUM_API_URL inside the adapter.
+    },
+    sessionId,
+  );
 }
 
 // ── steel: session files zip (provider-api mechanism) ───────────────────────
@@ -160,7 +192,71 @@ async function notteFetchSessionDownloads(sessionId: string): Promise<RetrievedF
   return out;
 }
 
+// ── tilion: session download folder via the Tilion REST API ────────────────
+// Tilion keeps Chrome's download folder (/tmp/home/Downloads inside the session
+// VM) reachable over REST for the life of the session, with the same bearer key
+// as session create:
+//   GET /v1/session/{id}/downloads          -> {files: [{name, size, in_progress, ...}]}
+//   GET /v1/session/{id}/downloads/{name}   -> the finished file's bytes
+//                                             (409 while Chrome is still writing it)
+// Both download mechanisms map onto that: the cdp mechanism names the file by
+// GUID (Browser.setDownloadBehavior allowAndName) and reads it back by name;
+// the provider-api mechanism lists the folder until the file shows up.
+const TILION_DOWNLOAD_DIR = '/tmp/home/Downloads';
+
+function tilionBase(): string {
+  return (process.env.TILION_BASE_URL ?? 'https://api.tilion.dev').replace(/\/+$/, '');
+}
+
+function tilionHeaders(): Record<string, string> {
+  return { Authorization: `Bearer ${process.env.TILION_API_KEY}` };
+}
+
+async function tilionFetchRemoteFile(sessionId: string, remotePath: string): Promise<Buffer> {
+  const name = remotePath.slice(remotePath.lastIndexOf('/') + 1);
+  const url =
+    `${tilionBase()}/v1/session/${encodeURIComponent(sessionId)}/downloads/${encodeURIComponent(name)}`;
+  // Chrome reports 'completed' a moment before the rename off the .crdownload
+  // temp name lands; the API answers 409 until the file is final.
+  let lastStatus = 0;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const res = await fetch(url, { headers: tilionHeaders(), signal: AbortSignal.timeout(API_TIMEOUT_MS) });
+    if (res.ok) return Buffer.from(await res.arrayBuffer());
+    lastStatus = res.status;
+    if (res.status !== 409 && res.status !== 404) break;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`tilion downloads/${name} -> ${lastStatus}`);
+}
+
+async function tilionFetchSessionDownloads(sessionId: string): Promise<RetrievedFile[]> {
+  const base = `${tilionBase()}/v1/session/${encodeURIComponent(sessionId)}/downloads`;
+  const json = await httpJson(base, tilionHeaders());
+  const files = (json?.files ?? []) as { name?: string; in_progress?: boolean }[];
+  const out: RetrievedFile[] = [];
+  for (const f of files) {
+    if (!f.name || f.in_progress) continue;
+    try {
+      out.push({ name: f.name, bytes: await httpBytes(`${base}/${encodeURIComponent(f.name)}`, tilionHeaders()) });
+    } catch { /* still being written; the next poll gets it */ }
+  }
+  return out;
+}
+
 export const fileTransferProviders: FileTransferProviderConfig[] = [
+  {
+    name: 'anchorbrowser',
+    requiredEnvVars: ['ANCHORBROWSER_API_KEY'],
+    createBrowserProvider: () => anchorbrowser({
+      apiKey: process.env.ANCHORBROWSER_API_KEY!,
+    }),
+    sessionCreateOptions: {
+      stealth: false,
+      proxies: false,
+      headless: true,
+      viewport: VIEWPORT,
+    },
+  },
   {
     name: 'browserbase',
     requiredEnvVars: ['BROWSERBASE_API_KEY', 'BROWSERBASE_PROJECT_ID'],
@@ -169,7 +265,8 @@ export const fileTransferProviders: FileTransferProviderConfig[] = [
       projectId: process.env.BROWSERBASE_PROJECT_ID!,
     }),
     sessionCreateOptions: {
-      region: 'us-west-2',
+      size: 'xlarge',
+      region: 'us-east-1',
       stealth: false,
       proxies: false,
       headless: true,
@@ -195,6 +292,40 @@ export const fileTransferProviders: FileTransferProviderConfig[] = [
       viewport: VIEWPORT,
     },
     fetchSessionDownloads: browseruseFetchSessionDownloads,
+  },
+  {
+    name: 'cloudbrowser',
+    requiredEnvVars: ['CLOUDBROWSER_API_KEY'],
+    createBrowserProvider: () => cloudbrowser({
+      apiKey: process.env.CLOUDBROWSER_API_KEY!,
+    }),
+    // CDP-only provider (chromium.connectOverCDP). The adapter models neither
+    // stealth nor proxies and honours only keepAlive — it warns once per option
+    // it drops. They are passed anyway so the enrollment matches every other
+    // provider and the bench records the resulting capability outcome.
+    sessionCreateOptions: { stealth: false, proxies: false, headless: true, viewport: VIEWPORT },
+  },
+  {
+    name: 'codewire-browser',
+    requiredEnvVars: ['CODEWIRE_API_KEY'],
+    createBrowserProvider: () => codewireBrowser({
+      apiKey: process.env.CODEWIRE_API_KEY!,
+      // organizationId and apiUrl fall back to CODEWIRE_ORGANIZATION_ID /
+      // CODEWIRE_ORG_ID and CODEWIRE_API_URL / CODEWIRE_SERVER_URL inside the
+      // adapter, so they are only passed when set explicitly here.
+      ...(process.env.CODEWIRE_ORGANIZATION_ID ? { organizationId: process.env.CODEWIRE_ORGANIZATION_ID } : {}),
+    }),
+    // CDP-only provider (chromium.connectOverCDP). `stealth`/`proxies: false`
+    // are accepted as no-ops; the adapter models neither. No provider-side
+    // downloads or remote-fs hook is exposed, so only the `playwright`
+    // download mechanism can apply — the download step records
+    // downloadSupported = 0 when it does not.
+    sessionCreateOptions: {
+      stealth: false,
+      proxies: false,
+      headless: true,
+      viewport: VIEWPORT,
+    },
   },
   {
     name: 'hyperbrowser',
@@ -233,6 +364,20 @@ export const fileTransferProviders: FileTransferProviderConfig[] = [
     fetchRemoteFile: kernelFetchRemoteFile,
   },
   {
+    name: 'mosaic',
+    requiredEnvVars: ['MOSAIC_API_TOKEN'],
+    createBrowserProvider: () => mosaic({
+      apiKey: process.env.MOSAIC_API_TOKEN!,
+      baseUrl: process.env.MOSAIC_API_URL,
+    }),
+    sessionCreateOptions: {
+      headless: true,
+      viewport: VIEWPORT,
+    },
+    remoteDownloadDir: '/tmp',
+    fetchRemoteFile: mosaicFetchRemoteFile,
+  },
+  {
     name: 'notte',
     requiredEnvVars: ['NOTTE_API_KEY'],
     createBrowserProvider: () => notte({
@@ -262,6 +407,20 @@ export const fileTransferProviders: FileTransferProviderConfig[] = [
       headless: true,
       viewport: VIEWPORT,
     },
+  },
+  {
+    name: 'platinum-browser',
+    requiredEnvVars: ['PLATINUM_API_KEY'],
+    createBrowserProvider: () => platinumBrowser({
+      apiKey: process.env.PLATINUM_API_KEY!,
+      // apiUrl falls back to PLATINUM_API_URL inside the adapter.
+    }),
+    // CDP-only provider (chromium.connectOverCDP); proxies/stealth/headless/
+    // viewport/keepAlive are all modelled natively.
+    sessionCreateOptions: { stealth: false, proxies: false, headless: true, viewport: VIEWPORT },
+    // Platinum keeps every finished download itself, so only the provider-api
+    // mechanism applies; no CDP downloadBehavior override is needed.
+    fetchSessionDownloads: platinumBrowserFetchSessionDownloads,
   },
   {
     name: 'steel',
@@ -305,5 +464,11 @@ export const fileTransferProviders: FileTransferProviderConfig[] = [
       headless: true,
       viewport: VIEWPORT,
     },
+    // Chrome's download folder inside the session VM; the REST downloads API
+    // serves it by file name, so both the cdp and provider-api mechanisms work.
+    remoteDownloadDir: TILION_DOWNLOAD_DIR,
+    downloadBehavior: { behavior: 'allow', downloadPath: TILION_DOWNLOAD_DIR },
+    fetchRemoteFile: tilionFetchRemoteFile,
+    fetchSessionDownloads: tilionFetchSessionDownloads,
   },
 ];

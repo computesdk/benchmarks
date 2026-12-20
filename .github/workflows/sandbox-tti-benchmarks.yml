@@ -2,6 +2,25 @@ name: Sandbox TTI Benchmark
 
 # computesdk:secrets=NSC_TOKEN
 # computesdk:secrets-env=declared
+# Keys an organization running this from its own vault may hold (node benchmarks/scripts/workflow-secret-names.mjs):
+# computesdk:secrets=AGENT37_API_KEY, AMBER_API_KEY, ARCHIL_API_KEY, ARCHIL_DISK_ID_SANDBOX, ARCHIL_REGION
+# computesdk:secrets=ARKER_API_KEY, BEAD_API_KEY, BEAD_DOMAIN, BEAM_TOKEN, BEAM_WORKSPACE_ID
+# computesdk:secrets=BENCHMARKS_PLATFORM_API_KEY, BL_API_KEY, BL_WORKSPACE, BOAT_API_KEY, BOXLITE_API_KEY, BRIQ_API_KEY
+# computesdk:secrets=BUDDY_PROJECT, BUDDY_TOKEN, BUDDY_WORKSPACE, BUILDPULSE_API_KEY, BUILDPULSE_API_URL
+# computesdk:secrets=BUILDPULSE_SANDBOX_REGION, CLOUDFLARE_SANDBOX_URL, CLOUD_RUN_SANDBOX_SECRET, CLOUD_RUN_SANDBOX_URL
+# computesdk:secrets=CODEWIRE_API_KEY, CREATEOS_SANDBOX_API_KEY, CSB_API_KEY, DAYTONA_API_KEY, DECLAW_API_KEY
+# computesdk:secrets=DIGITALOCEAN_ACCESS_TOKEN, E2B_API_KEY, FREESTYLE_API_KEY, GETROLLOUTS_API_KEY, GETROLLOUTS_DOMAIN
+# computesdk:secrets=GMN_API_HOST, GMN_TOKEN, GRAVIXLAYER_API_KEY, GROUNDBOX_API_KEY, HEAVEN_API_KEY, INIS_API_KEY
+# computesdk:secrets=INIS_BASE_URL, INIS_NAME_PREFIX, INSTABOX_API_KEY, ISORUN_API_KEY, KEDGE_API_KEY, KEDGE_API_URL
+# computesdk:secrets=KOSA8_API_KEY, KUBI_API_KEY, LIGHTNING_API_KEY, LITHOSBOX_API_KEY, LIZARD_API_KEY, LIZARD_API_URL
+# computesdk:secrets=LIZARD_PROJECT_ID, LUMICAGE_API_KEY, MARITIME_API_KEY, MARITIME_API_URL, MIOSA_API_KEY
+# computesdk:secrets=MODAL_TOKEN_ID, MODAL_TOKEN_SECRET, MOSAIC_API_TOKEN, MOSAIC_API_URL, MSB_API_KEY
+# computesdk:secrets=NORTHFLANK_PROJECT_ID, NORTHFLANK_TOKEN, NOVITA_API_KEY, OFFSTAGE_API_KEY, OPENCOMPUTER_API_KEY
+# computesdk:secrets=OPENCOMPUTER_API_URL, ORBLE_API_KEY, PETHOST_TOKEN, PLATINUM_API_KEY, PLATINUM_API_URL
+# computesdk:secrets=PROMIGENCE_API_KEY, RAILWAY_API_TOKEN, RAILWAY_ENVIRONMENT_ID, RUNLOOP_API_KEY, RUN_CLOUD_API_KEY
+# computesdk:secrets=SAIL_API_KEY, SANDBOX0_TOKEN, SANDBOX_API_KEY, SPRITES_TOKEN, STYNE_API_KEY, SUPERSERVE_API_KEY
+# computesdk:secrets=TANGLE_API_KEY, TENKI_API_KEY, TENSORLAKE_API_KEY, UNO_API_KEY, UPSTASH_BOX_API_KEY
+# computesdk:secrets=VERCEL_PROJECT_ID, VERCEL_TEAM_ID, VERCEL_TOKEN
 
 on:
   push:
@@ -37,10 +56,6 @@ on:
         required: false
         default: false
         type: boolean
-      host_count:
-        description: 'ec2-firecrab only: launch N fresh hosts via pool-up.sh for this run (0 = use the standing EC2_FIRECRAB_SSH_TARGETS from vault)'
-        required: false
-        default: '0'
       trigger_source:
         description: 'Recorded on platform runs as their trigger (e.g. platform-retrigger); leave empty for a plain manual run'
         required: false
@@ -71,84 +86,110 @@ env:
   BENCHMARK_NAME: ${{ github.event.inputs.name || '' }}
 
 jobs:
+  # One matrix job per provider. A dispatch that names a provider starts just
+  # that one job, instead of starting every job and skipping the rest.
+  providers:
+    name: Providers
+    runs-on: namespace-profile-default
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - id: list
+        env:
+          PICKED: ${{ github.event.inputs.provider || '' }}
+        run: |
+          all=(
+            agent37
+            archil
+            arker
+            bead
+            beam
+            blaxel
+            boat
+            briq
+            buddy
+            buildpulse
+            cloud-run
+            cloudflare
+            codesandbox
+            # collimate
+            createos
+            daytona
+            e2b
+            freestyle
+            getrollouts
+            gravixlayer
+            sfcompute
+            inis
+            instabox
+            isorun
+            kedge
+            kosa8
+            # lightning  # parked — re-activate with the registry
+            lizard
+            maritime
+            microsandbox
+            miosa
+            modal
+            mosaic
+            namespace
+            northflank
+            novita
+            # opencomputer  # parked — re-activate with the registry
+            platinum
+            promigence
+            # quilt
+            railway
+            sail
+            run-cloud
+            sandbox0
+            sprites
+            styne
+            groundbox
+            orble
+            pethost
+            heaven
+            kubi
+            lithosbox
+            offstage
+            boxlite
+            amber
+            codewire
+            digitalocean
+            lumicage
+            tangle
+            superserve
+            luxor
+            tensorlake
+            uno
+            upstash
+            vercel
+          )
+          if [ -n "$PICKED" ]; then
+            if ! printf '%s\n' "${all[@]}" | grep -qxF -- "$PICKED"; then
+              echo "::error::Unknown provider '$PICKED'. Known: ${all[*]}"
+              exit 1
+            fi
+            picked=("$PICKED")
+          else
+            picked=("${all[@]}")
+          fi
+          printf 'list=%s\n' "$(printf '%s\n' "${picked[@]}" | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+
   bench:
+    needs: providers
     name: Bench ${{ matrix.provider }}
     runs-on: namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal
     # runs-on: self-hosted
     timeout-minutes: 60
-    env:
-      # A single-provider dispatch still starts every matrix job; the ones that
-      # don't match skip all their steps, including setup (whose cache-save post
-      # step otherwise fails the job because nothing was installed).
-      # ec2-firecrab is dispatch-only and only when named: its host pool is
-      # spun up per manual run, so it never runs on push/schedule, and a
-      # blank-provider "all" dispatch skips it too.
-      SHOULD_RUN: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.provider == matrix.provider) || (matrix.provider != 'ec2-firecrab' && (github.event_name != 'workflow_dispatch' || github.event.inputs.provider == '')) }}
-      # Launch a fresh host pool for this run when dispatch asks for one.
-      FIRECRAB_POOL: ${{ github.event_name == 'workflow_dispatch' && matrix.provider == 'ec2-firecrab' && github.event.inputs.host_count != '0' }}
     strategy:
       fail-fast: false
       matrix:
-        provider:
-          - agent37
-          - archil
-          - arker
-          - beam
-          - blaxel
-          - boat
-          - briq
-          - buddy
-          - cloud-run
-          - cloudflare
-          - codesandbox
-          # - collimate
-          - createos
-          - daytona
-          - e2b
-          - ec2-firecrab  # manual dispatch only (gated in SHOULD_RUN)
-          - freestyle
-          - sfcompute
-          - gravixlayer
-          # - hopx  # parked — kept out of weekly tti/dax
-          - isorun
-          - kosa8
-          # - lelantos
-          # - lightning  # parked — re-activate with the registry
-          - modal
-          - microsandbox
-          - miosa
-          - mosaic
-          # - namespace  # parked — kept out of weekly tti
-          # - northflank  # parked — kept out of weekly tti/dax
-          - novita
-          # - opencomputer  # parked — re-activate with the registry
-          - promigence
-          # - quilt
-          - railway
-          - sail
-          - run-cloud
-          - sandbox0
-          - sprites
-          - styne
-          - groundbox
-          - orble
-          - pethost
-          - heaven
-          - kubi
-          - tangle
-          - superserve
-          - luxor
-          - tensorlake
-          # - uno  # parked — dax only for now (3-machine account cap)
-          - upstash
-          - vercel
+        provider: ${{ fromJSON(needs.providers.outputs.list) }}
     steps:
       - uses: actions/checkout@v4
-        if: env.SHOULD_RUN == 'true'
       - uses: pnpm/action-setup@v4
-        if: env.SHOULD_RUN == 'true'
       - uses: actions/setup-node@v4
-        if: env.SHOULD_RUN == 'true'
         with:
           node-version: 24
           cache: 'pnpm'
@@ -173,10 +214,17 @@ jobs:
             echo "NSC_DOCKER_LOGIN=1" >> "$GITHUB_ENV"
             echo "NSC_CONTAINER_REGISTRY=nscr.io" >> "$GITHUB_ENV"
           fi
+          # Without Namespace credentials (a fork of this repo running in an
+          # organization's own ComputeSDK Actions) skip nscloud-setup;
+          # load-vault-secrets.sh then reads that organization's vault keys.
+          if [ -f /var/run/nsc/token.json ] || [ -n "${NSC_TOKEN_FILE:-}" ] || [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            echo "NSC_AVAILABLE=1" >> "$GITHUB_ENV"
+          else
+            echo "NSC_AVAILABLE=0" >> "$GITHUB_ENV"
+          fi
       - uses: namespacelabs/nscloud-setup@v0
-        if: env.SHOULD_RUN == 'true'
+        if: env.NSC_AVAILABLE != '0'
       - name: Install dependencies
-        if: env.SHOULD_RUN == 'true'
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
             pnpm -r update --ignore-scripts
@@ -184,60 +232,19 @@ jobs:
             pnpm install --frozen-lockfile --ignore-scripts
           fi
           pnpm -r --filter './packages/**' run build
-      # --- ec2-firecrab ephemeral host pool ---------------------------------
-      # When a manual dispatch sets host_count > 0, this job launches that many
-      # fresh firecrab hosts from the baked AMI, points the bench at them, and
-      # terminates them under `if: always()`. Launch config + AWS creds come
-      # from the vault; the host scripts come from computesdk/ec2-firecrab.
-      - name: Load firecrab pool credentials
-        if: env.FIRECRAB_POOL == 'true'
-        run: |
-          . benchmarks/scripts/load-vault-secrets.sh '^(AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|AWS_REGION|AWS_DEFAULT_REGION|FIRECRAB_AMI_ID|FIRECRAB_KEY_NAME|FIRECRAB_SG_ID|FIRECRAB_SUBNET_ID|FIRECRAB_INSTANCE_TYPE|FIRECRAB_SSH_USER|EC2_FIRECRAB_SSH_KEY|FIRECRAB_REPO_TOKEN)'
-          for v in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_REGION AWS_DEFAULT_REGION FIRECRAB_AMI_ID FIRECRAB_KEY_NAME FIRECRAB_SG_ID FIRECRAB_SUBNET_ID FIRECRAB_INSTANCE_TYPE FIRECRAB_SSH_USER FIRECRAB_REPO_TOKEN; do
-            if [ -n "${!v:-}" ]; then echo "$v=${!v}" >> "$GITHUB_ENV"; fi
-          done
-          # The vault stores the host PEM base64-encoded — nsc vault export
-          # cannot emit multi-line values through the envdef eval — so decode
-          # it before writing the key file the pool readiness probe uses.
-          FC_KEY="$(printf '%s' "${EC2_FIRECRAB_SSH_KEY:-}" | base64 -d 2>/dev/null || true)"
-          printf '%s\n' "$FC_KEY" | while IFS= read -r l; do echo "::add-mask::$l"; done
-          case "$FC_KEY" in
-            *-----BEGIN*-----END*PRIVATE*KEY-----*) ;;
-            *) echo "::error::EC2_FIRECRAB_SSH_KEY must be the host PEM base64-encoded: cat key.pem | base64 | tr -d '\n'" >&2; exit 1 ;;
-          esac
-          printf '%s\n' "$FC_KEY" > /tmp/firecrab-host.pem
-          chmod 600 /tmp/firecrab-host.pem
-          echo "SSH_KEY_PATH=/tmp/firecrab-host.pem" >> "$GITHUB_ENV"
-          command -v aws >/dev/null || {
-            curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscli.zip
-            unzip -qo /tmp/awscli.zip -d /tmp && sudo /tmp/aws/install --update
-          }
-      - uses: actions/checkout@v4
-        if: env.FIRECRAB_POOL == 'true'
-        with:
-          repository: computesdk/ec2-firecrab
-          path: ec2-firecrab
-          token: ${{ env.FIRECRAB_REPO_TOKEN }}
-      - name: Launch firecrab host pool
-        if: env.FIRECRAB_POOL == 'true'
-        run: |
-          LINE=$(./ec2-firecrab/host/pool-up.sh "${{ github.event.inputs.host_count }}" | tail -1)
-          echo "$LINE"
-          echo "POOL_SSH_TARGETS=${LINE#EC2_FIRECRAB_SSH_TARGETS=}" >> "$GITHUB_ENV"
       - name: Build Archil image
-        if: env.SHOULD_RUN == 'true' && matrix.provider == 'archil'
+        if: matrix.provider == 'archil'
         # Without ARCHIL_IMAGE_ID the bench boots the image by tag instead.
         continue-on-error: true
         run: |
           . benchmarks/scripts/load-vault-secrets.sh '^(ARCHIL_API_KEY|ARCHIL_REGION)'
           npx tsx benchmarks/scripts/build-archil-image.ts
       - name: Run benchmark
-        if: env.SHOULD_RUN == 'true'
         env:
           # Sandbox family: dedicated VM per create() instead of shared-disk exec.
           ARCHIL_EXECUTION: persistent
         run: |
-          . benchmarks/scripts/load-vault-secrets.sh '^(AGENT37_API_KEY|ARCHIL_API_KEY|ARCHIL_REGION|ARCHIL_DISK_ID_SANDBOX|ARKER_API_KEY|BEAM_TOKEN|BEAM_WORKSPACE_ID|BL_API_KEY|BL_WORKSPACE|BUDDY_TOKEN|BUDDY_WORKSPACE|BUDDY_PROJECT|CLOUD_RUN_SANDBOX_URL|CLOUD_RUN_SANDBOX_SECRET|CLOUDFLARE_SANDBOX_URL|SANDBOX_API_KEY|CSB_API_KEY|CREATEOS_SANDBOX_API_KEY|DAYTONA_API_KEY|DECLAW_API_KEY|E2B_API_KEY|FREESTYLE_API_KEY|GMN_API_HOST|GMN_TOKEN|GRAVIXLAYER_API_KEY|HOPX_API_KEY|ISORUN_API_KEY|LIGHTNING_API_KEY|MIOSA_API_KEY|MODAL_TOKEN_ID|MODAL_TOKEN_SECRET|MSB_API_KEY|MOSAIC_API_URL|MOSAIC_API_TOKEN|NSC_TOKEN|NORTHFLANK_TOKEN|NORTHFLANK_PROJECT_ID|NOVITA_API_KEY|OPENCOMPUTER_API_KEY|OPENCOMPUTER_API_URL|PROMIGENCE_API_KEY|RAILWAY_API_TOKEN|RAILWAY_ENVIRONMENT_ID|RUN_CLOUD_API_KEY|RUNLOOP_API_KEY|SAIL_API_KEY|SANDBOX0_TOKEN|SPRITES_TOKEN|SUPERSERVE_API_KEY|TENKI_API_KEY|TENSORLAKE_API_KEY|UPSTASH_BOX_API_KEY|VERCEL_TOKEN|VERCEL_TEAM_ID|VERCEL_PROJECT_ID|BENCHMARKS_PLATFORM_API_KEY)'
+          . benchmarks/scripts/load-vault-secrets.sh '^(AGENT37_API_KEY|ARCHIL_API_KEY|ARCHIL_REGION|ARCHIL_DISK_ID_SANDBOX|ARKER_API_KEY|BEAM_TOKEN|BEAM_WORKSPACE_ID|BL_API_KEY|BL_WORKSPACE|BUDDY_TOKEN|BUDDY_WORKSPACE|BUDDY_PROJECT|CLOUD_RUN_SANDBOX_URL|CLOUD_RUN_SANDBOX_SECRET|CLOUDFLARE_SANDBOX_URL|SANDBOX_API_KEY|CSB_API_KEY|CREATEOS_SANDBOX_API_KEY|DAYTONA_API_KEY|DECLAW_API_KEY|E2B_API_KEY|FREESTYLE_API_KEY|GMN_API_HOST|GMN_TOKEN|GRAVIXLAYER_API_KEY|ISORUN_API_KEY|LIGHTNING_API_KEY|MIOSA_API_KEY|MODAL_TOKEN_ID|MODAL_TOKEN_SECRET|MSB_API_KEY|MOSAIC_API_URL|MOSAIC_API_TOKEN|NSC_TOKEN|NORTHFLANK_TOKEN|NORTHFLANK_PROJECT_ID|NOVITA_API_KEY|OPENCOMPUTER_API_KEY|OPENCOMPUTER_API_URL|PROMIGENCE_API_KEY|RAILWAY_API_TOKEN|RAILWAY_ENVIRONMENT_ID|RUN_CLOUD_API_KEY|RUNLOOP_API_KEY|SAIL_API_KEY|SANDBOX0_TOKEN|SPRITES_TOKEN|SUPERSERVE_API_KEY|TENKI_API_KEY|TENSORLAKE_API_KEY|UPSTASH_BOX_API_KEY|VERCEL_TOKEN|VERCEL_TEAM_ID|VERCEL_PROJECT_ID|BENCHMARKS_PLATFORM_API_KEY)'
           # Register/reuse the image before the runner starts its timers.
           if [ "${{ matrix.provider }}" = "daytona" ]; then
             pnpm exec tsx benchmarks/scripts/prepare-daytona-image.ts
@@ -268,6 +275,12 @@ jobs:
             . benchmarks/scripts/load-vault-secrets.sh '^(GROUNDBOX_API_KEY)'
           fi
 
+          # instabox's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "instabox" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(INSTABOX_API_KEY)'
+          fi
+
           # orble's credential is loaded only in its own leg, not through the
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "orble" ]; then
@@ -292,6 +305,48 @@ jobs:
             . benchmarks/scripts/load-vault-secrets.sh '^(KUBI_API_KEY)'
           fi
 
+          # lithosbox's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "lithosbox" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(LITHOSBOX_API_KEY)'
+          fi
+
+          # offstage's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "offstage" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(OFFSTAGE_API_KEY)'
+          fi
+
+          # boxlite's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "boxlite" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(BOXLITE_API_KEY)'
+          fi
+
+          # amber's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "amber" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(AMBER_API_KEY)'
+          fi
+
+          # codewire's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "codewire" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(CODEWIRE_API_KEY)'
+          fi
+
+          # digitalocean's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "digitalocean" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(DIGITALOCEAN_ACCESS_TOKEN)'
+          fi
+
+          # lumicage's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "lumicage" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(LUMICAGE_API_KEY)'
+          fi
+
           # tangle's credential is loaded only in its own leg, not through the
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "tangle" ]; then
@@ -304,28 +359,67 @@ jobs:
             . benchmarks/scripts/load-vault-secrets.sh '^(KOSA8_API_KEY)'
           fi
 
+          # uno's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "uno" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(UNO_API_KEY)'
+          fi
+
+          # platinum's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "platinum" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(PLATINUM_API_KEY|PLATINUM_API_URL)'
+          fi
+
+          # maritime's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "maritime" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(MARITIME_API_KEY|MARITIME_API_URL)'
+          fi
+
+          # lizard's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "lizard" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(LIZARD_API_KEY|LIZARD_API_URL|LIZARD_PROJECT_ID)'
+          fi
+
+          # kedge's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "kedge" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(KEDGE_API_KEY|KEDGE_API_URL)'
+          fi
+
+          # inis's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "inis" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(INIS_API_KEY|INIS_BASE_URL|INIS_NAME_PREFIX)'
+          fi
+
+          # getrollouts's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "getrollouts" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(GETROLLOUTS_API_KEY|GETROLLOUTS_DOMAIN)'
+          fi
+
+          # buildpulse's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "buildpulse" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(BUILDPULSE_API_KEY|BUILDPULSE_API_URL|BUILDPULSE_SANDBOX_REGION)'
+          fi
+
+          # bead's credential is loaded only in its own leg, not through the
+          # shared allowlist above. E2B_SANDBOX_URL is cleared first: the bead
+          # adapter refuses to run while it is set, because the E2B SDK behind
+          # it would otherwise send bead command/file traffic there.
+          if [ "${{ matrix.provider }}" = "bead" ]; then
+            unset E2B_SANDBOX_URL
+            . benchmarks/scripts/load-vault-secrets.sh '^(BEAD_API_KEY|BEAD_DOMAIN)'
+          fi
+
           # OpenComputer is kept in the daily runs but excluded from the weekly run.
           if [ "${{ github.event_name }}" = "schedule" ]; then
             unset OPENCOMPUTER_API_KEY OPENCOMPUTER_API_URL
           fi
-
-          # EC2_FIRECRAB_* is loaded per-leg, not in the shared regex: the SSH
-          # private key must not reach other providers' env, where every
-          # provider package runs in-process.
-          if [ "${{ matrix.provider }}" = "ec2-firecrab" ]; then
-            . benchmarks/scripts/load-vault-secrets.sh '^(EC2_FIRECRAB_[A-Z_]+)'
-            # Same base64 decode — the adapter expects the PEM itself.
-            FC_KEY="$(printf '%s' "${EC2_FIRECRAB_SSH_KEY:-}" | base64 -d 2>/dev/null || true)"
-            printf '%s\n' "$FC_KEY" | while IFS= read -r l; do echo "::add-mask::$l"; done
-            case "$FC_KEY" in
-              *-----BEGIN*-----END*PRIVATE*KEY-----*) EC2_FIRECRAB_SSH_KEY="$FC_KEY" ;;
-              *) echo "::error::EC2_FIRECRAB_SSH_KEY must be the host PEM base64-encoded: cat key.pem | base64 | tr -d '\n'" >&2; exit 1 ;;
-            esac
-            export EC2_FIRECRAB_SSH_KEY
-          fi
-
-          # A freshly launched pool overrides the vault's standing target list.
-          export EC2_FIRECRAB_SSH_TARGETS="${POOL_SSH_TARGETS:-${EC2_FIRECRAB_SSH_TARGETS:-}}"
 
           # Burst shape only; every provider passes the same --run-key, so they
           # get-or-create one shared run and rank against each other (each
@@ -340,11 +434,3 @@ jobs:
             --run-key "$RUN_KEY" \
             --concurrency ${{ github.event.inputs.concurrency || (github.event_name == 'push' && '10') || '100' }} \
             ${{ (github.event_name == 'push' || github.event.inputs.dry_run == 'true') && '--no-ingest' || '' }}
-      - name: Terminate firecrab host pool
-        if: always() && env.FIRECRAB_POOL == 'true'
-        run: |
-          if [ -f ec2-firecrab/host/.firecrab-pool.env ]; then
-            ./ec2-firecrab/host/pool-down.sh
-          else
-            echo "no pool state — nothing to terminate"
-          fi

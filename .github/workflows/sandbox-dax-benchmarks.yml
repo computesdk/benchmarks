@@ -2,6 +2,26 @@ name: Sandbox Dax Benchmark
 
 # computesdk:secrets=NSC_TOKEN
 # computesdk:secrets-env=declared
+# Keys an organization running this from its own vault may hold (node benchmarks/scripts/workflow-secret-names.mjs):
+# computesdk:secrets=AGENT37_API_KEY, AMBER_API_KEY, ARCHIL_API_KEY, ARCHIL_DISK_ID_SANDBOX, ARCHIL_REGION
+# computesdk:secrets=ARKER_API_KEY, BEAD_API_KEY, BEAD_DOMAIN, BEAM_TOKEN, BEAM_WORKSPACE_ID
+# computesdk:secrets=BENCHMARKS_PLATFORM_API_KEY, BL_API_KEY, BL_DAX_API_KEY, BL_DAX_WORKSPACE, BL_WORKSPACE
+# computesdk:secrets=BOAT_API_KEY, BOXLITE_API_KEY, BRIQ_API_KEY, BUDDY_PROJECT, BUDDY_TOKEN, BUDDY_WORKSPACE
+# computesdk:secrets=BUILDPULSE_API_KEY, BUILDPULSE_API_URL, BUILDPULSE_SANDBOX_REGION, CLOUDFLARE_SANDBOX_URL
+# computesdk:secrets=CLOUD_RUN_SANDBOX_SECRET, CLOUD_RUN_SANDBOX_URL, CODEWIRE_API_KEY, CREATEOS_SANDBOX_API_KEY
+# computesdk:secrets=CSB_API_KEY, DAYTONA_API_KEY, DECLAW_API_KEY, DIGITALOCEAN_ACCESS_TOKEN, E2B_API_KEY
+# computesdk:secrets=FREESTYLE_API_KEY, GETROLLOUTS_API_KEY, GETROLLOUTS_DOMAIN, GMN_API_HOST, GMN_TOKEN
+# computesdk:secrets=GRAVIXLAYER_API_KEY, GROUNDBOX_API_KEY, HEAVEN_API_KEY, INIS_API_KEY, INIS_BASE_URL
+# computesdk:secrets=INIS_NAME_PREFIX, INSTABOX_API_KEY, ISORUN_API_KEY, KEDGE_API_KEY, KEDGE_API_URL, KOSA8_API_KEY
+# computesdk:secrets=KUBI_API_KEY, LIGHTNING_API_KEY, LITHOSBOX_API_KEY, LIZARD_API_KEY, LIZARD_API_URL
+# computesdk:secrets=LIZARD_PROJECT_ID, LUMICAGE_API_KEY, MARITIME_API_KEY, MARITIME_API_URL, MIOSA_API_KEY
+# computesdk:secrets=MODAL_TOKEN_ID, MODAL_TOKEN_SECRET, MOSAIC_API_TOKEN, MOSAIC_API_URL, MSB_API_KEY
+# computesdk:secrets=NORTHFLANK_PROJECT_ID, NORTHFLANK_TOKEN, NOVITA_API_KEY, OFFSTAGE_API_KEY, OPENCOMPUTER_API_KEY
+# computesdk:secrets=OPENCOMPUTER_API_URL, ORBLE_API_KEY, PETHOST_TOKEN, PLATINUM_API_KEY, PLATINUM_API_URL
+# computesdk:secrets=PROMIGENCE_API_KEY, RAILWAY_API_TOKEN, RAILWAY_ENVIRONMENT_ID, RUNLOOP_API_KEY, RUN_CLOUD_API_KEY
+# computesdk:secrets=SAIL_API_KEY, SANDBOX0_TOKEN, SANDBOX_API_KEY, SPRITES_TOKEN, STYNE_API_KEY, SUPERSERVE_API_KEY
+# computesdk:secrets=TANGLE_API_KEY, TENKI_API_KEY, TENSORLAKE_API_KEY, UNO_API_KEY, UPSTASH_BOX_API_KEY
+# computesdk:secrets=VERCEL_PROJECT_ID, VERCEL_TEAM_ID, VERCEL_TOKEN
 
 on:
   push:
@@ -66,76 +86,112 @@ env:
   BENCHMARK_NAME: ${{ github.event.inputs.name || '' }}
 
 jobs:
+  # One matrix job per provider. A dispatch that names a provider starts just
+  # that one job, instead of starting every job and skipping the rest.
+  providers:
+    name: Providers
+    runs-on: namespace-profile-default
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - id: list
+        env:
+          PICKED: ${{ github.event.inputs.provider || '' }}
+        run: |
+          all=(
+            agent37
+            archil
+            arker
+            bead
+            beam
+            blaxel
+            boat
+            briq
+            buddy
+            buildpulse
+            cloud-run
+            cloudflare
+            codesandbox
+            createos
+            daytona
+            e2b
+            freestyle
+            getrollouts
+            gravixlayer
+            sfcompute
+            inis
+            instabox
+            isorun
+            kedge
+            kosa8
+            # lightning
+            lizard
+            maritime
+            microsandbox
+            miosa
+            modal
+            mosaic
+            namespace
+            northflank
+            novita
+            # opencomputer  # parked — re-activate with the registry
+            platinum
+            promigence
+            railway
+            sail
+            run-cloud
+            sandbox0
+            sprites
+            styne
+            groundbox
+            orble
+            pethost
+            heaven
+            kubi
+            lithosbox
+            offstage
+            boxlite
+            amber
+            codewire
+            digitalocean
+            lumicage
+            tangle
+            superserve
+            luxor
+            tensorlake
+            uno
+            upstash
+            vercel
+          )
+          if [ -n "$PICKED" ]; then
+            if ! printf '%s\n' "${all[@]}" | grep -qxF -- "$PICKED"; then
+              echo "::error::Unknown provider '$PICKED'. Known: ${all[*]}"
+              exit 1
+            fi
+            picked=("$PICKED")
+          else
+            picked=()
+            for p in "${all[@]}"; do
+              :
+              picked+=("$p")
+            done
+          fi
+          printf 'list=%s\n' "$(printf '%s\n' "${picked[@]}" | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+
   dax:
+    needs: providers
     name: Dax ${{ matrix.provider }}
     runs-on: namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal
     # runs-on: self-hosted
     timeout-minutes: 60
-    env:
-      # A single-provider dispatch still starts every matrix job; the ones that
-      # don't match skip all their steps, including setup (whose cache-save post
-      # step otherwise fails the job because nothing was installed).
-      SHOULD_RUN: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.provider == '' || github.event.inputs.provider == matrix.provider }}
     strategy:
       fail-fast: false
       matrix:
-        provider:
-          - agent37
-          - archil
-          - arker
-          - beam
-          - blaxel
-          - boat
-          - briq
-          - buddy
-          - cloud-run
-          - cloudflare
-          - codesandbox
-          - createos
-          - daytona
-          - e2b
-          # - ec2-firecrab  # pending @computesdk/ec2-firecrab publish + host/vault
-          - freestyle
-          - sfcompute
-          - gravixlayer
-          # - hopx  # parked — kept out of weekly tti/dax
-          - isorun
-          - kosa8
-          # - lightning
-          - modal
-          - microsandbox
-          - miosa
-          - mosaic
-          - namespace
-          # - northflank  # parked — kept out of weekly tti/dax
-          - novita
-          # - opencomputer  # parked — re-activate with the registry
-          - promigence
-          - railway
-          - sail
-          - run-cloud
-          - sandbox0
-          - sprites
-          - styne
-          - groundbox
-          - orble
-          - pethost
-          - heaven
-          - kubi
-          - tangle
-          - superserve
-          - luxor
-          - tensorlake
-          - uno
-          - upstash
-          - vercel
+        provider: ${{ fromJSON(needs.providers.outputs.list) }}
     steps:
       - uses: actions/checkout@v4
-        if: env.SHOULD_RUN == 'true'
       - uses: pnpm/action-setup@v4
-        if: env.SHOULD_RUN == 'true'
       - uses: actions/setup-node@v4
-        if: env.SHOULD_RUN == 'true'
         with:
           node-version: 24
           cache: 'pnpm'
@@ -160,10 +216,17 @@ jobs:
             echo "NSC_DOCKER_LOGIN=1" >> "$GITHUB_ENV"
             echo "NSC_CONTAINER_REGISTRY=nscr.io" >> "$GITHUB_ENV"
           fi
+          # Without Namespace credentials (a fork of this repo running in an
+          # organization's own ComputeSDK Actions) skip nscloud-setup;
+          # load-vault-secrets.sh then reads that organization's vault keys.
+          if [ -f /var/run/nsc/token.json ] || [ -n "${NSC_TOKEN_FILE:-}" ] || [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            echo "NSC_AVAILABLE=1" >> "$GITHUB_ENV"
+          else
+            echo "NSC_AVAILABLE=0" >> "$GITHUB_ENV"
+          fi
       - uses: namespacelabs/nscloud-setup@v0
-        if: env.SHOULD_RUN == 'true'
+        if: env.NSC_AVAILABLE != '0'
       - name: Install dependencies
-        if: env.SHOULD_RUN == 'true'
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
             pnpm -r update --ignore-scripts
@@ -172,22 +235,22 @@ jobs:
           fi
           pnpm -r --filter './packages/**' run build
       - name: Build E2B template with 8 vCPU / 16 GiB
-        if: env.SHOULD_RUN == 'true' && matrix.provider == 'e2b'
+        if: matrix.provider == 'e2b'
         run: |
           . benchmarks/scripts/load-vault-secrets.sh '^(E2B_API_KEY)'
           npx tsx benchmarks/scripts/build-e2b-template.ts
       - name: Build Superserve template with 8 vCPU / 16 GiB
-        if: env.SHOULD_RUN == 'true' && matrix.provider == 'superserve'
+        if: matrix.provider == 'superserve'
         run: |
           . benchmarks/scripts/load-vault-secrets.sh '^(SUPERSERVE_API_KEY)'
           npx tsx benchmarks/scripts/build-superserve-template.ts
       - name: Ensure GravixLayer default egress policy
-        if: env.SHOULD_RUN == 'true' && matrix.provider == 'gravixlayer'
+        if: matrix.provider == 'gravixlayer'
         run: |
           . benchmarks/scripts/load-vault-secrets.sh '^(GRAVIXLAYER_API_KEY)'
           npx tsx benchmarks/scripts/prepare-gravixlayer.ts
       - name: Build Novita template with 8 vCPU / 16 GiB
-        if: env.SHOULD_RUN == 'true' && matrix.provider == 'novita'
+        if: matrix.provider == 'novita'
         run: |
           # Tolerate a missing vault entry: without NOVITA_API_KEY the
           # benchmark reports skipped rather than failing the whole job here.
@@ -197,20 +260,30 @@ jobs:
             exit 0
           fi
           npx tsx benchmarks/scripts/build-novita-template.ts
+      - name: Build LumiCage template with 8 vCPU / 16 GiB
+        if: matrix.provider == 'lumicage'
+        run: |
+          # Tolerate a missing vault entry: without LUMICAGE_API_KEY the
+          # benchmark reports skipped rather than failing the whole job here.
+          . benchmarks/scripts/load-vault-secrets.sh '^(LUMICAGE_API_KEY)' || true
+          if [ -z "${LUMICAGE_API_KEY:-}" ]; then
+            echo "LUMICAGE_API_KEY not in the vault — skipping template build; the benchmark will report skipped."
+            exit 0
+          fi
+          npx tsx benchmarks/scripts/build-lumicage-template.ts
       - name: Find Northflank plan for 8 vCPU / 16 GiB
-        if: env.SHOULD_RUN == 'true' && matrix.provider == 'northflank'
+        if: matrix.provider == 'northflank'
         run: |
           . benchmarks/scripts/load-vault-secrets.sh '^(NORTHFLANK_TOKEN|NORTHFLANK_PROJECT_ID)'
           npx tsx benchmarks/scripts/find-northflank-plan.ts
       - name: Run dax benchmark
-        if: env.SHOULD_RUN == 'true'
         env:
           LIGHTNING_INSTANCE_TYPE: cpu-8 # 8 vCPU / 16 GiB, matching the standardized dax profile
-          ARKER_PLATFORMS: graviton4 # dax only; elsewhere Arker picks the platform automatically
+          ARKER_PLATFORMS: graviton5 # dax only; elsewhere Arker picks the platform automatically
           # Sandbox family: dedicated VM per create() instead of shared-disk exec.
           ARCHIL_EXECUTION: persistent
         run: |
-          . benchmarks/scripts/load-vault-secrets.sh '^(AGENT37_API_KEY|ARCHIL_API_KEY|ARCHIL_REGION|ARCHIL_DISK_ID_SANDBOX|ARKER_API_KEY|BEAM_TOKEN|BEAM_WORKSPACE_ID|BL_API_KEY|BL_WORKSPACE|BUDDY_TOKEN|BUDDY_WORKSPACE|BUDDY_PROJECT|BL_DAX_API_KEY|BL_DAX_WORKSPACE|CLOUD_RUN_SANDBOX_URL|CLOUD_RUN_SANDBOX_SECRET|CLOUDFLARE_SANDBOX_URL|SANDBOX_API_KEY|CSB_API_KEY|CREATEOS_SANDBOX_API_KEY|DAYTONA_API_KEY|DECLAW_API_KEY|E2B_API_KEY|FREESTYLE_API_KEY|GMN_API_HOST|GMN_TOKEN|GRAVIXLAYER_API_KEY|HOPX_API_KEY|ISORUN_API_KEY|LIGHTNING_API_KEY|MIOSA_API_KEY|MODAL_TOKEN_ID|MODAL_TOKEN_SECRET|MSB_API_KEY|MOSAIC_API_URL|MOSAIC_API_TOKEN|NSC_TOKEN|NORTHFLANK_TOKEN|NORTHFLANK_PROJECT_ID|NOVITA_API_KEY|OPENCOMPUTER_API_KEY|OPENCOMPUTER_API_URL|PROMIGENCE_API_KEY|RAILWAY_API_TOKEN|RAILWAY_ENVIRONMENT_ID|RUN_CLOUD_API_KEY|RUNLOOP_API_KEY|SAIL_API_KEY|SANDBOX0_TOKEN|SPRITES_TOKEN|SUPERSERVE_API_KEY|TENKI_API_KEY|TENSORLAKE_API_KEY|UPSTASH_BOX_API_KEY|VERCEL_TOKEN|VERCEL_TEAM_ID|VERCEL_PROJECT_ID|BENCHMARKS_PLATFORM_API_KEY)'
+          . benchmarks/scripts/load-vault-secrets.sh '^(AGENT37_API_KEY|ARCHIL_API_KEY|ARCHIL_REGION|ARCHIL_DISK_ID_SANDBOX|ARKER_API_KEY|BEAM_TOKEN|BEAM_WORKSPACE_ID|BL_API_KEY|BL_WORKSPACE|BUDDY_TOKEN|BUDDY_WORKSPACE|BUDDY_PROJECT|BL_DAX_API_KEY|BL_DAX_WORKSPACE|CLOUD_RUN_SANDBOX_URL|CLOUD_RUN_SANDBOX_SECRET|CLOUDFLARE_SANDBOX_URL|SANDBOX_API_KEY|CSB_API_KEY|CREATEOS_SANDBOX_API_KEY|DAYTONA_API_KEY|DECLAW_API_KEY|E2B_API_KEY|FREESTYLE_API_KEY|GMN_API_HOST|GMN_TOKEN|GRAVIXLAYER_API_KEY|ISORUN_API_KEY|LIGHTNING_API_KEY|MIOSA_API_KEY|MODAL_TOKEN_ID|MODAL_TOKEN_SECRET|MSB_API_KEY|MOSAIC_API_URL|MOSAIC_API_TOKEN|NSC_TOKEN|NORTHFLANK_TOKEN|NORTHFLANK_PROJECT_ID|NOVITA_API_KEY|OPENCOMPUTER_API_KEY|OPENCOMPUTER_API_URL|PROMIGENCE_API_KEY|RAILWAY_API_TOKEN|RAILWAY_ENVIRONMENT_ID|RUN_CLOUD_API_KEY|RUNLOOP_API_KEY|SAIL_API_KEY|SANDBOX0_TOKEN|SPRITES_TOKEN|SUPERSERVE_API_KEY|TENKI_API_KEY|TENSORLAKE_API_KEY|UPSTASH_BOX_API_KEY|VERCEL_TOKEN|VERCEL_TEAM_ID|VERCEL_PROJECT_ID|BENCHMARKS_PLATFORM_API_KEY)'
           # Register/reuse the image before the runner starts its timers.
           if [ "${{ matrix.provider }}" = "daytona" ]; then
             pnpm exec tsx benchmarks/scripts/prepare-daytona-image.ts
@@ -247,6 +320,12 @@ jobs:
             . benchmarks/scripts/load-vault-secrets.sh '^(GROUNDBOX_API_KEY)'
           fi
 
+          # instabox's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "instabox" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(INSTABOX_API_KEY)'
+          fi
+
           # orble's credential is loaded only in its own leg, not through the
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "orble" ]; then
@@ -271,6 +350,48 @@ jobs:
             . benchmarks/scripts/load-vault-secrets.sh '^(KUBI_API_KEY)'
           fi
 
+          # lithosbox's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "lithosbox" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(LITHOSBOX_API_KEY)'
+          fi
+
+          # offstage's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "offstage" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(OFFSTAGE_API_KEY)'
+          fi
+
+          # boxlite's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "boxlite" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(BOXLITE_API_KEY)'
+          fi
+
+          # amber's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "amber" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(AMBER_API_KEY)'
+          fi
+
+          # codewire's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "codewire" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(CODEWIRE_API_KEY)'
+          fi
+
+          # digitalocean's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "digitalocean" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(DIGITALOCEAN_ACCESS_TOKEN)'
+          fi
+
+          # lumicage's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "lumicage" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(LUMICAGE_API_KEY)'
+          fi
+
           # tangle's credential is loaded only in its own leg, not through the
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "tangle" ]; then
@@ -281,6 +402,57 @@ jobs:
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "kosa8" ]; then
             . benchmarks/scripts/load-vault-secrets.sh '^(KOSA8_API_KEY)'
+          fi
+
+          # platinum's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "platinum" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(PLATINUM_API_KEY|PLATINUM_API_URL)'
+          fi
+
+          # maritime's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "maritime" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(MARITIME_API_KEY|MARITIME_API_URL)'
+          fi
+
+          # lizard's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "lizard" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(LIZARD_API_KEY|LIZARD_API_URL|LIZARD_PROJECT_ID)'
+          fi
+
+          # kedge's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "kedge" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(KEDGE_API_KEY|KEDGE_API_URL)'
+          fi
+
+          # inis's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "inis" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(INIS_API_KEY|INIS_BASE_URL|INIS_NAME_PREFIX)'
+          fi
+
+          # getrollouts's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "getrollouts" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(GETROLLOUTS_API_KEY|GETROLLOUTS_DOMAIN)'
+          fi
+
+          # buildpulse's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "buildpulse" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(BUILDPULSE_API_KEY|BUILDPULSE_API_URL|BUILDPULSE_SANDBOX_REGION)'
+          fi
+
+          # bead's credential is loaded only in its own leg, not through the
+          # shared allowlist above. E2B_SANDBOX_URL is cleared first: the bead
+          # adapter refuses to run while it is set, because the E2B SDK behind
+          # it would otherwise send bead command/file traffic there.
+          if [ "${{ matrix.provider }}" = "bead" ]; then
+            unset E2B_SANDBOX_URL
+            . benchmarks/scripts/load-vault-secrets.sh '^(BEAD_API_KEY|BEAD_DOMAIN)'
           fi
 
           # OpenComputer is kept in the daily runs but excluded from the weekly run.

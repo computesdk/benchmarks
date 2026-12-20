@@ -21,7 +21,7 @@ import { defineBenchmarkConfig, defineTask } from '@benchsdk/runner';
 import { continuousScoring } from './performance-runtime-scoring.js';
 import { drainLateCleanups, withTimeout } from '../src/util/timeout.js';
 import { formatError } from '../src/util/error.js';
-import { providers } from './providers.js';
+import { lithosboxDefaultSandbox, providers } from './providers.js';
 import { NOW_NS_FN } from './shell-timing.js';
 import type { ProviderConfig } from './types.js';
 
@@ -39,7 +39,7 @@ export const config = defineBenchmarkConfig({
   benchmarkName: process.env.BENCHMARK_NAME ?? 'Sandbox Rootfs',
   iterations: 2,
   concurrency: 1,
-  participants: providers,
+  participants: providers.map(lithosboxDefaultSandbox),
   display: {
     metrics: [
       { key: 'createMs', label: 'Sandbox create', unit: 'ms', direction: 'lower-better' as const, decimals: 0 },

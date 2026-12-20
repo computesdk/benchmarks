@@ -65,6 +65,10 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
     small: { cpus: 1, memoryMb: 1024 },
     xlarge: { cpus: 8, memoryMb: 16000 },
   },
+  // InstaBox's smallest tier is 2 vCPU / 4 GiB, so market small is
+  // unsupported; md/lg/xl map to medium/large/xlarge. It also offers 2xl
+  // (16/32) and 3xl (32/64), which have no market tier.
+  instabox: { small: null, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // isorun sizes to named tiers (micro 1/256, nano 1/1024, small 2/4096,
   // medium 4/8192, large 8/16384): market medium/large/xlarge map onto
   // small/medium/large, but there is no 1 vCPU / 2048 MiB tier — market
@@ -114,8 +118,6 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // Uno takes vcpus/memoryMiB on create (adapter maps them to vcpu/ram_mb);
   // without an entry every tier ran its 2 vCPU / 2 GiB default.
   uno: allTiers((c, m) => ({ vcpus: c, memoryMiB: m })),
-  // NeevCloud takes cpu (vCPU) / memory (MB) on create.
-  neevcloud: allTiers((c, m) => ({ cpu: c, memory: m })),
   // Daytona v2 accepts resources on image creates; cpu is cores (2 vCPUs each)
   // and memory is GiB. Limits equal requests so the sandbox can't boot more
   // vCPUs than the tier. The base participant supplies the prepared Node 22
@@ -132,9 +134,11 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
     xlarge: { shape: 's-8vcpu-16gb', ephemeralDiskMb: 61440 },
   },
 
-  // Sprites sizes via CreateSpriteRequest.config {cpus, ram_mb} — the
-  // adapter passes provider options straight into the create body.
-  sprites: allTiers((c, m) => ({ config: { cpus: c, ram_mb: m } })),
+  // Sprites S2 sizes via CreateSpriteRequest.config {max_cpus, max_ram_gb};
+  // the adapter passes provider options straight into the create body. The
+  // older {cpus, ram_mb} was silently ignored, so every tier ran on the
+  // default size. v1 Sprites ignore both.
+  sprites: allTiers((c, m) => ({ config: { max_cpus: c, max_ram_gb: m / 1024 } })),
   // CodeSandbox VM tiers map 1:1 onto the market sizes.
   codesandbox: {
     small: { vmTier: VMTier.Pico },
@@ -206,11 +210,12 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   freestyle: { small: null, medium: null, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // Promigence sizes a sandbox created from an image: sizeClass md / lg / xl
   // are its small (2 vCPU / 4 GiB), medium (4 vCPU / 16 GiB) and large
-  // (8 vCPU / 32 GiB) tiers, the adapter's PROMIGENCE_SIZE_TIERS. All three
-  // use the same image so the sizes are measured on one userland. There is
-  // no 1 vCPU / 2 GiB shape, so market small is unsupported.
+  // (8 vCPU / 32 GiB) tiers, the adapter's PROMIGENCE_SIZE_TIERS. Market small
+  // is its xsmall-2 tier (1 vCPU / 2 GiB), which that table does not map, so
+  // it is named with the native tier option. All four use the same image so
+  // the sizes are measured on one userland.
   promigence: {
-    small: null,
+    small: { image: 'ubuntu:24.04', tier: 'xsmall-2' },
     medium: { image: 'ubuntu:24.04', sizeClass: 'md' },
     large: { image: 'ubuntu:24.04', sizeClass: 'lg' },
     xlarge: { image: 'ubuntu:24.04', sizeClass: 'xl' },
@@ -240,6 +245,29 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // Kubi has one size, 4 vCPU / 8 GiB (market large, the adapter's default);
   // every other tier is unsupported.
   kubi: { small: null, medium: null, large: {}, xlarge: null },
+  // Offstage has one fixed Apple-silicon macOS shape (8+ vCPU / 16 GiB) and
+  // accepts no sizeClass (no CPU/memory/disk create fields). It matches market
+  // xlarge only; smaller tiers are unsupported because cpu.bench.ts normalizes
+  // per-vCPU throughput by the tier's nominal vCPU count, so running the same
+  // Mac under a smaller tier would inflate its per-vCPU score.
+  offstage: { small: null, medium: null, large: null, xlarge: {} },
+  // LithosBox sizeClass sm/md/lg/xl are exactly 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  lithosbox: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // BoxLite defaults to node:22-alpine (no bash); pass Debian node:22 so bash
+  // workloads (cpu.bench.ts) run. sizeClass sm/md/lg/xl are 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  boxlite: {
+    small: { image: 'node:22', sizeClass: 'sm' },
+    medium: { image: 'node:22', sizeClass: 'md' },
+    large: { image: 'node:22', sizeClass: 'lg' },
+    xlarge: { image: 'node:22', sizeClass: 'xl' },
+  },
+  // Amber sizeClass sm/md/lg/xl are its mu/s/m/l shapes: 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  amber: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // Codewire sizeClass sm/md/lg/xl are 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  codewire: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // DigitalOcean mars slugs are xs (1/1), md (2/4), lg (4/8), and 2xl (16/32);
+  // no 1/2 small or 8/16 xlarge slug is enabled.
+  digitalocean: { small: null, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: null },
   // Boat sizes via fixed machine `type` (same as dax.bench.ts): small 2/4,
   // default 4/8, large 8/16 (vCPU/GB). No 1-vCPU type, so market small is
   // unsupported. Without this entry xlarge ran the 4 vCPU default type.
@@ -250,6 +278,30 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // are per-account setup (size-templates.ts). Raise the default 300s
   // lifetime — same backstop pattern as blaxel.
   novita: templateTiers('novita', { timeout: 900_000 }),
+  // LumiCage sizes at template build (cpuCount/memoryMB, E2B-compatible);
+  // tiers are per-account setup (size-templates.ts). Raise the default 300s
+  // lifetime — same backstop pattern as blaxel/novita.
+  lumicage: templateTiers('lumicage', { timeout: 900_000 }),
+  // Platinum sizeClass sm/md/lg/xl is exactly 1/2048, 2/4096, 4/8192 and
+  // 8/16384 (vCPU/MiB), the four market tiers.
+  platinum: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // Maritime takes raw vcpu (1-16) and memoryMib (1024-65536) on create, so it
+  // covers every market tier exactly.
+  maritime: allTiers((c, m) => ({ vcpu: c, memoryMib: m })),
+  // Lizard's named tiers are mini 1/2, small 2/4, medium 4/8 and large 8/16
+  // (vCPU/GiB); market small-medium-large-xlarge map onto mini/small/medium/large.
+  lizard: { small: { size: 'mini' }, medium: { size: 'small' }, large: { size: 'medium' }, xlarge: { size: 'large' } },
+  // Kedge sizeClass sm/md/lg/xl is 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  kedge: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // inis sizeClass sm/md/lg/xl is 1/2048, 2/4096, 4/8192 and 8/16384 (vCPU/MiB).
+  inis: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // BuildPulse sizeClass sm/md/lg/xl is x64-1x/2x/4x/8x (1/2, 2/4, 4/8, 8/16).
+  buildpulse: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // bead sizeClass sm/md/lg/xl is 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  bead: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // getrollouts is intentionally absent: it sizes only through per-account
+  // `sizeTemplates` (one template built per sizeClass); none are configured, so
+  // like kosa8 it has no tier mapping and runs its `base` template.
 };
 
 /**

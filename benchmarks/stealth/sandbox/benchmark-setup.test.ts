@@ -10,8 +10,9 @@ import { providers as publicProviders } from '../../sandbox/providers.js';
 import { providers as stealthProviders } from './providers.js';
 import { providers as reliabilityProviders } from './sandbox-reliability.providers.js';
 import { getSandboxOptionsWithResources } from './sizes.js';
-import { OCI_PARTICIPANTS, REFERENCE_IMAGE } from './oci-tti.js';
+import { OCI_PARTICIPANTS, REFERENCE_IMAGE, ociUnsupportedReason, resolveOciParticipants } from './oci-tti.js';
 import { buildRestoreOptions } from '../src/util/snapshot.js';
+import { amber, AmberClient, AmberSandbox, amberProviderTestHooks } from '@computesdk/amber';
 
 const lease = 3_600_000;
 const base = { timeout: 600_000, hardTtl: 900, templateId: 'custom' };
@@ -73,7 +74,7 @@ const burstContext: TaskContext<ProviderConfig> = {
   measure: () => {}, log: () => {},
 };
 await assert.rejects(Promise.resolve(cpuBurstTask(burstContext)), /daytona create fixture/);
-assert.deepEqual(burstOptions!.resources, { cpu: 0.5, cpuMax: 0.5, memory: 2, memoryMax: 2, disk: 20, diskMax: 20 });
+assert.deepEqual(burstOptions!.resources, { cpu: 0.5, memory: 2, disk: 20 });
 assert.equal(burstOptions!.templateId, DAYTONA_IMAGE_NAME);
 assert.equal('image' in burstOptions!, false);
 
@@ -118,4 +119,42 @@ async function pauseFixture(snapshotWorkdir?: string, capabilityPath?: string) {
 await pauseFixture('/workspace');
 await pauseFixture('/ignored', '/volume');
 await pauseFixture();
+
+for (const registry of [stealthProviders, reliabilityProviders]) {
+  const amberProvider = registry.find((p) => p.name === 'amber')!;
+  assert.equal(amberProvider.supportsCreateNameOption, true);
+  assert.equal(amberProvider.snapshotWorkdir, undefined);
+}
+assert.equal(
+  amberProviderTestHooks.amberCreateOptions({ network: 'public' }, { name: 'tti1k-run-i0' }).name,
+  'tti1k-run-i0',
+);
+const wrappedAmber = (amber({ apiKey: 'ak_test', network: 'public' }).sandbox as any).wrap({
+  instance: new AmberSandbox(
+    new AmberClient({ apiKey: 'ak_test' }, { siteRequest: async () => ({}) }),
+    { id: 'box_aaaaaaaaaaaaaaaa', name: 'tti1k-run-i0', state: 'running' },
+  ),
+  instanceId: 'box_aaaaaaaaaaaaaaaa',
+});
+assert.equal(wrappedAmber?.instance?.name ?? wrappedAmber?.instance?.data?.name ?? wrappedAmber?.name, 'tti1k-run-i0');
+
+// Amber boots the OCI reference from its prebuilt `ubuntu-24-04` template:
+// no artifact to materialize, and the leg still needs AMBER_API_KEY to run.
+assert.equal(OCI_PARTICIPANTS.amber.mechanism, 'template');
+assert.deepEqual(OCI_PARTICIPANTS.amber.resolve({ artifacts: {} }), {
+  sandboxOptions: { templateId: 'ubuntu-24-04' },
+  imageRef: 'ubuntu-24-04',
+});
+assert.equal(ociUnsupportedReason('amber', {}), undefined);
+const amberOci = resolveOciParticipants(stealthProviders, {}).find((p) => p.name === 'amber')!;
+assert.deepEqual(amberOci.requiredEnvVars, ['AMBER_API_KEY']);
+assert.equal(amberProviderTestHooks.amberCreateOptions({ network: 'public' }, amberOci.sandboxOptions).template, 'ubuntu-24-04');
+// @computesdk/amber 1.0.4 checks templateId before it reaches Amber: a
+// registry-style ref is refused, and a blank one falls back to the default box.
+assert.throws(
+  () => amberProviderTestHooks.amberCreateOptions({ network: 'public' }, { templateId: 'ubuntu:24.04' }),
+  /Amber template must match/,
+);
+assert.equal(amberProviderTestHooks.amberCreateOptions({ network: 'public' }, { templateId: '  ' }).template, undefined);
+
 console.log('shared benchmark setup tests passed');

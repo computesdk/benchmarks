@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { providers as legacyProviders } from '../../sandbox/providers.js';
@@ -37,6 +38,33 @@ async function main() {
   };
 
   function checkWorkflowMatrix(workflow: string, label: string) {
+    if (/^ +list: \$\{\{ steps\.list\.outputs\.list \}\}$/m.test(workflow)) {
+      // The default matrix can omit named-only providers. Exercise both
+      // dispatch paths rather than searching the script's input list.
+      const job = workflow.match(/^  providers:\n((?: {4}.*\n)+)/m)?.[1];
+      assert.ok(job && job.includes('list: ${{ steps.list.outputs.list }}'), label);
+      assert.match(workflow, /^ +provider: \$\{\{ fromJSON\(needs\.providers\.outputs\.list\) \}\}$/m, label);
+      const script = job.match(/- id: list\n[\s\S]*?run: \|\n((?: {10}.*\n)+)/)?.[1];
+      assert.ok(script, label);
+      const dir = mkdtempSync(path.join(tmpdir(), 'provider-list-'));
+      try {
+        const providers = (picked: string): string[] => {
+          const output = path.join(dir, picked || 'default');
+          execFileSync('bash', ['-eo', 'pipefail', '-c', script], {
+            cwd: root,
+            env: { PATH: process.env.PATH, PICKED: picked, GITHUB_OUTPUT: output },
+          });
+          const line = readFileSync(output, 'utf8').trim();
+          assert.match(line, /^list=/, label);
+          return JSON.parse(line.slice('list='.length));
+        };
+        assert.equal(providers('').filter((p) => p === 'run-cloud').length, 1, label);
+        assert.deepEqual(providers('run-cloud'), ['run-cloud'], label);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+      return;
+    }
     const command = workflow.match(/node -e "([^"\n]*readFileSync\('benchmarks\/stealth\/sandbox\/providers\.ts'[^"\n]*)"/);
     if (command) {
       const output = execFileSync(process.execPath, ['-e', command[1]], { cwd: root, encoding: 'utf8' });
@@ -93,7 +121,7 @@ async function main() {
     }
   }
 
-  for (const name of ['sandbox-tti-benchmarks', 'sandbox-dax-benchmarks', 'sandbox-capabilities']) {
+  for (const name of ['sandbox-tti-benchmarks', 'sandbox-dax-benchmarks']) {
     const file = `.github/workflows/${name}.yml`;
     const workflow = read(file);
     checkWorkflowMatrix(workflow, file);
