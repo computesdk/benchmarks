@@ -569,3 +569,15 @@ export const providers: ProviderConfig[] = [
 export function lithosboxDefaultSandbox(p: ProviderConfig): ProviderConfig {
   return p.name === 'lithosbox' ? { ...p, sandboxOptions: undefined } : p;
 }
+
+/**
+ * Runtime's Max sandbox for the filesystem benches (fs-io, rootfs, volumes):
+ * the default box's 2 vCPUs in Runtime's `max` cpu class, its fastest vCPUs
+ * (AMD Zen 5), a paid class any customer can pick, with the 4 GB (10^9 bytes)
+ * of memory each Max vCPU comes with. Every other provider is unchanged.
+ */
+export function runtimeMaxSandbox(p: ProviderConfig): ProviderConfig {
+  return p.name === 'runtime'
+    ? { ...p, sandboxOptions: { ...p.sandboxOptions, cpu: 'max', vcpus: 2, memoryGB: 8 } }
+    : p;
+}
