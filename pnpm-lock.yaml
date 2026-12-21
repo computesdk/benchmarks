@@ -298,6 +298,9 @@ importers:
       '@google-cloud/storage':
         specifier: ^9.0.0
         version: 9.0.0
+      '@luxorai/sandbox':
+        specifier: ^1.13.0
+        version: 1.13.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@nodeops-createos/sandbox':
         specifier: ^0.8.5
         version: 0.8.5
@@ -313,9 +316,6 @@ importers:
       '@superserve/sdk':
         specifier: ^0.13.0
         version: 0.13.0
-      '@tenkicloud/sandbox':
-        specifier: ^1.9.0
-        version: 1.9.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@tigrisdata/storage':
         specifier: ^3.26.0
         version: 3.26.0
@@ -1960,8 +1960,8 @@ packages:
     resolution: {integrity: sha512-9I2Zn6+NJLfaGoz9jN3lpwDgAYvfGeNYdbAIjJOqzs4Tpc+VU3Jqq4IofSUBKajiDS8k9fZIg18/z13mpk1bsA==}
     engines: {node: '>=8'}
 
-  '@luxorai/sandbox@1.12.2':
-    resolution: {integrity: sha512-uPDd0i5IBKvx0tK6qzbMGnQ75xC8DASntt6AljxZ7NuaXVKNa+K+4VStlIiIX4Fy39Iv2bBraUgFiyeEjnXKXg==}
+  '@luxorai/sandbox@1.13.0':
+    resolution: {integrity: sha512-EI4Wl2AHoOghkZFrh17roeIvNpDuKQRvbLnavQzwyD8b4FdY3097NwioTCFLy8fJx4wkUjEYXE9Bg+OnbwhO5Q==}
     engines: {node: '>=22'}
 
   '@manypkg/find-root@1.1.0':
@@ -2878,10 +2878,6 @@ packages:
         optional: true
       viem:
         optional: true
-
-  '@tenkicloud/sandbox@1.9.0':
-    resolution: {integrity: sha512-TMNwPL9hgqps+RJpZ6gdpBz9j3E4WrD/9FJ1BQYdPX1St8tniKTr8dywkJv9FMZbYp+KOEcyBTWY9H6macpS7A==}
-    engines: {node: '>=22'}
 
   '@tensorlakeai/native-darwin-arm64@0.5.165':
     resolution: {integrity: sha512-XeOmn0uCc0lJYWpndMMsHp9T5zxGnbJOdKX9Q67oDDyq1APII7u83dQKl6Qmkkn0qYkmSCP/qS72vdvT1crjOg==}
@@ -7592,7 +7588,7 @@ snapshots:
   '@computesdk/tenki@0.1.50(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
       '@computesdk/provider': 2.1.43
-      '@luxorai/sandbox': 1.12.2(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+      '@luxorai/sandbox': 1.13.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       computesdk: 4.1.37
     transitivePeerDependencies:
       - bufferutil
@@ -8279,7 +8275,7 @@ snapshots:
 
   '@lukeed/ms@2.0.2': {}
 
-  '@luxorai/sandbox@1.12.2(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+  '@luxorai/sandbox@1.13.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
       '@bufbuild/protobuf': 2.12.1
       '@connectrpc/connect': 2.1.2(@bufbuild/protobuf@2.12.1)
@@ -9253,16 +9249,6 @@ snapshots:
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
       undici: 8.14.0
-
-  '@tenkicloud/sandbox@1.9.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
-    dependencies:
-      '@bufbuild/protobuf': 2.12.1
-      '@connectrpc/connect': 2.1.2(@bufbuild/protobuf@2.12.1)
-      '@connectrpc/connect-node': 2.1.2(@bufbuild/protobuf@2.12.1)(@connectrpc/connect@2.1.2(@bufbuild/protobuf@2.12.1))
-      ws: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.0.6)
-    transitivePeerDependencies:
-      - bufferutil
-      - utf-8-validate
 
   '@tensorlakeai/native-darwin-arm64@0.5.165':
     optional: true

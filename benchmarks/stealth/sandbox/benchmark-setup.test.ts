@@ -177,4 +177,15 @@ assert.throws(
 );
 assert.equal(amberProviderTestHooks.amberCreateOptions({ network: 'public' }, { templateId: '  ' }).template, undefined);
 
+// Luxor boots the OCI reference from a materialized workspace template: the
+// leg needs the artifact and TENKI_API_KEY, and the ref goes to create() as templateId.
+assert.equal(OCI_PARTICIPANTS.luxor.mechanism, 'template');
+assert.equal(OCI_PARTICIPANTS.luxor.resolve({ artifacts: {} }), null);
+assert.match(ociUnsupportedReason('luxor', {}) ?? '', /no luxor artifact/);
+const luxorArtifacts = { image: REFERENCE_IMAGE, artifacts: { luxor: { ref: 'ws/oci-tti-ubuntu-2404' } } };
+assert.equal(ociUnsupportedReason('luxor', luxorArtifacts), undefined);
+const luxorOci = resolveOciParticipants(stealthProviders, luxorArtifacts).find((p) => p.name === 'luxor')!;
+assert.deepEqual(luxorOci.sandboxOptions, { templateId: 'ws/oci-tti-ubuntu-2404' });
+assert.deepEqual(luxorOci.requiredEnvVars, ['TENKI_API_KEY']);
+
 console.log('shared benchmark setup tests passed');
