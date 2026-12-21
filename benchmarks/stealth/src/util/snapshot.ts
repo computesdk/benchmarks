@@ -195,6 +195,7 @@ export function buildRestoreOptions(
   const restoreOptions: Record<string, any> = { ...sandboxOptions, snapshotId };
   delete restoreOptions.templateId;
   delete restoreOptions.image;
+  delete restoreOptions.architecture;
   if (providerName === 'daytona') {
     // v2 restores the captured resources, environment, CPU family and mounts.
     // Passing the source's create-only options causes SNAPSHOT_CREATE_KEYS to reject.
