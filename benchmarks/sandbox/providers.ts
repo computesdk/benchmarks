@@ -412,6 +412,8 @@ export const providers: ProviderConfig[] = [
     name: 'heaven',
     requiredEnvVars: ['HEAVEN_API_KEY'],
     createCompute: () => heaven({ apiKey: process.env.HEAVEN_API_KEY! }),
+    // Heaven Small (2 vCPU, 4 GiB) for TTI. DAX overrides this with xl.
+    sandboxOptions: { sizeClass: 'md' },
   },
   {
     name: 'kubi',
