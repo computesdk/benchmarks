@@ -317,7 +317,22 @@ export const providers: ProviderConfig[] = [
   {
     name: 'microsandbox',
     requiredEnvVars: ['MSB_API_KEY'],
-    createCompute: () => microsandbox({ apiKey: process.env.MSB_API_KEY! }),
+    createCompute: () => {
+      const compute = microsandbox({ apiKey: process.env.MSB_API_KEY! });
+      const snapshot = compute.snapshot;
+      if (snapshot) {
+        const create = snapshot.create.bind(snapshot);
+        // Stealth snapshot benchmarks pass scope: 'full', which Microsandbox
+        // Cloud rejects (disk-only live snapshots). Map it to 'disk' here so
+        // shared benchmark code stays untouched and no extra round trip runs.
+        snapshot.create = (sandboxId, options) =>
+          create(
+            sandboxId,
+            options?.scope === 'full' ? { ...options, scope: 'disk' } : options,
+          );
+      }
+      return compute;
+    },
     sandboxOptions: { image: 'node:22' },
   },
   {
