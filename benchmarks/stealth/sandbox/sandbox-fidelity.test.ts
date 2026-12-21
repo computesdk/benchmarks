@@ -79,3 +79,33 @@ await Promise.resolve(pauseBench.task(pauseCtx as any)).catch(() => {});
 assert.equal(creates, 2, 'the fixture reached the box-identity restore fallback');
 await pauseBench.beforeExit();
 assert.equal(lateDestroyed, 1, 'the late resume-create is destroyed before exit');
+
+// A slow lookup spends most of the outer resume budget. The fallback create
+// then resolves before its own timer, after the outer finally has completed,
+// and readiness rejects: a resolve-only outer late handler cannot catch it.
+let lateReadinessDestroyed = 0;
+let delayedCreates = 0;
+const lateReadinessCtx = {
+  ...pauseCtx,
+  participant: {
+    ...pauseCtx.participant, timeout: 50,
+    createCompute: () => ({
+      sandbox: {
+        getById: async () => { await delay(40); return undefined; },
+        create: async () => {
+          if (++delayedCreates === 1) return pausedBox;
+          await delay(30);
+          return { ...pausedBox,
+            runCommand: async () => { throw new Error('late readiness failed'); },
+            destroy: async () => { lateReadinessDestroyed++; },
+          };
+        },
+      },
+      snapshot: { create: async () => ({ id: pausedBox.sandboxId }), delete: async () => {} },
+    }),
+  },
+};
+await Promise.resolve(pauseBench.task(lateReadinessCtx as any)).catch(() => {});
+await pauseBench.beforeExit();
+assert.equal(delayedCreates, 2);
+assert.equal(lateReadinessDestroyed, 1, 'late ownership is cleaned even if readiness would reject');

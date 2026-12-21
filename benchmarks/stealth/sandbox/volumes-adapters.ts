@@ -40,7 +40,7 @@ export interface MountedSandbox {
 
 interface MountArgs {
   /** Transfers ownership before runtime attachment can block or fail. */
-  onCreated?: (sandbox: any) => void;
+  onCreated?: (sandbox: any) => void | Promise<void>;
   compute: any;
   sandboxOptions?: Record<string, any>;
   mountPath: string;
@@ -123,8 +123,8 @@ function sdkCreateMounted(args: MountArgs): Promise<MountedSandbox> {
       ...(args.sandboxOptions ?? {}),
       volumes: [{ volume: args.volume, mountPath: args.mountPath }],
     })
-    .then((sandbox: any) => {
-      args.onCreated?.(sandbox);
+    .then(async (sandbox: any) => {
+      await args.onCreated?.(sandbox);
       return { sandbox, createMs: performance.now() - t0, mountMs: 0 };
     });
 }
@@ -135,13 +135,13 @@ function sdkRuntimeAttach(args: MountArgs, attach: (sandbox: any) => Promise<voi
   return args.compute.sandbox
     .create(args.sandboxOptions ?? {})
     .then(async (sandbox: any) => {
-      args.onCreated?.(sandbox);
+      await args.onCreated?.(sandbox);
       const createMs = performance.now() - t0;
       const t1 = performance.now();
       try {
         await attach(sandbox);
       } catch (err) {
-        await destroyQuietly(sandbox);
+        if (!args.onCreated) await destroyQuietly(sandbox);
         throw asError(err);
       }
       return { sandbox, createMs, mountMs: performance.now() - t1 };
@@ -302,7 +302,7 @@ adapters.set('archil', {
       ...(args.sandboxOptions ?? {}),
       diskId: args.volume.id,
     });
-    args.onCreated?.(sandbox);
+    await args.onCreated?.(sandbox);
     return { sandbox, createMs: performance.now() - t0, mountMs: 0 };
   },
   async destroyVolume() {

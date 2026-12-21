@@ -252,6 +252,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
 
   let sandbox: SnapshotSandbox | undefined;
   let resumedSandbox: SnapshotSandbox | undefined;
+  let cleanupStarted = false;
   let artifactSnapshotId: string | undefined;
   let createMs = 0;
   let populateMs = 0;
@@ -467,7 +468,13 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
                 throw new Error('no resume path succeeded');
               }
 
-              // Own the restored handle before readiness can time out.
+              // A slow lookup can let the outer step time out before this
+              // create's own timer. Finish cleanup inside the tracked resume
+              // promise even if subsequent readiness would reject.
+              if (cleanupStarted) {
+                await withTimeout(resumed.destroy(), cleanupTimeout, 'Late resume destroy timeout');
+                throw new Error('Resume completed after cleanup started');
+              }
               resumedSandbox = resumed;
               // A first command forces lazy resumes to complete inside the
               // timed step and proves the box accepts work again.
@@ -513,6 +520,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
       log('pause/resume lifecycle failed', { level: 'warn', meta: { error: pauseError } });
     }
   } finally {
+    cleanupStarted = true;
     if (resumedSandbox && resumedSandbox !== sandbox) {
       const destroyStart = performance.now();
       await step(

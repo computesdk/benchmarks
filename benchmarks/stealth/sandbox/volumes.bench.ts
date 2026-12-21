@@ -17,7 +17,7 @@
  */
 import { defineBenchmarkConfig, defineTask, TaskError } from '@benchsdk/runner';
 import { reciprocalScoring } from '../src/util/scoring.js';
-import { drainLateCleanups, trackLateCleanup, withTimeout } from '../src/util/timeout.js';
+import { drainLateCleanups, withTimeout } from '../src/util/timeout.js';
 import { formatError } from '../src/util/error.js';
 import { lithosboxDefaultSandbox, providers } from './providers.js';
 import type { ProviderConfig } from './types.js';
@@ -159,9 +159,14 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     }
     return pending;
   };
-  const own = (created: any, assign: (value: any) => void) => {
-    if (cleanupStarted) trackLateCleanup(() => destroyLate(created));
-    else assign(created);
+  const own = async (created: any, assign: (value: any) => void) => {
+    if (cleanupStarted) {
+      // Keep destruction inside the pending mount promise. A rejected mount
+      // must not let the exit drain finish before this cleanup completes.
+      await destroyLate(created);
+      throw new Error('Sandbox created after cleanup started');
+    }
+    assign(created);
   };
 
   try {
