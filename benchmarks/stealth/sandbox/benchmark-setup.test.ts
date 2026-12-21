@@ -7,6 +7,7 @@ import { PROVIDER_SIZE_OPTIONS } from './sizes.js';
 import { task } from './sandbox-pause-resume.bench.js';
 import { task as cpuBurstTask } from './sandbox-cpu-burst.bench.js';
 import { providers as publicProviders } from '../../sandbox/providers.js';
+import { providers as compositeProviders } from '../composite/providers.js';
 import { providers as stealthProviders } from './providers.js';
 import { providers as reliabilityProviders } from './sandbox-reliability.providers.js';
 import { getSandboxOptionsWithResources } from './sizes.js';
@@ -176,5 +177,31 @@ assert.throws(
   /Amber template must match/,
 );
 assert.equal(amberProviderTestHooks.amberCreateOptions({ network: 'public' }, { templateId: '  ' }).template, undefined);
+
+// Tuist: required account token + account handle, Linux md/lg/xl ladder (no
+// 1 vCPU tier, so market small is unsupported), and xl-only macOS VMs.
+for (const registry of [publicProviders, stealthProviders, reliabilityProviders]) {
+  const tuistProvider = registry.find((p) => p.name === 'tuist');
+  assert.ok(tuistProvider, 'tuist must be registered');
+  assert.deepEqual(tuistProvider.requiredEnvVars, ['TUIST_TOKEN', 'TUIST_ACCOUNT_HANDLE']);
+}
+assert.deepEqual(compositeProviders.find((p) => p.name === 'tuist')?.categories, ['sandbox']);
+assert.equal(PROVIDER_SIZE_OPTIONS.tuist.small, null);
+assert.deepEqual(PROVIDER_SIZE_OPTIONS.tuist.medium, { sizeClass: 'md' });
+assert.deepEqual(PROVIDER_SIZE_OPTIONS.tuist.large, { sizeClass: 'lg' });
+assert.deepEqual(PROVIDER_SIZE_OPTIONS.tuist.xlarge, { sizeClass: 'xl' });
+assert.equal(getSandboxOptionsWithResources('tuist', { templateId: 'base' }, 'small'), undefined);
+assert.deepEqual(getSandboxOptionsWithResources('tuist', { templateId: 'base' }, 'medium'), { templateId: 'base', sizeClass: 'md' });
+assert.deepEqual(getSandboxOptionsWithResources('tuist', { templateId: 'base' }, 'large'), { templateId: 'base', sizeClass: 'lg' });
+assert.deepEqual(getSandboxOptionsWithResources('tuist', { templateId: 'base' }, 'xlarge'), { templateId: 'base', sizeClass: 'xl' });
+assert.deepEqual(getCiSandboxOptions('tuist', { templateId: 'base' }, lease), { templateId: 'base', sizeClass: 'xl', timeout: lease });
+assert.deepEqual(getCiSandboxOptions('tuist', { templateId: 'base' }, 240_000, 'deadline'), { templateId: 'base', timeout: 240_000 });
+// Tuist creates from a Tuist template name (templateId), not an arbitrary OCI
+// ref, so OCI TTI records an explicit unsupported reason and keeps the leg.
+assert.equal(OCI_PARTICIPANTS.tuist, undefined);
+assert.match(ociUnsupportedReason('tuist', {})!, /^unsupported: tuist /);
+const tuistOci = resolveOciParticipants(stealthProviders, {}).find((p) => p.name === 'tuist')!;
+assert.deepEqual(tuistOci.requiredEnvVars, ['TUIST_TOKEN', 'TUIST_ACCOUNT_HANDLE']);
+assert.equal('sandboxOptions' in tuistOci, false);
 
 console.log('shared benchmark setup tests passed');

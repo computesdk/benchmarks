@@ -75,6 +75,7 @@ const SANDBOX_PROVIDERS = [
   'superserve',
   'luxor',
   'tensorlake',
+  'tuist',
   'uno',
   'upstash',
   'vercel',

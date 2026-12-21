@@ -224,6 +224,7 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
  */
 const UNSUPPORTED_REASONS: Record<string, string> = {
   luxor: "unsupported: luxor's image field only accepts refs in Luxor's own registry — no path imports an arbitrary OCI ref",
+  tuist: "unsupported: tuist create takes a Tuist sandbox template name (templateId), not an OCI image ref — no path boots an arbitrary OCI image",
 };
 
 /**

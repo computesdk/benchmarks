@@ -27,6 +27,8 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   modal:        { ...PROVIDER_SIZE_OPTIONS.modal.xlarge },  // 8 vCPU / 16 GiB, reserved
   luxor:        { cpuCores: 8, memoryMb: 16384, diskSizeGb: 20 }, // default disk cannot hold the OpenCode install
   tensorlake:   { cpus: 8, memoryMb: 16000 },               // per-sandbox RAM cap is 16000 MB
+  // Tuist Linux xl is 8 vCPU guaranteed / 16 GiB (16 burst vCPUs available).
+  tuist:        { ...PROVIDER_SIZE_OPTIONS.tuist.xlarge },
   isorun:       { vcpus: 8, memMiB: 16384 },
   runloop:      { launch_parameters: { resource_size_request: 'CUSTOM_SIZE', custom_cpu_cores: 8, custom_gb_memory: 16 } },
   upstash:      { size: 'large' },                          // large = 8 cores, 16 GB

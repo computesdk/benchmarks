@@ -283,6 +283,10 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // template, built on the provider side, so no pre-step build is needed. Keep the lifetime
   // raised above the default 5-minute TTL so the DAX build can finish.
   getrollouts:  { templateId: 'computesdk-8c16g', timeout: 900_000 },
+  // Tuist Linux xl is 8 vCPU guaranteed / 16 GiB (the sandbox boots with 16
+  // burstable vCPUs). The adapter's default 2h lifetime is lowered to the
+  // 15-minute build-deadline backstop (900s, above its 5-minute minimum).
+  tuist:        { sizeClass: 'xl', timeout: 900_000 },
 };
 
 // Provider-factory overrides for settings the SDK reads only from provider

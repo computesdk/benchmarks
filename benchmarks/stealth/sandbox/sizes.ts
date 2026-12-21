@@ -65,6 +65,10 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
     small: { cpus: 1, memoryMb: 1024 },
     xlarge: { cpus: 8, memoryMb: 16000 },
   },
+  // Tuist Linux sandboxes come in md (2 vCPU guaranteed / 4 GiB), lg (4/8)
+  // and xl (8/16); there is no 1 vCPU tier, so market small is unsupported.
+  // macOS VMs are xl only (8 vCPU / 16 GiB), covered by the same xlarge tier.
+  tuist: { small: null, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // InstaBox's smallest tier is 2 vCPU / 4 GiB, so market small is
   // unsupported; md/lg/xl map to medium/large/xlarge. It also offers 2xl
   // (16/32) and 3xl (32/64), which have no market tier.

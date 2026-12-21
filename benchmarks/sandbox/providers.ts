@@ -61,6 +61,7 @@ import { tangle } from '@computesdk/tangle';
 import { superserve } from '@computesdk/superserve';
 import { tenki } from '@computesdk/tenki';
 import { tensorlake } from '@computesdk/tensorlake'
+import { tuist } from '@computesdk/tuist';
 import { uno } from '@computesdk/uno';
 import { upstash } from '@computesdk/upstash';
 import { vercel } from '@computesdk/vercel';
@@ -482,6 +483,18 @@ export const providers: ProviderConfig[] = [
     name: 'tensorlake',
     requiredEnvVars: ['TENSORLAKE_API_KEY'],
     createCompute: () => tensorlake({ apiKey: process.env.TENSORLAKE_API_KEY! }),
+  },
+  {
+    // Tuist: Linux Firecracker microVMs and macOS/Xcode VMs. The account token
+    // needs the account:sandboxes:write scope; TUIST_URL optionally points at
+    // a self-hosted Tuist server (defaults to https://tuist.dev).
+    name: 'tuist',
+    requiredEnvVars: ['TUIST_TOKEN', 'TUIST_ACCOUNT_HANDLE'],
+    createCompute: () => tuist({
+      token: process.env.TUIST_TOKEN!,
+      accountHandle: process.env.TUIST_ACCOUNT_HANDLE!,
+      baseUrl: process.env.TUIST_URL,
+    }),
   },
   {
     // Full Linux microVMs. Machines land in the US High-end region (Ryzen 9950X);
