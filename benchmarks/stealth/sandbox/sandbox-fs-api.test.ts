@@ -74,7 +74,8 @@ const relative = fixture();
 const relativeResult = await task(relative.ctx);
 assert.equal(relativeResult?.data?.baseDir, 'bench/fs-fs-api-test');
 
-const broken = fixture({ failRead: true, destroy: async () => { throw new Error('delete refused'); } });
+let refuseDelete = true;
+const broken = fixture({ failRead: true, destroy: async () => { if (refuseDelete) throw new Error('delete refused'); } });
 await assert.rejects(Promise.resolve(task(broken.ctx)), (error: unknown) => {
   const e = error as Error & { data: Record<string, unknown> };
   assert.match(e.message, /read transport failed/);
@@ -84,13 +85,22 @@ await assert.rejects(Promise.resolve(task(broken.ctx)), (error: unknown) => {
   return true;
 });
 assert.equal(broken.destroys(), 1);
+// Dropping the poisoned shared handle must retain it for the exit retry.
+refuseDelete = false;
+await beforeExit();
+assert.equal(broken.destroys(), 2);
 assert.ok(broken.logs.some((l) => JSON.stringify(l.meta).includes('fs-api-test-native-id') && l.message.includes('destroy failed')));
 
-const hanging = fixture({ failRead: true, destroy: () => new Promise(() => {}) });
+let hangDelete = true;
+const hanging = fixture({ failRead: true, destroy: () => hangDelete ? new Promise(() => {}) : Promise.resolve() });
 await assert.rejects(Promise.resolve(task(hanging.ctx)), (error: unknown) => {
   assert.equal((error as { data: Record<string, unknown> }).data.destroyError, 'Destroy timeout');
   return true;
 });
+
+hangDelete = false;
+await beforeExit();
+assert.equal(hanging.destroys(), 2);
 
 const late = fixture({ createDelay: 20, timeout: 5 });
 await assert.rejects(Promise.resolve(task(late.ctx)), /Sandbox creation timed out/);

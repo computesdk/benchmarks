@@ -100,12 +100,13 @@ interface RunDeadline {
   expired(): boolean;
 }
 
-function createDeadline(deadlineMs: number | undefined): RunDeadline | undefined {
-  if (deadlineMs === undefined) return undefined;
-  const expiresAt = Date.now() + deadlineMs;
+function createDeadline(deadlineMs: number | undefined, stopRequested?: () => boolean): RunDeadline | undefined {
+  if (deadlineMs === undefined && !stopRequested) return undefined;
+  const expiresAt = deadlineMs === undefined ? Infinity : Date.now() + deadlineMs;
   let announced = false;
   return {
     expired() {
+      if (stopRequested?.()) return true;
       if (Date.now() < expiresAt) return false;
       if (!announced) {
         announced = true;
@@ -531,7 +532,10 @@ export interface PlatformConfig {
   apiKey?: string;
 }
 
-export type RunBenchmarkOptions = PlatformConfig;
+export interface RunBenchmarkOptions extends PlatformConfig {
+  /** Stop scheduling new tasks while allowing in-flight finally blocks to finish. */
+  stopRequested?: () => boolean;
+}
 
 /**
  * Resolves `--shape <name>` against the config's declared `shapes`. Throws with
@@ -807,7 +811,7 @@ export async function runBenchmark<T extends BaseParticipant>(
   const onResult = defaultOnResult;
   // The deadline covers task execution only — the setup above (auth, run
   // creation) and the reporting below always run to completion.
-  const deadline = createDeadline(resolved.deadlineMs);
+  const deadline = createDeadline(resolved.deadlineMs, options.stopRequested);
 
   let participantRecords: ParticipantRecords[];
   if (resolved.groupBy === 'round') {
@@ -820,7 +824,7 @@ export async function runBenchmark<T extends BaseParticipant>(
     deadline !== undefined &&
     deadline.expired() &&
     participantRecords.some((p) => p.records.length < schedule.length);
-  console.log(`All done${stoppedEarly ? ' (stopped at deadline — partial results)' : ''}. ${noIngest ? 'No platform run created.' : `View at: ${dashboardUrl}`}`);
+  console.log(`All done${options.stopRequested?.() ? ' (cancelled — partial results)' : stoppedEarly ? ' (stopped at deadline — partial results)' : ''}. ${noIngest ? 'No platform run created.' : `View at: ${dashboardUrl}`}`);
   const outcome: BenchmarkRunOutcome = {
     runId,
     dashboardUrl,

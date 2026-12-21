@@ -454,8 +454,11 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
                     (await compute.sandbox.getById(prePauseSandboxId)) ?? undefined;
                 }
                 if (!resumed && prePauseSandboxId) {
-                  resumed = await compute.sandbox.create(
-                    buildRestoreOptions(p.sandboxOptions, prePauseSandboxId, p.name),
+                  resumed = await withTimeout(
+                    compute.sandbox.create(buildRestoreOptions(p.sandboxOptions, prePauseSandboxId, p.name)),
+                    createTimeout,
+                    'Resume create timed out',
+                    late => withTimeout(late.destroy(), cleanupTimeout, 'Late resume destroy timeout'),
                   );
                 }
               }
@@ -464,6 +467,8 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
                 throw new Error('no resume path succeeded');
               }
 
+              // Own the restored handle before readiness can time out.
+              resumedSandbox = resumed;
               // A first command forces lazy resumes to complete inside the
               // timed step and proves the box accepts work again.
               await (verb(native, 'waitUntilRunning')?.() ?? Promise.resolve());
@@ -475,6 +480,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
             })(),
             createTimeout,
             'Resume timed out',
+            late => withTimeout(late.destroy(), cleanupTimeout, 'Late resume destroy timeout'),
           ),
         );
         resumeMs = performance.now() - resumeStart;

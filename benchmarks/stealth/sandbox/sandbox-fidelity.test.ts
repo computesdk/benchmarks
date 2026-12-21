@@ -49,3 +49,33 @@ await assert.rejects(Promise.resolve(task(overBudget.ctx)), /Filesystem populati
 assert.equal(overBudget.destroys(), 1, 'a real deadline still cleans up the sandbox');
 
 console.log('sandbox-fidelity budget tests passed');
+
+// The box-identity restore fallback can return after the resume step timed
+// out. That new handle must survive in the exit drain instead of being lost.
+const pauseBench = await import('./sandbox-pause-resume.bench.js');
+let creates = 0;
+let lateDestroyed = 0;
+const pausedBox = {
+  sandboxId: 'paused-fixture',
+  filesystem: { mkdir: async () => {}, writeFile: async () => {} },
+  runCommand: async () => ({ stdout: '/workspace', stderr: '', exitCode: 0, durationMs: 0 }),
+  destroy: async () => {},
+};
+const pauseCtx = {
+  participant: { name: 'pause-cleanup-fixture', requiredEnvVars: [], timeout: 5,
+    destroyTimeoutMs: 10, snapshotWorkdir: '/workspace',
+    createCompute: () => ({
+      sandbox: { create: async () => {
+        if (++creates === 1) return pausedBox;
+        await delay(20);
+        return { ...pausedBox, destroy: async () => { lateDestroyed++; } };
+      } },
+      snapshot: { create: async () => ({ id: pausedBox.sandboxId }), delete: async () => {} },
+    }),
+  },
+  taskIndex: 0, step: async (_name: string, fn: () => unknown) => fn(), measure: () => {}, log: () => {},
+};
+await Promise.resolve(pauseBench.task(pauseCtx as any)).catch(() => {});
+assert.equal(creates, 2, 'the fixture reached the box-identity restore fallback');
+await pauseBench.beforeExit();
+assert.equal(lateDestroyed, 1, 'the late resume-create is destroyed before exit');
