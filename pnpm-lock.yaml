@@ -247,6 +247,9 @@ importers:
       '@computesdk/runloop':
         specifier: ^1.3.96
         version: 1.3.96
+      '@computesdk/runtime':
+        specifier: ^0.1.48
+        version: 0.1.48(pg@8.23.1)
       '@computesdk/sail':
         specifier: ^1.0.46
         version: 1.0.46
@@ -1139,6 +1142,10 @@ packages:
 
   '@computesdk/runloop@1.3.96':
     resolution: {integrity: sha512-qv8I3K4FICunqGsRs3bYWBn8/kxF1LRWbgYDQaosWyHkRT7bPXDi4IrtbI+mgqqLJ3ySxjTSXcFvZ22G+1dDIQ==}
+
+  '@computesdk/runtime@0.1.48':
+    resolution: {integrity: sha512-7WpuEBupULZ7Jc8uqtt8AHReLiKTZiVDDq4S2ooMdNfdvD7PTEI5V3xHDifmdqBsWuxGOfXrr6fk5ryUNHB1Og==}
+    engines: {node: '>=22.12.0'}
 
   '@computesdk/sail@1.0.46':
     resolution: {integrity: sha512-/hYAfM87Z/PrGhs27A8ASmD+SLw1hzmUqI8nQzx9W6bIOROzPXMfpom5EVHwtsMUEBwSMfGK9A11pHWBpNdMvQ==}
@@ -6189,6 +6196,16 @@ packages:
     resolution: {integrity: sha512-U89AsyEeAsyoF0zVJBkG9zBgekjgjK7yk9sje3F4IQpXBJ10TF6ByLlIfjMhcmHMJgHZI4KHt4rdNfktzxIAMA==}
     engines: {node: '>=20'}
 
+  withruntime@1.28.13:
+    resolution: {integrity: sha512-jPH/TTe8Ou+XJHbG/FmF3cWgWw6ahhzNtc7QpXfK4jKopfgnGTxe+0SU5xiSmZEYs1WRsYIJ1vWGul8V/htH4Q==}
+    engines: {node: '>=22.12'}
+    hasBin: true
+    peerDependencies:
+      pg: '>=8.16'
+    peerDependenciesMeta:
+      pg:
+        optional: true
+
   word-wrap@1.2.5:
     resolution: {integrity: sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==}
     engines: {node: '>=0.10.0'}
@@ -7530,6 +7547,14 @@ snapshots:
       computesdk: 4.1.37
     transitivePeerDependencies:
       - encoding
+
+  '@computesdk/runtime@0.1.48(pg@8.23.1)':
+    dependencies:
+      '@computesdk/provider': 2.1.47
+      computesdk: 4.2.0
+      withruntime: 1.28.13(pg@8.23.1)
+    transitivePeerDependencies:
+      - pg
 
   '@computesdk/sail@1.0.46':
     dependencies:
@@ -12893,6 +12918,10 @@ snapshots:
   widest-line@6.0.0:
     dependencies:
       string-width: 8.3.0
+
+  withruntime@1.28.13(pg@8.23.1):
+    optionalDependencies:
+      pg: 8.23.1
 
   word-wrap@1.2.5: {}
 
