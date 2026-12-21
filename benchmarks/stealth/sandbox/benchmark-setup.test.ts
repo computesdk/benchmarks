@@ -4,7 +4,7 @@ import type { TaskContext } from '@benchsdk/runner';
 import type { ProviderConfig } from './types.js';
 import { getCiSandboxOptions } from './resource-options.js';
 import { PROVIDER_SIZE_OPTIONS } from './sizes.js';
-import { task } from './sandbox-pause-resume.bench.js';
+import { config as pauseConfig, task } from './sandbox-pause-resume.bench.js';
 import { task as cpuBurstTask } from './sandbox-cpu-burst.bench.js';
 import { providers as publicProviders } from '../../sandbox/providers.js';
 import { providers as stealthProviders } from './providers.js';
@@ -98,32 +98,67 @@ assert.deepEqual(burstOptions!.resources, { cpu: 0.5, memory: 2, disk: 20 });
 assert.equal(burstOptions!.templateId, DAYTONA_IMAGE_NAME);
 assert.equal('image' in burstOptions!, false);
 
-async function pauseFixture(snapshotWorkdir?: string, capabilityPath?: string) {
+async function pauseFixture(snapshotWorkdir?: string, capabilityPath?: string, mode: 'shared' | 'modal' = 'shared') {
   const files = new Map<string, string>();
   const directories: string[] = [];
+  const calls: string[] = [];
   let created: unknown;
   let destroyed = 0;
   let paused = false;
+  const native = {
+    experimentalPause: async () => { calls.push('pause'); paused = true; },
+    experimentalResume: async () => { calls.push('resume'); paused = false; },
+  };
+  const variant = mode === 'modal'
+    ? {
+      name: 'modal',
+      sandboxId: 'sx-modal-fixture',
+      lifecycle: { getInstance: () => ({ instance: native }) },
+      sandboxOptions: pauseConfig.participants.find((p) => p.name === 'modal')!.sandboxOptions,
+      snapshot: {},
+      expectedCreated: { experimentalPersistent: true },
+      expectedPauseVia: 'native.experimentalPause',
+    }
+    : {
+      name: 'setup-fixture',
+      sandboxId: 'setup-fixture-id',
+      lifecycle: {
+        pause: async () => { calls.push('pause'); paused = true; },
+        resume: async () => { calls.push('resume'); paused = false; },
+      },
+      sandboxOptions: { image: 'base' },
+      snapshot: { snapshot: { capabilities: { path: capabilityPath, createOptions: { snapshotVolume: true } } } },
+      expectedCreated: { image: 'base', snapshotVolume: true },
+      expectedPauseVia: 'shared.pause',
+    };
   const sandbox = {
-    sandboxId: 'setup-fixture-id',
+    sandboxId: variant.sandboxId,
+    ...variant.lifecycle,
     filesystem: {
       mkdir: async (dir: string) => { directories.push(dir); },
       writeFile: async (file: string, content: string) => { files.set(file, content); },
       readFile: async (file: string) => files.get(file) ?? '',
       exists: async (file: string) => files.has(file),
     },
-    runCommand: async (command: string) => ({ stdout: command === 'pwd' ? '/root\n' : '', stderr: '', exitCode: 0 }),
-    pause: async () => { paused = true; },
-    resume: async () => { paused = false; },
+    runCommand: async (command: string) => {
+      if (paused) throw new Error('command ran while paused');
+      return { stdout: command === 'pwd' ? '/root\n' : '', stderr: '', exitCode: 0 };
+    },
     getInfo: async () => ({ status: paused ? 'paused' : 'running' }),
-    destroy: async () => { destroyed++; },
+    destroy: async () => { destroyed++; calls.push('destroy'); },
   };
   const compute = {
     sandbox: { create: async (options: unknown) => { created = options; return sandbox; } },
-    snapshot: { capabilities: { path: capabilityPath, createOptions: { snapshotVolume: true } } },
+    ...variant.snapshot,
   };
   const ctx: TaskContext<ProviderConfig> = {
-    participant: { name: 'setup-fixture', requiredEnvVars: [], snapshotWorkdir, sandboxOptions: { image: 'base' }, createCompute: () => compute },
+    participant: {
+      name: variant.name,
+      requiredEnvVars: [],
+      snapshotWorkdir,
+      sandboxOptions: variant.sandboxOptions,
+      createCompute: () => compute,
+    },
     taskIndex: 0,
     step: (async (_name: string, fn: () => unknown) => fn()) as TaskContext<ProviderConfig>['step'],
     measure: () => {},
@@ -132,14 +167,17 @@ async function pauseFixture(snapshotWorkdir?: string, capabilityPath?: string) {
   const result = await task(ctx);
   assert.equal(result?.data?.verifyPassed, true);
   assert.equal(destroyed, 1);
-  assert.deepEqual(created, { image: 'base', snapshotVolume: true });
+  assert.deepEqual(created, variant.expectedCreated);
+  assert.equal(result?.data?.pauseVia, variant.expectedPauseVia);
+  assert.equal(result?.data?.sameBox, true);
+  assert.deepEqual(calls, ['pause', 'resume', 'destroy']);
   assert.ok(directories[0].startsWith(`${capabilityPath ?? snapshotWorkdir ?? '/root'}/bench-pause-resume-`));
 }
 
 await pauseFixture('/workspace');
 await pauseFixture('/ignored', '/volume');
 await pauseFixture();
-
+await pauseFixture(undefined, undefined, 'modal');
 for (const registry of [stealthProviders, reliabilityProviders]) {
   const amberProvider = registry.find((p) => p.name === 'amber')!;
   assert.equal(amberProvider.supportsCreateNameOption, true);
