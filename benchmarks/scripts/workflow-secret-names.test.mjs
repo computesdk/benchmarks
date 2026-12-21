@@ -2,7 +2,7 @@
 // our workflows from its own organization vault.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -72,4 +72,17 @@ test('a workflow reading one provider-vars.json kind declares only that kind', (
   assert.deepEqual(loaderNames(literal, all, kinds), ['BENCHMARKS_PLATFORM_API_KEY', 'OPENAI_API_KEY']);
   const dynamic = `run: jq -r --arg kind "$k" '.[$kind][]' benchmarks/scripts/provider-vars.json > /tmp/k; . benchmarks/scripts/load-vault-secrets.sh "$K"`;
   assert.deepEqual(loaderNames(dynamic, all, kinds), ['AWS_SECRET_ACCESS_KEY', 'OPENAI_API_KEY']);
+});
+
+test('in fork mode, RUNTIME_API_KEY reaches only the runtime leg of the run step', () => {
+  for (const workflow of ['sandbox-dax-benchmarks.yml', 'sandbox-tti-benchmarks.yml']) {
+    const text = readFileSync(path.join(ROOT, '.github/workflows', workflow), 'utf8');
+    const line = text.split('\n').find((l) => l.includes('unset RUNTIME_API_KEY'));
+    assert.ok(line, `${workflow} unsets RUNTIME_API_KEY outside runtime's leg`);
+    for (const [provider, seen] of [['e2b', ''], ['runtime', 'runtime-key']]) {
+      const script = `${line.trim().replaceAll('${{ matrix.provider }}', provider)}; echo "\${RUNTIME_API_KEY-}"`;
+      const out = run(script, { NSC_AVAILABLE: '0', RUNTIME_API_KEY: 'runtime-key' });
+      assert.equal(out.trim(), seen, `${workflow} ${provider}`);
+    }
+  }
 });
