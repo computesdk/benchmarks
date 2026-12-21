@@ -245,6 +245,8 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // Kubi has one size, 4 vCPU / 8 GiB (market large, the adapter's default);
   // every other tier is unsupported.
   kubi: { small: null, medium: null, large: {}, xlarge: null },
+  // Offbox sizeClass sm/md/lg/xl are exactly 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  offbox: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // Offstage has one fixed Apple-silicon macOS shape (8+ vCPU / 16 GiB) and
   // accepts no sizeClass (no CPU/memory/disk create fields). It matches market
   // xlarge only; smaller tiers are unsupported because cpu.bench.ts normalizes

@@ -211,6 +211,9 @@ importers:
       '@computesdk/novita':
         specifier: ^0.0.40
         version: 0.0.40
+      '@computesdk/offbox':
+        specifier: ^0.1.0
+        version: 0.1.0
       '@computesdk/offstage':
         specifier: ^1.0.13
         version: 1.0.13
@@ -1088,6 +1091,10 @@ packages:
 
   '@computesdk/novita@0.0.40':
     resolution: {integrity: sha512-iZciwpDBWEm8Eq7I8JanKpwBlXDZAzLlRa1C4qbOqk0/RdsAw6pDWgXPNYQcN4J67HxPyO0U0toOZY1WHbJaYA==}
+    engines: {node: '>=20'}
+
+  '@computesdk/offbox@0.1.0':
+    resolution: {integrity: sha512-NhHdnfTqfBAkyQyHsebyF2tVwXVm6/BT+dvACBnhsqruw/r1Tkgqp9z9lW802JsPh1QKcPziOTGys7A1+IXAPw==}
     engines: {node: '>=20'}
 
   '@computesdk/offstage@1.0.13':
@@ -7400,6 +7407,11 @@ snapshots:
       '@computesdk/provider': 2.1.43
       computesdk: 4.1.37
       novita-sandbox: 2.1.6
+
+  '@computesdk/offbox@0.1.0':
+    dependencies:
+      '@computesdk/provider': 2.1.47
+      computesdk: 4.2.0
 
   '@computesdk/offstage@1.0.13':
     dependencies:
