@@ -2,10 +2,12 @@ import { agent37 } from '@computesdk/agent37';
 import { archil } from '@computesdk/archil';
 import { arker } from '@computesdk/arker';
 import { beam } from '@computesdk/beam';
+import { bead } from '@computesdk/bead';
 import { blaxel } from '@computesdk/blaxel';
 import { boat } from '@computesdk/boat';
 import { briq } from '@computesdk/briq';
 import { buddy } from '@computesdk/buddy';
+import { buildpulse } from '@computesdk/buildpulse';
 import { codesandbox } from '@computesdk/codesandbox';
 import { cloudRun } from '@computesdk/gcp/cloud-run';
 // import { collimate } from '@computesdk/collimate';
@@ -15,22 +17,26 @@ import { daytona } from '@computesdk/daytona';
 import { daytonaSandboxOptions } from '../../sandbox/daytona-options.js';
 import { e2b } from '@computesdk/e2b';
 import { freestyle } from '@computesdk/freestyle';
+import { getrollouts } from '@computesdk/getrollouts';
 import { givemeanode } from '@computesdk/givemeanode';
 import { gravixlayer } from '@computesdk/gravixlayer';
-import { hopx } from '@computesdk/hopx';
+import { inis } from '@computesdk/inis';
+import { instabox } from '@computesdk/instabox';
 import { isorun } from '@computesdk/isorun';
+import { kedge } from '@computesdk/kedge';
 import { kosa8 } from '@computesdk/kosa8';
-import { lelantos } from '@computesdk/lelantos';
 // import { lightning } from '@computesdk/lightning';
+import { lizard } from '@computesdk/lizard';
+import { maritime } from '@computesdk/maritime';
 import { modal } from '@computesdk/modal';
 import { microsandbox } from '@computesdk/microsandbox';
 import { miosa } from '@computesdk/miosa';
 import { mosaic } from '@computesdk/mosaic';
 import { namespace } from '@computesdk/namespace';
-import { neevcloud } from '@computesdk/neevcloud';
 import { northflank } from '@computesdk/northflank';
 import { novita } from '@computesdk/novita';
 // import { opencomputer } from '@computesdk/opencomputer';
+import { platinum } from '@computesdk/platinum';
 import { promigence } from '@computesdk/promigence';
 // import { quilt } from '@computesdk/quilt';
 import { railway } from '@computesdk/railway';
@@ -44,6 +50,13 @@ import { orble } from '@computesdk/orble';
 import { pethost } from '@computesdk/pethost';
 import { heaven } from '@computesdk/heaven';
 import { kubi } from '@computesdk/kubi';
+import { lithosbox } from '@computesdk/lithosbox';
+import { offstage } from '@computesdk/offstage';
+import { boxlite } from '@computesdk/boxlite';
+import { amber } from '@computesdk/amber';
+import { codewire } from '@computesdk/codewire';
+import { digitalocean } from '@computesdk/digitalocean';
+import { lumicage } from '@computesdk/lumicage';
 import { tangle } from '@computesdk/tangle';
 import { superserve } from '@computesdk/superserve';
 import { tenki } from '@computesdk/tenki';
@@ -59,6 +72,31 @@ import type { ProviderConfig } from './types.js';
  * Direct mode providers use ComputeSDK's open source package directly.
  * Automatic mode providers route through the ComputeSDK gateway.
  */
+/**
+ * Luxor's compute config, shared so a suite can add options (such as `user`)
+ * without copying the rest of it.
+ */
+export function luxorCompute(options: { user?: string } = {}) {
+  return tenki({ apiKey: process.env.TENKI_API_KEY!, ...options });
+}
+
+/**
+ * Amber's compute config, shared so a suite can add options (such as `user`)
+ * without copying the rest of it. Amber's default network only reaches its
+ * model gateway; benchmarks need public egress.
+ */
+export function amberCompute(options: { user?: string } = {}) {
+  return amber({ apiKey: process.env.AMBER_API_KEY!, network: 'public', ...options });
+}
+
+/**
+ * Sprites' compute config, shared so a suite can add options (such as `user`)
+ * without copying the rest of it.
+ */
+export function spritesCompute(options: { user?: string } = {}) {
+  return sprites({ apiKey: process.env.SPRITES_TOKEN!, ...options });
+}
+
 export const providers: ProviderConfig[] = [
   // --- Direct mode (provider SDK packages) ---
   {
@@ -76,7 +114,13 @@ export const providers: ProviderConfig[] = [
     // with filesystem.writeFile outside /mnt/archil is gone by the next
     // command. node:24-trixie rather than bookworm: bookworm's coreutils
     // hash in software, trixie's through OpenSSL (SHA-NI), which the CPU
-    // bench's `sha256sum` measures.
+    // bench's `sha256sum` measures. The 15-minute lifetime is `timeout`, not
+    // `maxTtlSeconds`: the adapter prefers maxTtlSeconds, which would override
+    // a bench's own `timeout` (the soak shift, the CI deadline). An expired
+    // sandbox is deleted rather than paused, since the next command would
+    // resume a paused one. Idle shutdown is off (`idleTtlSeconds: 0`): Archil
+    // otherwise pauses a sandbox 30 minutes after its last process connection,
+    // which freezes the soak's writer between shifts.
     requiredEnvVars: process.env.ARCHIL_EXECUTION === 'persistent'
       ? ['ARCHIL_API_KEY', 'ARCHIL_REGION']
       : ['ARCHIL_API_KEY', 'ARCHIL_REGION', 'ARCHIL_DISK_ID'],
@@ -86,7 +130,7 @@ export const providers: ProviderConfig[] = [
       execution: process.env.ARCHIL_EXECUTION === 'persistent' ? 'persistent' : 'exec',
     }),
     sandboxOptions: process.env.ARCHIL_EXECUTION === 'persistent'
-      ? { baseImage: 'node:24-trixie', maxTtlSeconds: 900 }
+      ? { baseImage: 'node:24-trixie', timeout: 900_000, sandbox: { onTimeout: 'delete', idleTtlSeconds: 0 } }
       : { diskId: process.env.ARCHIL_DISK_ID! },
   },
   {
@@ -107,6 +151,14 @@ export const providers: ProviderConfig[] = [
       gatewayUrl: process.env.BEAM_GATEWAY_URL,
     }),
     sandboxOptions: { name: 'computesdk-benchmarks', runtime: 'node' },
+  },
+  {
+    // bead is E2B-compatible but refuses to run while E2B_SANDBOX_URL is set —
+    // the e2b SDK behind it would send bead's command/file traffic there. The
+    // workflows unset E2B_SANDBOX_URL in the bead leg.
+    name: 'bead',
+    requiredEnvVars: ['BEAD_API_KEY'],
+    createCompute: () => bead({ apiKey: process.env.BEAD_API_KEY! }),
   },
   {
     name: 'blaxel',
@@ -131,6 +183,11 @@ export const providers: ProviderConfig[] = [
       workspace: process.env.BUDDY_WORKSPACE!,
       project: process.env.BUDDY_PROJECT!,
     }),
+  },
+  {
+    name: 'buildpulse',
+    requiredEnvVars: ['BUILDPULSE_API_KEY'],
+    createCompute: () => buildpulse({ apiKey: process.env.BUILDPULSE_API_KEY! }),
   },
   {
     name: 'cloud-run',
@@ -179,6 +236,11 @@ export const providers: ProviderConfig[] = [
     createCompute: () => freestyle({ apiKey: process.env.FREESTYLE_API_KEY! }),
   },
   {
+    name: 'getrollouts',
+    requiredEnvVars: ['GETROLLOUTS_API_KEY'],
+    createCompute: () => getrollouts({ apiKey: process.env.GETROLLOUTS_API_KEY! }),
+  },
+  {
     name: 'sfcompute',
     requiredEnvVars: ['GMN_TOKEN'],
     createCompute: () => givemeanode({ apiKey: process.env.GMN_TOKEN!, baseUrl: process.env.GMN_API_HOST }),
@@ -195,9 +257,14 @@ export const providers: ProviderConfig[] = [
     sandboxOptions: { templateId: 'base-xlarge' },
   },
   {
-    name: 'hopx',
-    requiredEnvVars: ['HOPX_API_KEY'],
-    createCompute: () => hopx({ apiKey: process.env.HOPX_API_KEY! }),
+    name: 'inis',
+    requiredEnvVars: ['INIS_API_KEY'],
+    createCompute: () => inis({ apiKey: process.env.INIS_API_KEY! }),
+  },
+  {
+    name: 'instabox',
+    requiredEnvVars: ['INSTABOX_API_KEY'],
+    createCompute: () => instabox({ apiKey: process.env.INSTABOX_API_KEY! }),
   },
   {
     name: 'isorun',
@@ -206,14 +273,14 @@ export const providers: ProviderConfig[] = [
     sandboxOptions: { image: 'node:22' },
   },
   {
+    name: 'kedge',
+    requiredEnvVars: ['KEDGE_API_KEY'],
+    createCompute: () => kedge({ apiKey: process.env.KEDGE_API_KEY! }),
+  },
+  {
     name: 'kosa8',
     requiredEnvVars: ['KOSA8_API_KEY'],
     createCompute: () => kosa8({ apiKey: process.env.KOSA8_API_KEY! }),
-  },
-  {
-    name: 'lelantos',
-    requiredEnvVars: ['LELANTOS_API_KEY'],
-    createCompute: () => lelantos({ apiKey: process.env.LELANTOS_API_KEY! }),
   },
   // Parked with OpenComputer — re-activate when Lightning AI returns.
   // {
@@ -230,21 +297,41 @@ export const providers: ProviderConfig[] = [
   //   }),
   // },
   {
+    name: 'lizard',
+    requiredEnvVars: ['LIZARD_API_KEY'],
+    createCompute: () => lizard({
+      apiKey: process.env.LIZARD_API_KEY!,
+      projectId: process.env.LIZARD_PROJECT_ID,
+    }),
+  },
+  {
+    name: 'maritime',
+    requiredEnvVars: ['MARITIME_API_KEY'],
+    createCompute: () => maritime({ apiKey: process.env.MARITIME_API_KEY! }),
+  },
+  {
     name: 'modal',
     requiredEnvVars: ['MODAL_TOKEN_ID', 'MODAL_TOKEN_SECRET'],
     createCompute: () => modal({ tokenId: process.env.MODAL_TOKEN_ID!, tokenSecret: process.env.MODAL_TOKEN_SECRET! }),
   },
   {
     name: 'microsandbox',
-    manualOnly: true,
     requiredEnvVars: ['MSB_API_KEY'],
     createCompute: () => microsandbox({ apiKey: process.env.MSB_API_KEY! }),
     sandboxOptions: { image: 'node:22' },
   },
   {
+    name: 'platinum',
+    requiredEnvVars: ['PLATINUM_API_KEY'],
+    createCompute: () => platinum({ apiKey: process.env.PLATINUM_API_KEY! }),
+  },
+  {
     name: 'promigence',
     requiredEnvVars: ['PROMIGENCE_API_KEY'],
-    createCompute: () => promigence({ apiKey: process.env.PROMIGENCE_API_KEY! }),
+    // The benchmark account's session limit covers a 24-hour sandbox, so the provider declares
+    // its 24-hour lifetime here. Without it the declared maximum is the pay-as-you-go hour, and
+    // the soak requests a 1-hour box that cannot reach its 24-hour check.
+    createCompute: () => promigence({ apiKey: process.env.PROMIGENCE_API_KEY!, lifetimePlan: 'dedicated' }),
   },
   {
     name: 'miosa',
@@ -278,11 +365,6 @@ export const providers: ProviderConfig[] = [
         memoryMegabytes: 16384,
       }),
     // Use namespace's builtin:base image (default in @computesdk/namespace@1.6.14+)
-  },
-  {
-    name: 'neevcloud',
-    requiredEnvVars: ['NEEVCLOUD_API_KEY'],
-    createCompute: () => neevcloud({ apiKey: process.env.NEEVCLOUD_API_KEY! }),
   },
   {
     name: 'northflank',
@@ -343,7 +425,7 @@ export const providers: ProviderConfig[] = [
   {
     name: 'sprites',
     requiredEnvVars: ['SPRITES_TOKEN'],
-    createCompute: () => sprites({ apiKey: process.env.SPRITES_TOKEN! }),
+    createCompute: () => spritesCompute(),
   },
   {
     name: 'styne',
@@ -376,6 +458,48 @@ export const providers: ProviderConfig[] = [
     createCompute: () => kubi({ apiKey: process.env.KUBI_API_KEY! }),
   },
   {
+    // A microVM with Docker, Node.js 22 and Python 3 (lithos/docker), so CI and
+    // OS capability checks can start dockerd and use FUSE. fs-io, rootfs and
+    // volumes need neither, so they use the default sandbox
+    // (lithosboxDefaultSandbox below).
+    name: 'lithosbox',
+    requiredEnvVars: ['LITHOSBOX_API_KEY'],
+    createCompute: () => lithosbox({ apiKey: process.env.LITHOSBOX_API_KEY! }),
+    sandboxOptions: { runtime: 'vm', image: 'lithos/docker' },
+  },
+  {
+    name: 'offstage',
+    requiredEnvVars: ['OFFSTAGE_API_KEY'],
+    createCompute: () => offstage({ apiKey: process.env.OFFSTAGE_API_KEY! }),
+  },
+  {
+    name: 'boxlite',
+    requiredEnvVars: ['BOXLITE_API_KEY'],
+    createCompute: () => boxlite({ apiKey: process.env.BOXLITE_API_KEY! }),
+  },
+  {
+    name: 'amber',
+    requiredEnvVars: ['AMBER_API_KEY'],
+    createCompute: () => amberCompute(),
+    supportsCreateNameOption: true,
+  },
+  {
+    name: 'codewire',
+    requiredEnvVars: ['CODEWIRE_API_KEY'],
+    createCompute: () => codewire({ apiKey: process.env.CODEWIRE_API_KEY! }),
+    supportsCreateNameOption: true,
+  },
+  {
+    name: 'digitalocean',
+    requiredEnvVars: ['DIGITALOCEAN_ACCESS_TOKEN'],
+    createCompute: () => digitalocean({ token: process.env.DIGITALOCEAN_ACCESS_TOKEN! }),
+  },
+  {
+    name: 'lumicage',
+    requiredEnvVars: ['LUMICAGE_API_KEY'],
+    createCompute: () => lumicage({ apiKey: process.env.LUMICAGE_API_KEY! }),
+  },
+  {
     name: 'tangle',
     requiredEnvVars: ['TANGLE_API_KEY'],
     createCompute: () => tangle({ apiKey: process.env.TANGLE_API_KEY!, agent: false }),
@@ -393,7 +517,7 @@ export const providers: ProviderConfig[] = [
   {
     name: 'luxor',
     requiredEnvVars: ['TENKI_API_KEY'],
-    createCompute: () => tenki({ apiKey: process.env.TENKI_API_KEY! }),
+    createCompute: () => luxorCompute(),
   },
   {
     name: 'tensorlake',
@@ -422,3 +546,12 @@ export const providers: ProviderConfig[] = [
     sandboxOptions: { persistent: false },
   },
 ];
+
+/**
+ * LithosBox's default sandbox instead of the Docker microVM, for benches that
+ * need neither Docker nor FUSE (fs-io, rootfs, volumes). Every other provider
+ * is unchanged.
+ */
+export function lithosboxDefaultSandbox(p: ProviderConfig): ProviderConfig {
+  return p.name === 'lithosbox' ? { ...p, sandboxOptions: undefined } : p;
+}

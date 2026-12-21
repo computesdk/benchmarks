@@ -5,6 +5,7 @@
  */
 
 import { posix } from 'node:path';
+import { withTimeout } from './timeout.js';
 
 export const CREATE_TIMEOUT_MS = 120_000;
 // Populate does an npm install plus several exec roundtrips — inherently
@@ -13,12 +14,16 @@ export const POPULATE_TIMEOUT_MS = 300_000;
 export const DESTROY_TIMEOUT_MS = 15_000;
 export const DEFAULT_DOWNTIME_MS = 60_000;
 
-export interface SnapshotSandbox {
+interface CommandSandbox {
   sandboxId: string;
+  readonly provider?: string;
   runCommand(
     cmd: string,
-    opts?: { timeout?: number },
+    opts?: { timeout?: number; background?: boolean },
   ): Promise<{ exitCode: number; stdout?: string; stderr?: string }>;
+}
+
+export interface SnapshotSandbox extends CommandSandbox {
   filesystem: {
     mkdir(path: string): Promise<void>;
     writeFile(path: string, content: string): Promise<void>;
@@ -156,6 +161,28 @@ export async function verifyFiles(
 }
 
 /**
+ * Daytona v2 snapshot restore accepts only SNAPSHOT_CREATE_KEYS. `timeout`,
+ * `snapshotId`, and `metadata` are consumed by the ComputeSDK adapter before
+ * that check (`metadata` becomes `labels`). Create-only fields such as
+ * `cpuType`, `resources`, and `templateId` stay on the snapshot and must
+ * not be resent.
+ */
+const DAYTONA_RESTORE_KEYS = new Set([
+  'snapshotId',
+  'timeout',
+  'metadata',
+  'name',
+  'labels',
+  'ports',
+  'lifecyclePolicy',
+  'region',
+  'waitSeconds',
+  'createTimeoutSeconds',
+  'idempotencyKey',
+  'autoDelete',
+]);
+
+/**
  * templateId/image select the boot base for a fresh sandbox; the snapshot
  * replaces them on restore (E2B prefers templateId over snapshotId when both
  * are present, which silently boots the base template instead).
@@ -169,10 +196,10 @@ export function buildRestoreOptions(
   delete restoreOptions.templateId;
   delete restoreOptions.image;
   if (providerName === 'daytona') {
-    // v2 restores the captured resources, environment and mounts. Passing
-    // the source's create-only options causes SNAPSHOT_CREATE_KEYS to reject.
-    for (const key of ['resources', 'envs', 'env', 'volumes', 'persistent']) {
-      delete restoreOptions[key];
+    // v2 restores the captured resources, environment, CPU family and mounts.
+    // Passing the source's create-only options causes SNAPSHOT_CREATE_KEYS to reject.
+    for (const key of Object.keys(restoreOptions)) {
+      if (!DAYTONA_RESTORE_KEYS.has(key)) delete restoreOptions[key];
     }
   }
   return restoreOptions;
@@ -345,11 +372,6 @@ export const SOURCE_STOPPED_CODE = 'source_stopped_by_snapshot';
 const HEARTBEAT_SETTLE_MS = 300;
 const HEARTBEAT_GROWTH_MS = 500;
 
-interface CommandSandbox {
-  sandboxId: string;
-  runCommand(cmd: string, opts?: { timeout?: number }): Promise<{ exitCode: number; stdout?: string }>;
-}
-
 export interface SourceHeartbeat {
   pid: number;
   file: string;
@@ -368,13 +390,32 @@ export async function startSourceHeartbeat(
 ): Promise<SourceHeartbeat> {
   const loop =
     'echo "$$" > "$2"; while :; do t=$(date +%s%3N); case "$t" in *N*) t=$(($(date +%s)*1000));; esac; echo "$t" >> "$1"; sleep 0.1; done';
-  const cmd =
-    `f="\${TMPDIR:-/tmp}/bench-src-hb-${runId}"; p="$f.pid"; : > "$f"; : > "$p"; ` +
-    `S=; command -v setsid >/dev/null 2>&1 && S=setsid; ` +
-    `$S nohup sh -c '${loop}' hb "$f" "$p" >/dev/null 2>&1 < /dev/null & ` +
+  const files = `f="\${TMPDIR:-/tmp}/bench-src-hb-${runId}"; p="$f.pid"; `;
+  const readPid =
     `i=0; while [ ! -s "$p" ] && [ "$i" -lt 50 ]; do sleep 0.1; i=$((i+1)); done; ` +
     `cat "$p"; rm -f "$p"; echo "$f"`;
-  const res = await sandbox.runCommand(cmd, { timeout: timeoutMs });
+  let cmd = files;
+  if (sandbox.provider === 'amber' || sandbox.provider === 'tangle') {
+    // These providers clean up foreground command descendants on return.
+    // Start the writer through the SDK and read its PID in a separate command.
+    // A per-command timeout would limit the detached writer's lifetime on Amber.
+    const launch = await withTimeout(
+      sandbox.runCommand(
+        files + `: > "$f" && exec sh -c '${loop}' hb "$f" "$p"`,
+        { background: true },
+      ),
+      timeoutMs,
+      'source heartbeat detached launch timed out',
+    );
+    if (launch.exitCode !== 0) {
+      throw new Error(`source heartbeat failed to start: detached command exited ${launch.exitCode}`);
+    }
+  } else {
+    cmd +=
+      `: > "$f"; : > "$p"; S=; command -v setsid >/dev/null 2>&1 && S=setsid; ` +
+      `$S nohup sh -c '${loop}' hb "$f" "$p" >/dev/null 2>&1 < /dev/null & `;
+  }
+  const res = await sandbox.runCommand(cmd + readPid, { timeout: timeoutMs });
   const [pidLine, file] = (res.stdout ?? '').trim().split('\n').map((s) => s.trim());
   const pid = Number(pidLine);
   if (res.exitCode !== 0 || !Number.isInteger(pid) || pid <= 0 || !file) {

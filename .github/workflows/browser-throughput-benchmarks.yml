@@ -2,6 +2,12 @@ name: Browser Throughput Benchmark
 
 # computesdk:secrets=NSC_TOKEN
 # computesdk:secrets-env=declared
+# Keys an organization running this from its own vault may hold (node benchmarks/scripts/workflow-secret-names.mjs):
+# computesdk:secrets=ANCHORBROWSER_API_KEY, BENCHMARKS_PLATFORM_API_KEY, BROWSERBASE_API_KEY, BROWSERBASE_PROJECT_ID
+# computesdk:secrets=BROWSERWASP_API_KEY, BROWSER_USE_API_KEY, CLOUDBROWSER_API_KEY, CODEWIRE_API_KEY, CODEWIRE_API_URL
+# computesdk:secrets=CODEWIRE_ORGANIZATION_ID, CODEWIRE_ORG_ID, CODEWIRE_SERVER_URL, HYPERBROWSER_API_KEY
+# computesdk:secrets=KERNEL_API_KEY, MOSAIC_API_TOKEN, MOSAIC_API_URL, NOTTE_API_KEY, OUTCRAWL_API_KEY, PLATINUM_API_KEY
+# computesdk:secrets=PLATINUM_API_URL, STEEL_API_KEY, STYNE_API_KEY, TILION_API_KEY, TILION_BASE_URL
 
 on:
   push:
@@ -113,8 +119,8 @@ jobs:
 
   bench:
     name: Bench ${{ matrix.provider }}
-    # Run Browser Use in Ohio and Browserbase in Oregon, near their services.
-    runs-on: ${{ matrix.provider == 'browseruse' && 'computesdk:computesdk:aws-us-east-2' || matrix.provider == 'browserbase' && 'computesdk:computesdk:aws-us-west-2' || 'namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal' }}
+    # Run Browser Use in Ohio, near its service; the rest on Namespace.
+    runs-on: ${{ matrix.provider == 'browseruse' && 'computesdk:computesdk:aws-us-east-2' || 'namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal' }}
     # runs-on: self-hosted
     needs: setup
     timeout-minutes: 60
@@ -126,11 +132,17 @@ jobs:
           - browseruse
           - hyperbrowser
           - kernel
+          - browserwasp
+          - mosaic
           - notte
           - steel
           - tilion
           - outcrawl
           - styne
+          - anchorbrowser
+          - codewire-browser
+          - cloudbrowser
+          - platinum-browser
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -159,7 +171,16 @@ jobs:
             echo "NSC_DOCKER_LOGIN=1" >> "$GITHUB_ENV"
             echo "NSC_CONTAINER_REGISTRY=nscr.io" >> "$GITHUB_ENV"
           fi
+          # Without Namespace credentials (a fork of this repo running in an
+          # organization's own ComputeSDK Actions) skip nscloud-setup;
+          # load-vault-secrets.sh then reads that organization's vault keys.
+          if [ -f /var/run/nsc/token.json ] || [ -n "${NSC_TOKEN_FILE:-}" ] || [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            echo "NSC_AVAILABLE=1" >> "$GITHUB_ENV"
+          else
+            echo "NSC_AVAILABLE=0" >> "$GITHUB_ENV"
+          fi
       - uses: namespacelabs/nscloud-setup@v0
+        if: env.NSC_AVAILABLE != '0'
       - name: Install dependencies
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
@@ -178,6 +199,18 @@ jobs:
         run: |
           . benchmarks/scripts/load-vault-secrets.sh '^(BROWSERBASE_API_KEY|BROWSERBASE_PROJECT_ID|BROWSER_USE_API_KEY|HYPERBROWSER_API_KEY|KERNEL_API_KEY|NOTTE_API_KEY|STEEL_API_KEY|TILION_API_KEY|TILION_BASE_URL|BENCHMARKS_PLATFORM_API_KEY)'
 
+          # browserwasp's credential is loaded only in its own leg, not through
+          # the shared allowlist above.
+          if [ "${{ matrix.provider }}" = "browserwasp" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(BROWSERWASP_API_KEY|BENCHMARKS_PLATFORM_API_KEY)'
+          fi
+
+          # mosaic's credentials are loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "mosaic" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(MOSAIC_API_TOKEN|MOSAIC_API_URL|BENCHMARKS_PLATFORM_API_KEY)'
+          fi
+
           # outcrawl's credential is loaded only in its own leg, not through the
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "outcrawl" ]; then
@@ -188,6 +221,31 @@ jobs:
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "styne" ]; then
             . benchmarks/scripts/load-vault-secrets.sh '^(STYNE_API_KEY|BENCHMARKS_PLATFORM_API_KEY)'
+          fi
+
+          # anchorbrowser's credential is loaded only in its own leg, not through
+          # the shared allowlist above.
+          if [ "${{ matrix.provider }}" = "anchorbrowser" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(ANCHORBROWSER_API_KEY|BENCHMARKS_PLATFORM_API_KEY)'
+          fi
+
+          # codewire-browser's credentials are loaded only in its own leg, not
+          # through the shared allowlist above. The organization/api-URL keys are
+          # optional — the adapter discovers them from the API key when unset.
+          if [ "${{ matrix.provider }}" = "codewire-browser" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(CODEWIRE_API_KEY|CODEWIRE_ORGANIZATION_ID|CODEWIRE_ORG_ID|CODEWIRE_API_URL|CODEWIRE_SERVER_URL|BENCHMARKS_PLATFORM_API_KEY)'
+          fi
+
+          # cloudbrowser's credential is loaded only in its own leg, not through
+          # the shared allowlist above.
+          if [ "${{ matrix.provider }}" = "cloudbrowser" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(CLOUDBROWSER_API_KEY|BENCHMARKS_PLATFORM_API_KEY)'
+          fi
+
+          # platinum-browser's credentials are loaded only in its own leg, not
+          # through the shared allowlist above. Its apiUrl key is optional.
+          if [ "${{ matrix.provider }}" = "platinum-browser" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(PLATINUM_API_KEY|PLATINUM_API_URL|BENCHMARKS_PLATFORM_API_KEY)'
           fi
 
           # All matrix jobs for this workflow run share a single platform run. The

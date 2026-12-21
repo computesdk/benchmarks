@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict';
-import { DAYTONA_IMAGE_NAME } from '../../sandbox/daytona-options.js';
+import { DAYTONA_IDLE_EXPIRY_DISABLED, DAYTONA_IMAGE_NAME, daytonaSoakSandboxOptions } from '../../sandbox/daytona-options.js';
 import type { TaskContext } from '@benchsdk/runner';
 import type { ProviderConfig } from './types.js';
 import { getCiSandboxOptions } from './resource-options.js';
 import { PROVIDER_SIZE_OPTIONS } from './sizes.js';
-import { task } from './sandbox-pause-resume.bench.js';
+import { config as pauseConfig, task } from './sandbox-pause-resume.bench.js';
 import { task as cpuBurstTask } from './sandbox-cpu-burst.bench.js';
 import { providers as publicProviders } from '../../sandbox/providers.js';
 import { providers as stealthProviders } from './providers.js';
 import { providers as reliabilityProviders } from './sandbox-reliability.providers.js';
 import { getSandboxOptionsWithResources } from './sizes.js';
-import { OCI_PARTICIPANTS, REFERENCE_IMAGE } from './oci-tti.js';
+import { OCI_PARTICIPANTS, REFERENCE_IMAGE, ociUnsupportedReason, resolveOciParticipants } from './oci-tti.js';
 import { buildRestoreOptions } from '../src/util/snapshot.js';
+import { amber, AmberClient, AmberSandbox, amberProviderTestHooks } from '@computesdk/amber';
 
 const lease = 3_600_000;
 const base = { timeout: 600_000, hardTtl: 900, templateId: 'custom' };
@@ -29,6 +30,7 @@ for (const [key, value] of Object.entries(PROVIDER_SIZE_OPTIONS.mosaic.xlarge!))
 for (const registry of [publicProviders, stealthProviders, reliabilityProviders]) {
   const options = registry.find((p) => p.name === 'daytona')!.sandboxOptions!;
   assert.equal(options.templateId, DAYTONA_IMAGE_NAME);
+  assert.equal(options.cpuType, 'zen3');
   assert.equal('image' in options, false);
   assert.deepEqual(options.resources, { cpu: 4, cpuMax: 4, memory: 16, memoryMax: 16, disk: 20, diskMax: 20 });
   for (const key of ['snapshotId', 'autoStopInterval', 'autoDeleteInterval', 'autoArchiveInterval']) {
@@ -51,12 +53,31 @@ const daytonaOptions = stealthProviders.find((p) => p.name === 'daytona')!.sandb
 const sourceOptions: Record<string, any> = { ...daytonaOptions, envs: { TOKEN: 'captured' }, env: { NATIVE: 'captured' }, volumes: [], persistent: true };
 const restored = buildRestoreOptions(sourceOptions, 'snap-v2', 'daytona');
 assert.deepEqual(restored, { timeout: lease, lifecyclePolicy: daytonaOptions.lifecyclePolicy, snapshotId: 'snap-v2' });
+assert.equal('cpuType' in restored, false, 'snapshot restore must not resend cpuType');
 assert.ok(sourceOptions.resources, 'restoring must not mutate the source options');
+assert.equal(sourceOptions.cpuType, 'zen3', 'restoring must not mutate the source cpuType');
+assert.deepEqual(
+  buildRestoreOptions({ ...daytonaOptions, metadata: { run: 'snap-v2' } }, 'snap-v2', 'daytona').metadata,
+  { run: 'snap-v2' },
+  'snapshot restore must keep adapter-consumed metadata',
+);
 assert.deepEqual(buildRestoreOptions({ resources: { cpu: 2 } }, 'snap-other', 'other'), { resources: { cpu: 2 }, snapshotId: 'snap-other' });
+
+const soakDaytona = daytonaSoakSandboxOptions(daytonaOptions);
+assert.equal(soakDaytona.cpuType, 'zen3');
+assert.equal(soakDaytona.lifecyclePolicy.idleExpirySeconds, DAYTONA_IDLE_EXPIRY_DISABLED);
+assert.equal('onIdleTimeout' in soakDaytona.lifecyclePolicy, false);
+assert.equal(soakDaytona.lifecyclePolicy.onTimeout, 'delete');
+assert.equal(daytonaOptions.lifecyclePolicy.idleExpirySeconds, 900, 'soak options must not mutate the shared defaults');
 
 const oci = OCI_PARTICIPANTS.daytona.resolve({ artifacts: {} })!;
 assert.equal(oci.sandboxOptions.image, REFERENCE_IMAGE);
 assert.equal(oci.imageRef, REFERENCE_IMAGE);
+assert.equal(oci.sandboxOptions.cpuType, 'zen3');
+assert.equal(oci.sandboxOptions.timeout, lease);
+assert.equal(oci.sandboxOptions.lifecyclePolicy.idleExpirySeconds, 900);
+assert.equal('templateId' in oci.sandboxOptions, false);
+assert.equal('resources' in oci.sandboxOptions, false);
 assert.equal('autoStopInterval' in oci.sandboxOptions, false);
 
 let burstOptions: Record<string, any> | undefined;
@@ -73,36 +94,71 @@ const burstContext: TaskContext<ProviderConfig> = {
   measure: () => {}, log: () => {},
 };
 await assert.rejects(Promise.resolve(cpuBurstTask(burstContext)), /daytona create fixture/);
-assert.deepEqual(burstOptions!.resources, { cpu: 0.5, cpuMax: 0.5, memory: 2, memoryMax: 2, disk: 20, diskMax: 20 });
+assert.deepEqual(burstOptions!.resources, { cpu: 0.5, memory: 2, disk: 20 });
 assert.equal(burstOptions!.templateId, DAYTONA_IMAGE_NAME);
 assert.equal('image' in burstOptions!, false);
 
-async function pauseFixture(snapshotWorkdir?: string, capabilityPath?: string) {
+async function pauseFixture(snapshotWorkdir?: string, capabilityPath?: string, mode: 'shared' | 'modal' = 'shared') {
   const files = new Map<string, string>();
   const directories: string[] = [];
+  const calls: string[] = [];
   let created: unknown;
   let destroyed = 0;
   let paused = false;
+  const native = {
+    experimentalPause: async () => { calls.push('pause'); paused = true; },
+    experimentalResume: async () => { calls.push('resume'); paused = false; },
+  };
+  const variant = mode === 'modal'
+    ? {
+      name: 'modal',
+      sandboxId: 'sx-modal-fixture',
+      lifecycle: { getInstance: () => ({ instance: native }) },
+      sandboxOptions: pauseConfig.participants.find((p) => p.name === 'modal')!.sandboxOptions,
+      snapshot: {},
+      expectedCreated: { experimentalPersistent: true },
+      expectedPauseVia: 'native.experimentalPause',
+    }
+    : {
+      name: 'setup-fixture',
+      sandboxId: 'setup-fixture-id',
+      lifecycle: {
+        pause: async () => { calls.push('pause'); paused = true; },
+        resume: async () => { calls.push('resume'); paused = false; },
+      },
+      sandboxOptions: { image: 'base' },
+      snapshot: { snapshot: { capabilities: { path: capabilityPath, createOptions: { snapshotVolume: true } } } },
+      expectedCreated: { image: 'base', snapshotVolume: true },
+      expectedPauseVia: 'shared.pause',
+    };
   const sandbox = {
-    sandboxId: 'setup-fixture-id',
+    sandboxId: variant.sandboxId,
+    ...variant.lifecycle,
     filesystem: {
       mkdir: async (dir: string) => { directories.push(dir); },
       writeFile: async (file: string, content: string) => { files.set(file, content); },
       readFile: async (file: string) => files.get(file) ?? '',
       exists: async (file: string) => files.has(file),
     },
-    runCommand: async (command: string) => ({ stdout: command === 'pwd' ? '/root\n' : '', stderr: '', exitCode: 0 }),
-    pause: async () => { paused = true; },
-    resume: async () => { paused = false; },
+    runCommand: async (command: string) => {
+      if (paused) throw new Error('command ran while paused');
+      return { stdout: command === 'pwd' ? '/root\n' : '', stderr: '', exitCode: 0 };
+    },
     getInfo: async () => ({ status: paused ? 'paused' : 'running' }),
-    destroy: async () => { destroyed++; },
+    destroy: async () => { destroyed++; calls.push('destroy'); },
   };
   const compute = {
     sandbox: { create: async (options: unknown) => { created = options; return sandbox; } },
-    snapshot: { capabilities: { path: capabilityPath, createOptions: { snapshotVolume: true } } },
+    ...variant.snapshot,
   };
   const ctx: TaskContext<ProviderConfig> = {
-    participant: { name: 'setup-fixture', requiredEnvVars: [], snapshotWorkdir, sandboxOptions: { image: 'base' }, createCompute: () => compute },
+    participant: {
+      name: variant.name,
+      requiredEnvVars: [],
+      snapshotWorkdir,
+      sandboxOptions: variant.sandboxOptions,
+      createCompute: () => compute,
+    },
     taskIndex: 0,
     step: (async (_name: string, fn: () => unknown) => fn()) as TaskContext<ProviderConfig>['step'],
     measure: () => {},
@@ -111,11 +167,52 @@ async function pauseFixture(snapshotWorkdir?: string, capabilityPath?: string) {
   const result = await task(ctx);
   assert.equal(result?.data?.verifyPassed, true);
   assert.equal(destroyed, 1);
-  assert.deepEqual(created, { image: 'base', snapshotVolume: true });
+  assert.deepEqual(created, variant.expectedCreated);
+  assert.equal(result?.data?.pauseVia, variant.expectedPauseVia);
+  assert.equal(result?.data?.sameBox, true);
+  assert.deepEqual(calls, ['pause', 'resume', 'destroy']);
   assert.ok(directories[0].startsWith(`${capabilityPath ?? snapshotWorkdir ?? '/root'}/bench-pause-resume-`));
 }
 
 await pauseFixture('/workspace');
 await pauseFixture('/ignored', '/volume');
 await pauseFixture();
+await pauseFixture(undefined, undefined, 'modal');
+for (const registry of [stealthProviders, reliabilityProviders]) {
+  const amberProvider = registry.find((p) => p.name === 'amber')!;
+  assert.equal(amberProvider.supportsCreateNameOption, true);
+  assert.equal(amberProvider.snapshotWorkdir, undefined);
+}
+assert.equal(
+  amberProviderTestHooks.amberCreateOptions({ network: 'public' }, { name: 'tti1k-run-i0' }).name,
+  'tti1k-run-i0',
+);
+const wrappedAmber = (amber({ apiKey: 'ak_test', network: 'public' }).sandbox as any).wrap({
+  instance: new AmberSandbox(
+    new AmberClient({ apiKey: 'ak_test' }, { siteRequest: async () => ({}) }),
+    { id: 'box_aaaaaaaaaaaaaaaa', name: 'tti1k-run-i0', state: 'running' },
+  ),
+  instanceId: 'box_aaaaaaaaaaaaaaaa',
+});
+assert.equal(wrappedAmber?.instance?.name ?? wrappedAmber?.instance?.data?.name ?? wrappedAmber?.name, 'tti1k-run-i0');
+
+// Amber boots the OCI reference from its prebuilt `ubuntu-24-04` template:
+// no artifact to materialize, and the leg still needs AMBER_API_KEY to run.
+assert.equal(OCI_PARTICIPANTS.amber.mechanism, 'template');
+assert.deepEqual(OCI_PARTICIPANTS.amber.resolve({ artifacts: {} }), {
+  sandboxOptions: { templateId: 'ubuntu-24-04' },
+  imageRef: 'ubuntu-24-04',
+});
+assert.equal(ociUnsupportedReason('amber', {}), undefined);
+const amberOci = resolveOciParticipants(stealthProviders, {}).find((p) => p.name === 'amber')!;
+assert.deepEqual(amberOci.requiredEnvVars, ['AMBER_API_KEY']);
+assert.equal(amberProviderTestHooks.amberCreateOptions({ network: 'public' }, amberOci.sandboxOptions).template, 'ubuntu-24-04');
+// @computesdk/amber 1.0.4 checks templateId before it reaches Amber: a
+// registry-style ref is refused, and a blank one falls back to the default box.
+assert.throws(
+  () => amberProviderTestHooks.amberCreateOptions({ network: 'public' }, { templateId: 'ubuntu:24.04' }),
+  /Amber template must match/,
+);
+assert.equal(amberProviderTestHooks.amberCreateOptions({ network: 'public' }, { templateId: '  ' }).template, undefined);
+
 console.log('shared benchmark setup tests passed');

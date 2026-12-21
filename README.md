@@ -41,7 +41,9 @@ To keep your own copy of a published benchmark, fork it into your organization. 
 bench fork sandbox-tti --source-org computesdk
 ```
 
-The dashboard has a **Fork** button on the benchmark overview that does the same thing.
+The dashboard has a **Fork** button on the benchmark overview that does the same thing. Forking a benchmark from this repo also adds this repo to your organization's ComputeSDK Actions, ready to run by hand: its workflows keep **Run workflow** (with the same inputs, such as which provider to run) and drop their schedules and push triggers, so nothing runs until you run it — add your own schedule if you want one. Put your providers' keys in your organization's vault under the names the workflows use (`E2B_API_KEY`, `MODAL_TOKEN_ID`, …; [`benchmarks/scripts/provider-vars.json`](benchmarks/scripts/provider-vars.json) lists them per provider), then run the benchmark's workflow. Results land in your fork.
+
+Without Namespace credentials, `benchmarks/scripts/load-vault-secrets.sh` reads keys from the job environment, where ComputeSDK Actions exports the names each workflow declares. `node benchmarks/scripts/workflow-secret-names.mjs` keeps those `# computesdk:secrets=` declarations in step with the loader calls; CI checks it.
 
 ### Run a benchmark in ComputeSDK Actions
 
@@ -84,6 +86,7 @@ benchmarks/
   stealth/           # Open source suites whose results use stealth platform access
     sandbox/
     browser/
+    cloud-computer/
     storage/
     composite/
     web-data/
@@ -101,7 +104,7 @@ The `stealth/` directory delineates suite membership, not source-code access. Th
 
 Provider registries and scoring helpers that differ between the old repositories remain scoped to their suites to preserve measurements. Reconcile them separately when their behavior can be verified as equivalent.
 
-Browserbase uses Oregon (`us-west-2`) for both sessions and benchmark runners in the lifecycle, throughput, concurrency, file transfer, idle resume, and session persistence suites. Tigris storage and snapshot benchmarks use Oregon runners and the existing global S3 endpoint. The public browser lifecycle and throughput workflows run Browser Use in Ohio (`us-east-2`). Compare historical latencies with the runner and session regions in mind.
+Browserbase sessions run in N. Virginia (`us-east-1`) on the default Namespace runners in the lifecycle, throughput, concurrency, file transfer, idle resume, and session persistence suites. Tigris storage and snapshot benchmarks use Oregon runners and the existing global S3 endpoint. The public browser lifecycle and throughput workflows run Browser Use in Ohio (`us-east-2`). Compare historical latencies with the runner and session regions in mind.
 
 Public browser throughput, concurrency (public and stealth), and stealth
 Playwright-native throughput seed a secure `WMF-Last-Access-Global` session cookie

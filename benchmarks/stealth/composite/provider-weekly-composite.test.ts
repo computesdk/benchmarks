@@ -171,6 +171,19 @@ assert.throws(() => aggregateWeek([day(['sandbox-new-thing', 50])], sandbox), /s
   assert.deepEqual(dataset.participants.map((p) => p.key), ['old']);
   assert.deepEqual(Object.keys(dataset.cards), ['old']);
   assert.deepEqual(Object.keys(dataset.cells['sandbox-tti-daily']), ['old']);
+  // Not ranked, so no daily composites to publish either: no provisional entry.
+  assert.equal(dataset.provisional, undefined);
+}
+
+// Matrix: an unranked provider's daily composites so far go in `provisional`, never the columns.
+{
+  const scores = [{ slug: 'sandbox-tti-daily', compositeScore: 90, daysWithData: 2, state: 'data' }];
+  const dataset = buildMatrixDataset([
+    { name: 'new', data: { weeklyComposite: 90, daysWithData: 2, benchmarkScores: scores, dailyByDay: { '2026-12-09': 88, '2026-12-10': 92 } } },
+    { name: 'old', data: { weeklyComposite: 50, daysWithData: 7, benchmarkScores: [{ ...scores[0], compositeScore: 50 }], dailyByDay: { '2026-12-10': 50 } } },
+  ]);
+  assert.deepEqual(dataset.participants.map((p) => p.key), ['old']);
+  assert.deepEqual(dataset.provisional, { new: { daysWithData: 2, daily: { '2026-12-09': 88, '2026-12-10': 92 } } });
 }
 
 // Excluded days (participant exclusion window) count toward MIN_DAYS_TO_RANK; real data days are still required.

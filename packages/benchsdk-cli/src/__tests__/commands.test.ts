@@ -120,6 +120,8 @@ const FLAG_SAMPLES: Record<string, string | null> = {
   timeout: '1',
   interval: '1',
   request: 'req-1',
+  'just-me': null,
+  provider: 'blaxel',
   sort: 'name',
   order: 'asc',
   group: 'public',

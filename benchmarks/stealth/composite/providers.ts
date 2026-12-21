@@ -18,10 +18,12 @@ const SANDBOX_PROVIDERS = [
   'archil',
   'arker',
   'beam',
+  'bead',
   'blaxel',
   'boat',
   'briq',
   'buddy',
+  'buildpulse',
   'cloud-run',
   'cloudflare',
   'codesandbox',
@@ -30,14 +32,20 @@ const SANDBOX_PROVIDERS = [
   'declaw',
   'e2b',
   'freestyle',
+  'getrollouts',
   'sfcompute',
   'gravixlayer',
-  'hopx',
+  'inis',
+  'instabox',
   'isorun',
+  'kedge',
   'kosa8',
   // 'lightning', // parked — re-activate with the sandbox registry entry
+  'lizard',
+  'maritime',
   'modal',
   'microsandbox',
+  'platinum',
   'promigence',
   'miosa',
   'mosaic',
@@ -56,6 +64,13 @@ const SANDBOX_PROVIDERS = [
   'pethost',
   'heaven',
   'kubi',
+  'lithosbox',
+  'offstage',
+  'boxlite',
+  'amber',
+  'codewire',
+  'digitalocean',
+  'lumicage',
   'tangle',
   'superserve',
   'luxor',
@@ -67,11 +82,11 @@ const SANDBOX_PROVIDERS = [
 
 // Browser-only providers — benchmarks/stealth/browser/concurrent-providers.ts (and the
 // upstream computesdk/benchmarks browser registry).
-const BROWSER_PROVIDERS = ['browserbase', 'browseruse', 'hyperbrowser', 'kernel', 'notte', 'outcrawl', 'steel', 'tilion'] as const;
+const BROWSER_PROVIDERS = ['browserbase', 'browseruse', 'browserwasp', 'cloudbrowser', 'codewire-browser', 'hyperbrowser', 'kernel', 'notte', 'outcrawl', 'platinum-browser', 'steel', 'tilion'] as const;
 
 // Storage-only providers — benchmarks/stealth/storage/providers.ts (tensorlake/archil
 // already appear in the sandbox list).
-const STORAGE_PROVIDERS = ['aws-s3', 'azure-blob', 'cloudflare-r2', 'gcs', 'neon', 'tigris', 'vercel-blob'] as const;
+const STORAGE_PROVIDERS = ['aws-s3', 'azure-blob', 'bunnycdn', 'cloudflare-r2', 'gcs', 'neon', 'tigris', 'vercel-blob'] as const;
 
 // AI gateway providers — upstream computesdk/benchmarks ai-gateway registry
 // (neon/novita already appear above).

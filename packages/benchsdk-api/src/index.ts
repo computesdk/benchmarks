@@ -1,5 +1,6 @@
 export { BenchmarkApiError, BenchmarkTaskSkippedError, createBenchmarkClient } from './client';
 export { getBenchmarkApiKeyFromEnv } from './auth-env';
+export { createEnvSecretRedactor, createSecretRedactor, redactBody, secretValuesFromEnv } from './redact';
 export type {
   BenchmarkArchiveResult,
   BenchmarkArtifactDownload,
@@ -70,6 +71,9 @@ export type {
   ReliabilityCardData,
   ReliabilityCards,
   RunAgainAccepted,
+  ForkBenchmarkInput,
+  ForkBenchmarkResult,
+  ForkActionsSetup,
   RunAgainState,
   RunDayCursor,
   RunDayPage,

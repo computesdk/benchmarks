@@ -15,6 +15,10 @@
       "BEAM_TOKEN",
       "BEAM_WORKSPACE_ID"
     ],
+    "bead": [
+      "BEAD_API_KEY",
+      "BEAD_DOMAIN"
+    ],
     "blaxel": [
       "BL_API_KEY",
       "BL_WORKSPACE"
@@ -29,6 +33,11 @@
       "BUDDY_TOKEN",
       "BUDDY_WORKSPACE",
       "BUDDY_PROJECT"
+    ],
+    "buildpulse": [
+      "BUILDPULSE_API_KEY",
+      "BUILDPULSE_API_URL",
+      "BUILDPULSE_SANDBOX_REGION"
     ],
     "cloud-run": [
       "CLOUD_RUN_SANDBOX_URL",
@@ -50,23 +59,12 @@
     "e2b": [
       "E2B_API_KEY"
     ],
-    "ec2-firecrab": [
-      "EC2_FIRECRAB_SSH_TARGETS",
-      "EC2_FIRECRAB_SSH_KEY",
-      "EC2_FIRECRAB_MICRO_NETWORK",
-      "EC2_FIRECRAB_TEMPLATE",
-      "AWS_ACCESS_KEY_ID",
-      "AWS_SECRET_ACCESS_KEY",
-      "AWS_SESSION_TOKEN",
-      "AWS_REGION",
-      "FIRECRAB_AMI_ID",
-      "FIRECRAB_KEY_NAME",
-      "FIRECRAB_SG_ID",
-      "FIRECRAB_SUBNET_ID",
-      "FIRECRAB_REPO_TOKEN"
-    ],
     "freestyle": [
       "FREESTYLE_API_KEY"
+    ],
+    "getrollouts": [
+      "GETROLLOUTS_API_KEY",
+      "GETROLLOUTS_DOMAIN"
     ],
     "sfcompute": [
       "GMN_TOKEN"
@@ -74,17 +72,32 @@
     "gravixlayer": [
       "GRAVIXLAYER_API_KEY"
     ],
-    "hopx": [
-      "HOPX_API_KEY"
+    "inis": [
+      "INIS_API_KEY",
+      "INIS_BASE_URL",
+      "INIS_NAME_PREFIX"
     ],
     "isorun": [
       "ISORUN_API_KEY"
+    ],
+    "kedge": [
+      "KEDGE_API_KEY",
+      "KEDGE_API_URL"
     ],
     "kosa8": [
       "KOSA8_API_KEY"
     ],
     "lightning": [
       "LIGHTNING_API_KEY"
+    ],
+    "lizard": [
+      "LIZARD_API_KEY",
+      "LIZARD_API_URL",
+      "LIZARD_PROJECT_ID"
+    ],
+    "maritime": [
+      "MARITIME_API_KEY",
+      "MARITIME_API_URL"
     ],
     "modal": [
       "MODAL_TOKEN_ID",
@@ -114,6 +127,10 @@
       "OPENCOMPUTER_API_KEY",
       "OPENCOMPUTER_API_URL"
     ],
+    "platinum": [
+      "PLATINUM_API_KEY",
+      "PLATINUM_API_URL"
+    ],
     "promigence": [
       "PROMIGENCE_API_KEY"
     ],
@@ -127,6 +144,9 @@
     "sandbox0": [
       "SANDBOX0_TOKEN"
     ],
+    "run-cloud": [
+      "RUN_CLOUD_API_KEY"
+    ],
     "sail": [
       "SAIL_API_KEY"
     ],
@@ -139,6 +159,9 @@
     "groundbox": [
       "GROUNDBOX_API_KEY"
     ],
+    "instabox": [
+      "INSTABOX_API_KEY"
+    ],
     "orble": [
       "ORBLE_API_KEY"
     ],
@@ -150,6 +173,27 @@
     ],
     "kubi": [
       "KUBI_API_KEY"
+    ],
+    "lithosbox": [
+      "LITHOSBOX_API_KEY"
+    ],
+    "offstage": [
+      "OFFSTAGE_API_KEY"
+    ],
+    "boxlite": [
+      "BOXLITE_API_KEY"
+    ],
+    "amber": [
+      "AMBER_API_KEY"
+    ],
+    "codewire": [
+      "CODEWIRE_API_KEY"
+    ],
+    "digitalocean": [
+      "DIGITALOCEAN_ACCESS_TOKEN"
+    ],
+    "lumicage": [
+      "LUMICAGE_API_KEY"
     ],
     "tangle": [
       "TANGLE_API_KEY"
@@ -176,6 +220,9 @@
     ]
   },
   "browser": {
+    "anchorbrowser": [
+      "ANCHORBROWSER_API_KEY"
+    ],
     "browserbase": [
       "BROWSERBASE_API_KEY",
       "BROWSERBASE_PROJECT_ID"
@@ -183,17 +230,38 @@
     "browseruse": [
       "BROWSER_USE_API_KEY"
     ],
+    "browserwasp": [
+      "BROWSERWASP_API_KEY"
+    ],
+    "cloudbrowser": [
+      "CLOUDBROWSER_API_KEY"
+    ],
+    "codewire-browser": [
+      "CODEWIRE_API_KEY",
+      "CODEWIRE_ORGANIZATION_ID",
+      "CODEWIRE_ORG_ID",
+      "CODEWIRE_API_URL",
+      "CODEWIRE_SERVER_URL"
+    ],
     "hyperbrowser": [
       "HYPERBROWSER_API_KEY"
     ],
     "kernel": [
       "KERNEL_API_KEY"
     ],
+    "mosaic": [
+      "MOSAIC_API_URL",
+      "MOSAIC_API_TOKEN"
+    ],
     "notte": [
       "NOTTE_API_KEY"
     ],
     "outcrawl": [
       "OUTCRAWL_API_KEY"
+    ],
+    "platinum-browser": [
+      "PLATINUM_API_KEY",
+      "PLATINUM_API_URL"
     ],
     "steel": [
       "STEEL_API_KEY"
@@ -207,6 +275,9 @@
     ]
   },
   "throughput": {
+    "anchorbrowser": [
+      "ANCHORBROWSER_API_KEY"
+    ],
     "browserbase": [
       "BROWSERBASE_API_KEY",
       "BROWSERBASE_PROJECT_ID"
@@ -214,17 +285,38 @@
     "browseruse": [
       "BROWSER_USE_API_KEY"
     ],
+    "browserwasp": [
+      "BROWSERWASP_API_KEY"
+    ],
+    "cloudbrowser": [
+      "CLOUDBROWSER_API_KEY"
+    ],
+    "codewire-browser": [
+      "CODEWIRE_API_KEY",
+      "CODEWIRE_ORGANIZATION_ID",
+      "CODEWIRE_ORG_ID",
+      "CODEWIRE_API_URL",
+      "CODEWIRE_SERVER_URL"
+    ],
     "hyperbrowser": [
       "HYPERBROWSER_API_KEY"
     ],
     "kernel": [
       "KERNEL_API_KEY"
     ],
+    "mosaic": [
+      "MOSAIC_API_URL",
+      "MOSAIC_API_TOKEN"
+    ],
     "notte": [
       "NOTTE_API_KEY"
     ],
     "outcrawl": [
       "OUTCRAWL_API_KEY"
+    ],
+    "platinum-browser": [
+      "PLATINUM_API_KEY",
+      "PLATINUM_API_URL"
     ],
     "steel": [
       "STEEL_API_KEY"
@@ -291,6 +383,14 @@
       "MOSAIC_BUCKET",
       "MOSAIC_ACCESS_KEY_ID",
       "MOSAIC_SECRET_ACCESS_KEY"
+    ],
+    "bunnycdn": [
+      "BUNNY_STORAGE_ZONE",
+      "BUNNY_STORAGE_BUCKET",
+      "BUNNY_STORAGE_ACCESS_KEY",
+      "BUNNY_STORAGE_REGION",
+      "BUNNY_STORAGE_ENDPOINT",
+      "BUNNY_PULL_ZONE"
     ]
   },
   "scale": {
@@ -552,6 +652,14 @@
       "MOSAIC_BUCKET",
       "MOSAIC_ACCESS_KEY_ID",
       "MOSAIC_SECRET_ACCESS_KEY"
+    ],
+    "bunnycdn": [
+      "BUNNY_STORAGE_ZONE",
+      "BUNNY_STORAGE_BUCKET",
+      "BUNNY_STORAGE_ACCESS_KEY",
+      "BUNNY_STORAGE_REGION",
+      "BUNNY_STORAGE_ENDPOINT",
+      "BUNNY_PULL_ZONE"
     ]
   },
   "ai-gateway-model-index": {

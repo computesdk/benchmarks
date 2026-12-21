@@ -2,10 +2,13 @@ import { agent37 } from '@computesdk/agent37';
 import { archil } from '@computesdk/archil';
 import { arker } from '@computesdk/arker';
 import { beam } from '@computesdk/beam';
+import { bead } from '@computesdk/bead';
 import { blaxel } from '@computesdk/blaxel';
 import { boat } from '@computesdk/boat';
 import { briq } from '@computesdk/briq';
 import { buddy } from '@computesdk/buddy';
+import { buildpulse } from '@computesdk/buildpulse';
+import { codesandbox } from '@computesdk/codesandbox';
 import { cloudRun } from '@computesdk/gcp/cloud-run';
 // import { collimate } from '@computesdk/collimate';
 import { cloudflare } from '@computesdk/cloudflare';
@@ -13,18 +16,25 @@ import { createosSandbox } from '@computesdk/createos-sandbox';
 import { daytona } from '@computesdk/daytona';
 import { daytonaSandboxOptions } from '../../sandbox/daytona-options.js';
 import { e2b } from '@computesdk/e2b';
-import { ec2Firecrab } from '@computesdk/ec2-firecrab';
 import { freestyle } from '@computesdk/freestyle';
+import { getrollouts } from '@computesdk/getrollouts';
 import { givemeanode } from '@computesdk/givemeanode';
 import { gravixlayer } from '@computesdk/gravixlayer';
+import { inis } from '@computesdk/inis';
+import { instabox } from '@computesdk/instabox';
 import { isorun } from '@computesdk/isorun';
-// import { lelantos } from '@computesdk/lelantos';
+import { kedge } from '@computesdk/kedge';
+import { kosa8 } from '@computesdk/kosa8';
+import { lizard } from '@computesdk/lizard';
+import { maritime } from '@computesdk/maritime';
 import { modal } from '@computesdk/modal';
 import { microsandbox } from '@computesdk/microsandbox';
 import { miosa } from '@computesdk/miosa';
 import { mosaic } from '@computesdk/mosaic';
 import { namespace } from '@computesdk/namespace';
+import { northflank } from '@computesdk/northflank';
 import { novita } from '@computesdk/novita';
+import { platinum } from '@computesdk/platinum';
 import { promigence } from '@computesdk/promigence';
 // import { quilt } from '@computesdk/quilt';
 import { railway } from '@computesdk/railway';
@@ -39,6 +49,13 @@ import { orble } from '@computesdk/orble';
 import { pethost } from '@computesdk/pethost';
 import { heaven } from '@computesdk/heaven';
 import { kubi } from '@computesdk/kubi';
+import { lithosbox } from '@computesdk/lithosbox';
+import { offstage } from '@computesdk/offstage';
+import { boxlite } from '@computesdk/boxlite';
+import { amber } from '@computesdk/amber';
+import { codewire } from '@computesdk/codewire';
+import { digitalocean } from '@computesdk/digitalocean';
+import { lumicage } from '@computesdk/lumicage';
 import { tangle } from '@computesdk/tangle';
 import { superserve } from '@computesdk/superserve';
 import { tenki } from '@computesdk/tenki';
@@ -95,6 +112,14 @@ export const providers: ProviderConfig[] = [
     sandboxOptions: { name: 'computesdk-benchmarks', runtime: 'node' },
   },
   {
+    // bead is E2B-compatible but refuses to run while E2B_SANDBOX_URL is set —
+    // the e2b SDK behind it would send bead's command/file traffic there. The
+    // workflows unset E2B_SANDBOX_URL in the bead leg.
+    name: 'bead',
+    requiredEnvVars: ['BEAD_API_KEY'],
+    createCompute: () => bead({ apiKey: process.env.BEAD_API_KEY! }),
+  },
+  {
     name: 'blaxel',
     requiredEnvVars: ['BL_API_KEY', 'BL_WORKSPACE'],
     createCompute: () => blaxel({ apiKey: process.env.BL_API_KEY!, workspace: process.env.BL_WORKSPACE!, region: 'us-was-1' }),
@@ -121,6 +146,11 @@ export const providers: ProviderConfig[] = [
     }),
   },
   {
+    name: 'buildpulse',
+    requiredEnvVars: ['BUILDPULSE_API_KEY'],
+    createCompute: () => buildpulse({ apiKey: process.env.BUILDPULSE_API_KEY! }),
+  },
+  {
     name: 'cloud-run',
     requiredEnvVars: ['CLOUD_RUN_SANDBOX_URL', 'CLOUD_RUN_SANDBOX_SECRET'],
     createCompute: () => cloudRun({ sandboxUrl: process.env.CLOUD_RUN_SANDBOX_URL!, sandboxSecret: process.env.CLOUD_RUN_SANDBOX_SECRET! }),
@@ -135,6 +165,11 @@ export const providers: ProviderConfig[] = [
   //   requiredEnvVars: ['COLLIMATE_API_KEY'],
   //   createCompute: () => collimate({ apiKey: process.env.COLLIMATE_API_KEY! }),
   // },
+  {
+    name: 'codesandbox',
+    requiredEnvVars: ['CSB_API_KEY'],
+    createCompute: () => codesandbox({ apiKey: process.env.CSB_API_KEY! }),
+  },
   {
     name: 'createos',
     requiredEnvVars: ['CREATEOS_SANDBOX_API_KEY'],
@@ -153,46 +188,14 @@ export const providers: ProviderConfig[] = [
     sandboxOptions: { templateId: 'base-8cpu-16gb', timeout: 600_000 },
   },
   {
-    // Self-hosted firecrab host(s) on EC2 — comma-separated SSH targets + key
-    // (one entry for a single host; a pool comes from host/pool-up.sh). The
-    // adapter self-opens per-host API tunnels, derives the exec jumphosts,
-    // and round-robins creates across hosts.
-    // destroy is ~30s graceful ACPI, hence the longer timeout.
-    name: 'ec2-firecrab',
-    requiredEnvVars: ['EC2_FIRECRAB_SSH_TARGETS', 'EC2_FIRECRAB_SSH_KEY', 'EC2_FIRECRAB_MICRO_NETWORK'],
-    createCompute: () => ec2Firecrab({
-      sshTargets: process.env.EC2_FIRECRAB_SSH_TARGETS!.split(',').map((s) => s.trim()).filter(Boolean),
-      sshTarget: process.env.EC2_FIRECRAB_SSH_TARGET,
-      sshIdentityPem: process.env.EC2_FIRECRAB_SSH_KEY!,
-      microNetwork: process.env.EC2_FIRECRAB_MICRO_NETWORK!,
-      // Slim node rootfs (~150MB) instead of the ~2GB act image — disk
-      // materialization dominates TTI; ~6s create vs ~20s+ bare.
-      template: process.env.EC2_FIRECRAB_TEMPLATE ?? 'node-22-alpine',
-      // Smallest viable guest for the burst TTI probe (just `node -v`):
-      // 128MiB is firecrab's floor but the act image idles ~119MiB, so
-      // 256MiB is the honest minimum; diskGb floor is 2 (API enforces).
-      // ~200 of these fit on one c8i.8xlarge.
-      cpus: 1,
-      memoryMib: 256,
-      diskGb: 2,
-      // Adapter's internal create→running deadline (default 120s) — same
-      // headroom as `timeout` below or the boot wait caps first.
-      bootTimeoutMs: 600_000,
-      egressPolicy: 'internet',
-    }),
-    // Burst create latency is the metric under test — 40 concurrent
-    // preparingDisk ops on a small host push TTI well past the 120s
-    // default (observed ~107s on the successes), so don't truncate it.
-    timeout: 600_000,
-    destroyTimeoutMs: 90_000,
-    // Dispatch-only: the host pool is spun up per manual run, so scheduled
-    // matrices derived from this list (benchmarks-daily) must skip it.
-    manualOnly: true,
-  },
-  {
     name: 'freestyle',
     requiredEnvVars: ['FREESTYLE_API_KEY'],
     createCompute: () => freestyle({ apiKey: process.env.FREESTYLE_API_KEY! }),
+  },
+  {
+    name: 'getrollouts',
+    requiredEnvVars: ['GETROLLOUTS_API_KEY'],
+    createCompute: () => getrollouts({ apiKey: process.env.GETROLLOUTS_API_KEY! }),
   },
   {
     name: 'sfcompute',
@@ -210,16 +213,44 @@ export const providers: ProviderConfig[] = [
       }),
   },
   {
+    name: 'inis',
+    requiredEnvVars: ['INIS_API_KEY'],
+    createCompute: () => inis({ apiKey: process.env.INIS_API_KEY! }),
+  },
+  {
+    name: 'instabox',
+    requiredEnvVars: ['INSTABOX_API_KEY'],
+    createCompute: () => instabox({ apiKey: process.env.INSTABOX_API_KEY! }),
+  },
+  {
     name: 'isorun',
     requiredEnvVars: ['ISORUN_API_KEY'],
     createCompute: () => isorun({ apiKey: process.env.ISORUN_API_KEY! }),
     sandboxOptions: { image: 'node:22' },
   },
-  // {
-  //   name: 'lelantos',
-  //   requiredEnvVars: ['LELANTOS_API_KEY'],
-  //   createCompute: () => lelantos({ apiKey: process.env.LELANTOS_API_KEY! }),
-  // },
+  {
+    name: 'kedge',
+    requiredEnvVars: ['KEDGE_API_KEY'],
+    createCompute: () => kedge({ apiKey: process.env.KEDGE_API_KEY! }),
+  },
+  {
+    name: 'kosa8',
+    requiredEnvVars: ['KOSA8_API_KEY'],
+    createCompute: () => kosa8({ apiKey: process.env.KOSA8_API_KEY! }),
+  },
+  {
+    name: 'lizard',
+    requiredEnvVars: ['LIZARD_API_KEY'],
+    createCompute: () => lizard({
+      apiKey: process.env.LIZARD_API_KEY!,
+      projectId: process.env.LIZARD_PROJECT_ID,
+    }),
+  },
+  {
+    name: 'maritime',
+    requiredEnvVars: ['MARITIME_API_KEY'],
+    createCompute: () => maritime({ apiKey: process.env.MARITIME_API_KEY! }),
+  },
   {
     name: 'modal',
     requiredEnvVars: ['MODAL_TOKEN_ID', 'MODAL_TOKEN_SECRET'],
@@ -260,9 +291,23 @@ export const providers: ProviderConfig[] = [
     // Use namespace's builtin:base image (default in @computesdk/namespace@1.6.14+)
   },
   {
+    name: 'northflank',
+    requiredEnvVars: ['NORTHFLANK_TOKEN', 'NORTHFLANK_PROJECT_ID'],
+    createCompute: () => northflank({
+      token: process.env.NORTHFLANK_TOKEN!,
+      projectId: process.env.NORTHFLANK_PROJECT_ID!,
+      runtime: 'node',
+    }),
+  },
+  {
     name: 'novita',
     requiredEnvVars: ['NOVITA_API_KEY'],
     createCompute: () => novita({ apiKey: process.env.NOVITA_API_KEY! }),
+  },
+  {
+    name: 'platinum',
+    requiredEnvVars: ['PLATINUM_API_KEY'],
+    createCompute: () => platinum({ apiKey: process.env.PLATINUM_API_KEY! }),
   },
   {
     name: 'promigence',
@@ -339,6 +384,44 @@ export const providers: ProviderConfig[] = [
     name: 'kubi',
     requiredEnvVars: ['KUBI_API_KEY'],
     createCompute: () => kubi({ apiKey: process.env.KUBI_API_KEY! }),
+  },
+  {
+    name: 'lithosbox',
+    requiredEnvVars: ['LITHOSBOX_API_KEY'],
+    createCompute: () => lithosbox({ apiKey: process.env.LITHOSBOX_API_KEY! }),
+  },
+  {
+    name: 'offstage',
+    requiredEnvVars: ['OFFSTAGE_API_KEY'],
+    createCompute: () => offstage({ apiKey: process.env.OFFSTAGE_API_KEY! }),
+  },
+  {
+    name: 'boxlite',
+    requiredEnvVars: ['BOXLITE_API_KEY'],
+    createCompute: () => boxlite({ apiKey: process.env.BOXLITE_API_KEY! }),
+  },
+  {
+    name: 'amber',
+    requiredEnvVars: ['AMBER_API_KEY'],
+    // Amber's default network only reaches its model gateway; benchmarks need public egress.
+    createCompute: () => amber({ apiKey: process.env.AMBER_API_KEY!, network: 'public' }),
+    supportsCreateNameOption: true,
+  },
+  {
+    name: 'codewire',
+    requiredEnvVars: ['CODEWIRE_API_KEY'],
+    createCompute: () => codewire({ apiKey: process.env.CODEWIRE_API_KEY! }),
+    supportsCreateNameOption: true,
+  },
+  {
+    name: 'digitalocean',
+    requiredEnvVars: ['DIGITALOCEAN_ACCESS_TOKEN'],
+    createCompute: () => digitalocean({ token: process.env.DIGITALOCEAN_ACCESS_TOKEN! }),
+  },
+  {
+    name: 'lumicage',
+    requiredEnvVars: ['LUMICAGE_API_KEY'],
+    createCompute: () => lumicage({ apiKey: process.env.LUMICAGE_API_KEY! }),
   },
   {
     name: 'tangle',

@@ -32,7 +32,7 @@ import {
   type BenchmarkScoringConfig,
   type ParticipantRecords,
 } from '@benchsdk/runner';
-import { providers } from './providers.js';
+import { lithosboxDefaultSandbox, providers } from './providers.js';
 import { getSandboxOptionsWithResources } from './sizes.js';
 import type { ProviderConfig } from './types.js';
 import type { FsIoMode, FsIoWorkloadResult } from './sandbox-fs-io.js';
@@ -113,7 +113,7 @@ export const config = defineBenchmarkConfig({
   // One sandbox per task; the run covers every mode once per iteration.
   phases: MODES.map((name) => ({ name, iterations: SUITE_CONFIG.defaultReplicas })),
   groupBy: 'round',
-  participants: providers,
+  participants: providers.map(lithosboxDefaultSandbox),
   dimensions: {
     modes: MODES.join(','),
     operations: String(OPS.length),

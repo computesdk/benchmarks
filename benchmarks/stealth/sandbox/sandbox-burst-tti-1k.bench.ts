@@ -122,9 +122,9 @@ export const config = defineBenchmarkConfig({
   iterations: 1,
   concurrency: 1,
   groupBy: 'round',
-  // createos is parked: its synchronous create/delete control plane saturates
-  // under a 1000-box wave. It stays in providers.ts for the rest of the suite.
-  participants: providers.filter((p) => p.name !== 'createos'),
+  // Every sandbox provider takes the 1000-box wave; a provider whose control
+  // plane saturates is recorded as such by the run, not pre-filtered here.
+  participants: providers,
   scoring: {
     metrics: [
       // Survival first: the share of the 1000-box fleet that came up AND is
@@ -213,9 +213,14 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
   // run even when create() errored or timed out client-side.
   const runTag = String(process.env.RUN_KEY ?? Date.now()).replace(/[^A-Za-z0-9-]/g, '-');
   const sweepPrefix = `tti1k-${runTag}-`;
-  // Sail's default sandbox is 8 vCPU and counts against an account vCPU
-  // quota, so each box in the burst takes its 1 vCPU size instead.
-  const baseOptions = p.name === 'sail' ? { ...p.sandboxOptions, sizeClass: 'sm' } : p.sandboxOptions;
+  // Sail's default sandbox is 8 vCPU and Codewire's platform default is
+  // 2 vCPU / 8 GiB; both take their 1 vCPU burst size instead.
+  const baseOptions =
+    p.name === 'sail'
+      ? { ...p.sandboxOptions, sizeClass: 'sm' }
+      : p.name === 'codewire'
+        ? { ...p.sandboxOptions, sizeClass: 'xs' }
+        : p.sandboxOptions;
   const createOptions = (i: number): Record<string, any> | undefined =>
     p.supportsCreateNameOption ? { ...baseOptions, name: `${sweepPrefix}i${i}` } : baseOptions;
 
@@ -376,13 +381,13 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
       if (!p.supportsCreateNameOption || typeof manager.list !== 'function') return { sweptCount: 0 };
       const listed = await withTimeout(manager.list(), 60_000, 'sweep list timed out');
       const strays = (listed as any[]).filter((e) => {
-        const name = e?.instance?.name ?? e?.name;
+        const name = e?.instance?.name ?? e?.instance?.data?.name ?? e?.instance?.env?.name ?? e?.name;
         return typeof name === 'string' && name.startsWith(sweepPrefix);
       });
       await mapWithConcurrency(strays, async (entry: any) => {
         const inst = entry?.instance ?? entry;
         const id = entry?.instanceId ?? inst?.id;
-        const label = `stray ${inst?.name ?? id ?? '?'}`;
+        const label = `stray ${inst?.name ?? inst?.data?.name ?? inst?.env?.name ?? id ?? '?'}`;
         let ok = false;
         if (typeof inst?.destroy === 'function') {
           ok = await destroyWithRetry(-1, label, () => inst.destroy());

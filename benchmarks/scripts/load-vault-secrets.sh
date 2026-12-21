@@ -29,6 +29,29 @@ if [ -z "${KEYS}" ]; then
   return 1 2>/dev/null || exit 1
 fi
 
+# Without Namespace credentials — the workflow's seed step sets
+# NSC_AVAILABLE=0, as in a fork of this repo running in an organization's own
+# ComputeSDK Actions — the keys come from that organization's own vault. The
+# workflow declares the names it can load (`# computesdk:secrets=`, kept by
+# benchmarks/scripts/workflow-secret-names.mjs) with
+# `# computesdk:secrets-env=declared`, so the ones the organization holds are
+# already in the environment; this masks and exports the requested ones. A
+# name it hasn't set is simply absent: only the providers it has keys for
+# run, so missing names are not an error.
+if [ "${NSC_AVAILABLE:-}" = "0" ]; then
+  resolved_count=0
+  while IFS= read -r key; do
+    [[ "${key}=" =~ ${KEYS} ]] || continue
+    v="${!key-}"
+    [ -n "$v" ] || continue
+    echo "::add-mask::$v"
+    export "${key?}"
+    resolved_count=$((resolved_count + 1))
+  done < <(compgen -e)
+  echo "::notice::load-vault-secrets.sh: source=organization-vault resolved=${resolved_count}"
+  return 0 2>/dev/null || exit 0
+fi
+
 nsc version ensure --at_least 0.0.550 >/dev/null
 
 # Pull env-var names from `name=` labels (or `description` as a fallback) and

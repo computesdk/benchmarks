@@ -113,7 +113,7 @@ jobs:
 
   bench:
     name: bench-${{ matrix.provider }}
-    runs-on: ${{ matrix.provider == 'browserbase' && 'computesdk:computesdk:aws-us-west-2' || 'namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal' }}
+    runs-on: namespace-profile-default;permissions.additional_grant=vault/object:*:list;permissions.additional_grant=vault/object:*:describe;permissions.additional_grant=vault/object:*:reveal
     needs: setup
     # c50 pools 50 sessions x 10 actions plus a 60s cooldown between levels —
     # far more than the platform default on slower providers.
@@ -127,10 +127,16 @@ jobs:
       fail-fast: false
       matrix:
         provider:
+          - anchorbrowser
           - browserbase
           - browseruse
+          - browserwasp
+          - codewire-browser
+          - cloudbrowser
+          - platinum-browser
           - hyperbrowser
           - kernel
+          - mosaic
           - notte
           - outcrawl
           - steel
@@ -196,10 +202,16 @@ jobs:
         run: |
           COMMON_KEYS='BENCHMARKS_PLATFORM_API_KEY'
           case "$PROVIDER" in
+            anchorbrowser) PROVIDER_KEYS='ANCHORBROWSER_API_KEY' ;;
             browserbase) PROVIDER_KEYS='BROWSERBASE_API_KEY|BROWSERBASE_PROJECT_ID' ;;
             browseruse) PROVIDER_KEYS='BROWSER_USE_API_KEY' ;;
+            browserwasp) PROVIDER_KEYS='BROWSERWASP_API_KEY' ;;
+            codewire-browser) PROVIDER_KEYS='CODEWIRE_API_KEY|CODEWIRE_ORGANIZATION_ID|CODEWIRE_ORG_ID|CODEWIRE_API_URL|CODEWIRE_SERVER_URL' ;;
+            cloudbrowser) PROVIDER_KEYS='CLOUDBROWSER_API_KEY' ;;
+            platinum-browser) PROVIDER_KEYS='PLATINUM_API_KEY|PLATINUM_API_URL' ;;
             hyperbrowser) PROVIDER_KEYS='HYPERBROWSER_API_KEY' ;;
             kernel) PROVIDER_KEYS='KERNEL_API_KEY' ;;
+            mosaic) PROVIDER_KEYS='MOSAIC_API_TOKEN|MOSAIC_API_URL' ;;
             notte) PROVIDER_KEYS='NOTTE_API_KEY' ;;
             steel) PROVIDER_KEYS='STEEL_API_KEY' ;;
             outcrawl) PROVIDER_KEYS='OUTCRAWL_API_KEY' ;;

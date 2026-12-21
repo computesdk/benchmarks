@@ -168,6 +168,11 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // Freestyle grows the default runtime snapshot (4 vCPU / 8 GiB) via
   // cpu/memory create options — resize is grow-only, 8/16 is the dax shape.
   freestyle:    { cpu: 8, memory: 16384 },
+  // Sprites S2 sizes via CreateSpriteRequest.config {max_cpus, max_ram_gb};
+  // default is 8 vCPU / 8 GiB. v1 Sprites ignore these (fixed 8 vCPU / 16 GiB).
+  // ephemeral_disk: a scratch disk that isn't kept across stops, like
+  // northflank's ephemeralStorageSize; Dax never stops or snapshots the sandbox.
+  sprites:      { config: { max_cpus: 8, max_ram_gb: 16, ephemeral_disk: true } },
   cloudflare:   { vcpu: 8, memoryMib: 16384, diskMb: 20000, image: 'builder' },
   codesandbox:  { vmTier: VMTier.Small },                  // Small = 8 CPU, 16 GiB
   northflank:   { deploymentPlan: process.env.NORTHFLANK_DEPLOYMENT_PLAN || 'nf-compute-50', ephemeralStorageSize: 5120 },  // 5 GiB ephemeral storage
@@ -226,10 +231,58 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // Kubi has one size (4 vCPU / 8 GiB, no 8/16 shape); its default 5-minute
   // lifetime is below the 10-min build deadline, so raise it (same backstop as blaxel/novita).
   kubi:         { timeout: 900_000 },
+  // LithosBox sizeClass xl is exactly 8 vCPU / 16 GiB. It sets no lifetime unless asked.
+  lithosbox:    { sizeClass: 'xl', image: 'lithos/base-exact' },
+  // Offstage has one fixed shape (a macOS user account on an Apple silicon Mac;
+  // POST /v1/sandboxes takes no CPU/memory/disk fields). 15-minute default
+  // lifetime is set explicitly as the build backstop.
+  offstage:     { timeout: 900_000 },
+  // BoxLite defaults to node:22-alpine (no bash); pass Debian node:22 so
+  // bash/build workloads run. Explicit vcpus/memoryMiB (8 vCPU / 16 GiB)
+  // overrides the 128 MiB TTI shape in providers.ts without combining
+  // sizeClass and memoryMiB.
+  boxlite:      { image: 'node:22', vcpus: 8, memoryMiB: 16384 },
+  // Amber sizeClass xl is its l shape: 8 vCPU / 16 GiB.
+  amber:        { sizeClass: 'xl' },
+  // Codewire sizeClass xs-2xl (up to 16 vCPU / 32 GiB); xl is 8 vCPU / 16 GiB.
+  codewire:     { sizeClass: 'xl' },
+  // DigitalOcean has no 8 vCPU / 16 GiB mars slug (xs 1/1, md 2/4, lg 4/8, 2xl 16/32);
+  // lg is the largest shape at or under 8/16 and meets the 4/8 CI floor.
+  digitalocean: { sizeClass: 'lg' },
+  instabox:     { sizeClass: 'xl' }, // 8 vCPU / 16 GiB
+  // LumiCage sizes via templates (E2B-compatible), so dax runs on the
+  // base-8cpu-16gb template built in the workflow pre-step (same pattern as
+  // e2b/novita). Default sandbox lifetime (300s) is below the 10-min build
+  // deadline, so raise it to 900s.
+  lumicage:     { templateId: 'base-8cpu-16gb', timeout: 900_000 },
   tangle:       { cpu: 8, memory: 16384, timeout: 900_000 },
   // Railway sizes via `resources` on create(); matches the 8 vCPU / 16 GiB
   // DAX shape used in the stealth suite.
   railway:      { resources: { cpu: 8, memoryGB: 16 } },
+  // Platinum sizeClass xl is 8 vCPU / 16 GiB. Without a create `timeout` a
+  // sandbox has no lifetime, so no TTL backstop is needed.
+  platinum:     { sizeClass: 'xl' },
+  // Maritime takes raw vcpu/memoryMib on create (1-16 vCPU, 1024-65536 MiB).
+  maritime:     { vcpu: 8, memoryMib: 16384 },
+  // Lizard `large` is 8 vCPU / 16 GiB; its default 5-minute lifetime is below
+  // the 10-min build deadline, so raise it (same backstop as blaxel/novita).
+  lizard:       { size: 'large', timeout: 900_000 },
+  // Kedge sizeClass xl is 8 vCPU / 16 GiB; the 5-minute idle default is below
+  // the 10-min build deadline, so raise it.
+  kedge:        { sizeClass: 'xl', timeout: 900_000 },
+  // inis sizeClass xl is 8 vCPU / 16 GiB; sessions run until destroyed, so no
+  // TTL backstop is needed.
+  inis:         { sizeClass: 'xl' },
+  // BuildPulse sizeClass xl is x64-8x (8 vCPU / 16 GiB). It declares no
+  // lifetime, so no TTL backstop.
+  buildpulse:   { sizeClass: 'xl' },
+  // bead sizeClass xl is its `large` machine (8 vCPU / 16 GiB); its default
+  // 5-minute lifetime is below the 10-min build deadline, so raise it.
+  bead:         { sizeClass: 'xl', timeout: 900_000 },
+  // getrollouts sizes via templates (E2B-style); computesdk-8c16g is its prebuilt 8 vCPU / 16 GiB
+  // template, built on the provider side, so no pre-step build is needed. Keep the lifetime
+  // raised above the default 5-minute TTL so the DAX build can finish.
+  getrollouts:  { templateId: 'computesdk-8c16g', timeout: 900_000 },
 };
 
 // Provider-factory overrides for settings the SDK reads only from provider

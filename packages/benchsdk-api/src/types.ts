@@ -22,6 +22,12 @@ export interface BenchmarkClientConfig {
    * timeout, or 408/429/502/503/504. Defaults to [1000, 3000]; [] disables retries.
    */
   retryDelaysMs?: number[];
+  /**
+   * Values redacted from every request body and text artifact before it is
+   * sent. Defaults to the credentials in the process environment (see
+   * secretValuesFromEnv); [] disables redaction.
+   */
+  secrets?: string[];
 }
 
 export interface BenchmarkResource {
@@ -260,6 +266,17 @@ export interface RunAgainAccepted {
   runAgainId: string;
   /** Path of the request-status route: `/api/v1/benchmarks/{slug}/run-again/{runAgainId}`. */
   statusUrl: string;
+  /** "self" for Just me (older platforms omit it: everyone). */
+  scope?: 'everyone' | 'self';
+  /** Just me: the provider that runs. */
+  provider?: string | null;
+}
+
+/** Options for `runBenchmarkAgain`: Just me runs only your org's provider, privately. */
+export interface RunBenchmarkAgainInput {
+  scope?: 'everyone' | 'self';
+  /** Just me: which linked provider, when the org has several. */
+  provider?: string;
 }
 
 /** `GET /benchmarks/{slug}/run-again`: whether the org may run the benchmark again today. */
@@ -270,6 +287,14 @@ export interface RunAgainState {
   available: boolean;
   disabledReason: string | null;
   quota: { day: string; used: number; limit: number; resetsAt: string };
+  /** Run again → Just me: only your provider, visible only to your org, on its own daily quota. */
+  justMe?: {
+    available: boolean;
+    disabledReason: string | null;
+    provider: string | null;
+    providers: string[];
+    quota: { day: string; used: number; limit: number; resetsAt: string };
+  };
 }
 
 /**
@@ -283,6 +308,40 @@ export interface BenchmarkSourceDescriptor {
   /** Repo-relative path of the `.bench.ts` file. */
   path: string;
   ref: string;
+}
+
+/** POST /benchmarks/~/{sourceOrg}/{slug}/fork. */
+export interface ForkBenchmarkInput {
+  /** The fork's slug in your org; defaults to the source slug. */
+  slug?: string;
+  /** A commit SHA (or other ref) to pin; omitted, the fork tracks the source's branch. */
+  ref?: string;
+  /** Fork onto a different benchmark you already have at `slug`, keeping its own settings. */
+  replaceExisting?: boolean;
+}
+
+/** computesdk/benchmarks in your org's ComputeSDK Actions, added by a fork of one of its files. */
+export interface ForkActionsSetup {
+  repoFullName: string;
+  /** True when this fork added the repo; its workflows appear after the first sync. */
+  added: boolean;
+  /**
+   * BENCHMARKS_PLATFORM_API_KEY, which uploads results: `existing` (yours),
+   * `created` (a no-spend member key in the repo's vault scope), `at-limit`
+   * (none made: your org is at its API key limit), or null when you
+   * connected the repo yourself.
+   */
+  uploadKey: 'existing' | 'created' | 'at-limit' | null;
+}
+
+export interface ForkBenchmarkResult {
+  benchmark: BenchmarkResource;
+  /** The `.bench.ts` the fork tracks (ref is the pinned commit when one was sent). */
+  source: BenchmarkSourceDescriptor;
+  /** False when the fork already existed, or it forked onto another benchmark. */
+  created: boolean;
+  /** For a computesdk/benchmarks file; null (or absent on older platforms) otherwise. */
+  actions?: ForkActionsSetup | null;
 }
 
 export type BenchmarkRunStatus = 'planned' | 'in_progress' | 'completed' | 'failed';
@@ -1469,6 +1528,8 @@ export interface BenchmarkClient {
     sourceOrg: string,
     slug: string,
   ): Promise<{ benchmark: BenchmarkResource; source: BenchmarkSourceDescriptor | null }>;
+  /** POST /benchmarks/~/{sourceOrg}/{slug}/fork — fork it into your org as a private benchmark tracking its source. */
+  forkBenchmark(sourceOrg: string, slug: string, input?: ForkBenchmarkInput): Promise<ForkBenchmarkResult>;
   listBenchmarks(options?: ListBenchmarksOptions): Promise<BenchmarkResource[]>;
   /** PATCH `{status: "archived" | "active"}`: archives (or restores) the benchmark and its runs. */
   setBenchmarkArchived(slug: string, archived: boolean): Promise<BenchmarkArchiveResult>;
@@ -1495,7 +1556,7 @@ export interface BenchmarkClient {
    * per org, benchmark and UTC day). Needs a user credential; org API keys get
    * 403 `user_credential_required`.
    */
-  runBenchmarkAgain(slug: string): Promise<RunAgainAccepted>;
+  runBenchmarkAgain(slug: string, input?: RunBenchmarkAgainInput): Promise<RunAgainAccepted>;
   /**
    * GET /benchmarks/{slug}/run-again — availability and today's quota. Poll a
    * request from `runBenchmarkAgain` with `getRunAgain`.

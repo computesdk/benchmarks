@@ -273,9 +273,9 @@ export const COMMANDS: readonly BenchCommand[] = [
   {
     path: ['run-again'],
     args: ['<benchmark-slug>'],
-    flags: ['wait', 'timeout', 'interval'],
+    flags: ['wait', 'timeout', 'interval', 'just-me', 'provider'],
     since: FEED_SINCE,
-    summary: 'Run a daily benchmark again, once per organization and UTC day (needs a user login; --wait polls until the run starts)',
+    summary: 'Run a daily benchmark again: everyone once per organization and UTC day, or --just-me for only your provider, privately, on its own quota (needs a user login; --wait polls until the run starts)',
   },
   {
     path: ['run-again', 'status'],
