@@ -169,6 +169,7 @@ const CREATE_MOUNT_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageCla
   { provider: 'buildpulse', storageClass: 'block' },    // fixed-size disk (1-20 GiB), mounted at create
   { provider: 'corevelos', storageClass: 'unknown' },   // persistent volume; driver not documented, mounted at create
   { provider: 'floo', storageClass: 'unknown' },        // persistent org volume; backing not documented, mounted at create
+  { provider: 'uno', storageClass: 'block' },           // ext4 disk on the machine's server, mounted at create
   // instabox is intentionally absent: it exposes no `volume` surface (no
   // create-time volume/disk option and no compute.volume), only a per-machine
   // /data disk, so the bench reports volumes_not_supported.
