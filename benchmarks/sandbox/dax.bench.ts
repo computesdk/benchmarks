@@ -283,6 +283,10 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // template, built on the provider side, so no pre-step build is needed. Keep the lifetime
   // raised above the default 5-minute TTL so the DAX build can finish.
   getrollouts:  { templateId: 'computesdk-8c16g', timeout: 900_000 },
+  // Cubicle sizeClass xl is its `large` Box: 8 vCPU / 16 GiB / 80 GiB disk
+  // (requires the team plan; payg allows md/lg). Paid Boxes have no fixed
+  // lifetime, so no TTL backstop is needed.
+  cubicle:      { sizeClass: 'xl' },
 };
 
 // Provider-factory overrides for settings the SDK reads only from provider

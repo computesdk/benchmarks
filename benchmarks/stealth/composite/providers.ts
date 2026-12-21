@@ -78,6 +78,7 @@ const SANDBOX_PROVIDERS = [
   'uno',
   'upstash',
   'vercel',
+  'cubicle',
 ] as const;
 
 // Browser-only providers — benchmarks/stealth/browser/concurrent-providers.ts (and the

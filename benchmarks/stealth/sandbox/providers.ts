@@ -13,6 +13,7 @@ import { cloudRun } from '@computesdk/gcp/cloud-run';
 // import { collimate } from '@computesdk/collimate';
 import { cloudflare } from '@computesdk/cloudflare';
 import { createosSandbox } from '@computesdk/createos-sandbox';
+import { cubicle } from '@computesdk/cubicle';
 import { daytona } from '@computesdk/daytona';
 import { daytonaSandboxOptions } from '../../sandbox/daytona-options.js';
 import { e2b } from '@computesdk/e2b';
@@ -559,6 +560,18 @@ export const providers: ProviderConfig[] = [
     requiredEnvVars: ['VERCEL_TOKEN', 'VERCEL_TEAM_ID', 'VERCEL_PROJECT_ID'],
     createCompute: () => vercel({ token: process.env.VERCEL_TOKEN!, teamId: process.env.VERCEL_TEAM_ID!, projectId: process.env.VERCEL_PROJECT_ID! }),
     sandboxOptions: { persistent: false },
+  },
+  {
+    // QEMU/KVM microVMs with memory-preserving pause/resume and rootfs+memory
+    // snapshots. No volume surface and no arbitrary OCI image boot (curated
+    // base images only); the default Box size is small (2 vCPU / 4 GiB).
+    name: 'cubicle',
+    requiredEnvVars: ['CUBICLE_API_KEY'],
+    createCompute: () => cubicle({
+      apiKey: process.env.CUBICLE_API_KEY!,
+      apiUrl: process.env.CUBICLE_API_URL,
+    }),
+    supportsCreateNameOption: true,
   },
 ];
 

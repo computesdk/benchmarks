@@ -126,6 +126,10 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // deadline still comes from getCiSandboxOptions' explicit timeout.
   // Sprites S2 sizes via config.max_cpus / max_ram_gb (default 8 vCPU / 8 GiB).
   sprites:      { config: { max_cpus: 8, max_ram_gb: 16 } },
+  // Cubicle sizeClass xl is its `large` Box: 8 vCPU / 16 GiB / 80 GiB disk
+  // (requires the team plan; payg allows md/lg). Paid Boxes have no fixed
+  // lifetime, so no TTL backstop is needed.
+  cubicle:      { ...PROVIDER_SIZE_OPTIONS.cubicle.xlarge },
 };
 
 export function getSandboxOptionsWithResources(providerName: string, baseOptions?: Record<string, any>): Record<string, any> {

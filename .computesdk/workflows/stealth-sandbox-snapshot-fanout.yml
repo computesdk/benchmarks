@@ -231,6 +231,7 @@ jobs:
             uno) PROVIDER_KEYS='UNO_API_KEY' ;;
             upstash) PROVIDER_KEYS='UPSTASH_BOX_API_KEY' ;;
             vercel) PROVIDER_KEYS='VERCEL_TOKEN|VERCEL_TEAM_ID|VERCEL_PROJECT_ID' ;;
+            cubicle) PROVIDER_KEYS='CUBICLE_API_KEY|CUBICLE_API_URL' ;;
             *) PROVIDER_KEYS='' ;;
           esac
           if [ -n "$PROVIDER_KEYS" ]; then
