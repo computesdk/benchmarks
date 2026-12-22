@@ -123,6 +123,8 @@ export const config = defineBenchmarkConfig({
     }),
 });
 
+const MODAL_DAX_CPU_LIMIT = 32;
+
 // Resource sizing and provider-specific exceptions.
 // Fixed-size target: 8 vCPU, 16 GiB RAM; provider exceptions are documented below.
 // Each provider uses different parameter names and units, so we map per-provider.
@@ -140,10 +142,16 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   archil:       { vcpus: 8, memoryMiB: 16384 },
   arker:        { templateId: 'ubuntu-full-8' },           // 8 vCPU / 16 GiB golden
   // Modal bills max(request, usage) for each resource. Request the minimums
-  // of 0.125 cores and 128 MiB. The JS SDK requires an explicit CPU request
-  // to set the 8-core (16 vCPU equivalent) limit. Leave memoryLimitMiB unset
-  // so memory can burst when host capacity is available.
-  modal:        { cpu: 0.125, cpuLimit: 8, memoryMiB: 128, templateId: 'node:22', runtime: 'vm' },
+  // and let memory burst. Modal's 32-core burst limit is an exception to the
+  // 8-CPU target, so set the script's CPU check to the same limit for this VM.
+  modal: {
+    cpu: 0.125,
+    cpuLimit: MODAL_DAX_CPU_LIMIT,
+    memoryMiB: 128,
+    templateId: 'node:22',
+    runtime: 'vm',
+    envs: { BENCH_MAX_CPUS: String(MODAL_DAX_CPU_LIMIT) },
+  },
   luxor:        { cpuCores: 8, memoryMb: 16384, diskSizeGb: 20 }, // default disk cannot hold the OpenCode install
   tensorlake:   { cpus: 8, memoryMb: 16000 },            // Tensorlake caps memory at 16000 MB (16384 is rejected with a 400)
   isorun:       { vcpus: 8, memMiB: 16384 },
