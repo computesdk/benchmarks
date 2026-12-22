@@ -188,8 +188,8 @@ importers:
         specifier: ^1.0.8
         version: 1.0.8
       '@computesdk/microsandbox':
-        specifier: ^0.1.50
-        version: 0.1.50
+        specifier: ^0.1.55
+        version: 0.1.55
       '@computesdk/miosa':
         specifier: ^1.2.35
         version: 1.2.35(bufferutil@4.2.0)(utf-8-validate@6.0.6)
@@ -1064,8 +1064,8 @@ packages:
   '@computesdk/maritime@1.0.8':
     resolution: {integrity: sha512-CjlBW9z9pSBfYHS9CCCaDp6NU/b4bzqWFVFZSOGy5k/NgTuj+Laojo2Ughup/HDnEYGcbY84agXDokjuhntTlg==}
 
-  '@computesdk/microsandbox@0.1.50':
-    resolution: {integrity: sha512-rowJ6ieysoEjYiHfq1VUmqHrK2HKNM1BgPqkj9K/ei9jmrwKabo2WZFHQghNwGqXM6Cru9iolOWExgtl49Fwyw==}
+  '@computesdk/microsandbox@0.1.55':
+    resolution: {integrity: sha512-GchbRFbL3NAkdSVVyRetOD+yPBTVd698EyOHPJMINoznu4dSKilZYLyvE3UUJvDBFwDy/QTlgyAJyGsHVlhzWg==}
     engines: {node: '>=22'}
 
   '@computesdk/miosa@1.2.35':
@@ -7344,10 +7344,10 @@ snapshots:
       computesdk: 4.1.39
       maritime-sdk: 0.12.0
 
-  '@computesdk/microsandbox@0.1.50':
+  '@computesdk/microsandbox@0.1.55':
     dependencies:
-      '@computesdk/provider': 2.1.43
-      computesdk: 4.1.37
+      '@computesdk/provider': 2.1.47
+      computesdk: 4.2.0
       microsandbox: 0.8.7
 
   '@computesdk/miosa@1.2.35(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
