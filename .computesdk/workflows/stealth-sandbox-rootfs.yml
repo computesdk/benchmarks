@@ -111,6 +111,7 @@ jobs:
           - heaven
           - kubi
           - lithosbox
+          - offbox
           - offstage
           - boxlite
           - amber
@@ -121,9 +122,22 @@ jobs:
           - superserve
           - luxor
           - tensorlake
+          - tuist
           - uno
           - upstash
           - vercel
+          - bead
+          - buildpulse
+          - getrollouts
+          - inis
+          - kedge
+          - lizard
+          - maritime
+          - platinum
+          - cubicle
+          - runtime
+          - corevelos
+          - pcplace
     steps:
       - uses: actions/checkout@v4
         if: env.SHOULD_RUN == 'true'
@@ -231,6 +245,7 @@ jobs:
             heaven) PROVIDER_KEYS='HEAVEN_API_KEY' ;;
             kubi) PROVIDER_KEYS='KUBI_API_KEY' ;;
             lithosbox) PROVIDER_KEYS='LITHOSBOX_API_KEY' ;;
+            offbox) PROVIDER_KEYS='OFFBOX_API_KEY|OFFBOX_API_URL|OFFBOX_IMAGE|OFFBOX_PROJECT|OFFBOX_TOKEN' ;;
             offstage) PROVIDER_KEYS='OFFSTAGE_API_KEY' ;;
             boxlite) PROVIDER_KEYS='BOXLITE_API_KEY' ;;
             amber) PROVIDER_KEYS='AMBER_API_KEY' ;;
@@ -241,9 +256,14 @@ jobs:
             superserve) PROVIDER_KEYS='SUPERSERVE_API_KEY' ;;
             luxor) PROVIDER_KEYS='TENKI_API_KEY' ;;
             tensorlake) PROVIDER_KEYS='TENSORLAKE_API_KEY' ;;
+            tuist) PROVIDER_KEYS='TUIST_TOKEN|TUIST_ACCOUNT_HANDLE|TUIST_URL' ;;
             uno) PROVIDER_KEYS='UNO_API_KEY' ;;
             upstash) PROVIDER_KEYS='UPSTASH_BOX_API_KEY' ;;
             vercel) PROVIDER_KEYS='VERCEL_TOKEN|VERCEL_TEAM_ID|VERCEL_PROJECT_ID' ;;
+            cubicle) PROVIDER_KEYS='CUBICLE_API_KEY|CUBICLE_API_URL' ;;
+            runtime) PROVIDER_KEYS='RUNTIME_API_KEY' ;;
+            corevelos) PROVIDER_KEYS='COREVELOS_API_KEY|COREVELOS_API_URL' ;;
+            pcplace) PROVIDER_KEYS='PCPLACE_API_KEY|PCPLACE_API_URL' ;;
             *) PROVIDER_KEYS='' ;;
           esac
           if [ -n "$PROVIDER_KEYS" ]; then

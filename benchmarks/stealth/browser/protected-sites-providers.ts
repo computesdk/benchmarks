@@ -1,6 +1,7 @@
 import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
+import { browserwasp } from '@computesdk/browserwasp';
 import { cloudbrowser } from '@computesdk/cloudbrowser';
 import { codewireBrowser } from '@computesdk/codewire-browser';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
@@ -29,6 +30,8 @@ import type { ConcurrentProviderConfig } from './concurrent-types.js';
  * - browseruse: stealth is always on (the adapter only warns on the flag);
  *   `proxies` only accepts an array or false — a US datacenter geolocation is
  *   the closest expressible option. No CAPTCHA-solve flag.
+ * - browserwasp: stealth is always on (the adapter only warns on stealth:
+ *   false); proxies → browserWasp's managed residential proxy.
  * - codewire-browser: neither flag is modelled — stock Chromium on the
  *   organization's default egress. Both are warned about and dropped, so the
  *   run records the capability outcome rather than a stealth result.
@@ -248,6 +251,21 @@ export const protectedSitesProviders: ConcurrentProviderConfig[] = [
       proxies: true,
       headless: true,
       viewport: VIEWPORT,
+    },
+  },
+  {
+    name: 'browserwasp',
+    requiredEnvVars: ['BROWSERWASP_API_KEY'],
+    createBrowserProvider: () => browserwasp({ apiKey: process.env.BROWSERWASP_API_KEY! }),
+    // Stealth is always on and the browser always has a display: the adapter warns once and
+    // ignores headless: true. proxies: true selects browserWasp's managed residential proxy.
+    sessionCreateOptions: {
+      region: 'us-east-1',
+      stealth: true,
+      proxies: true,
+      headless: true,
+      viewport: VIEWPORT,
+      recording: false,
     },
   },
 ];

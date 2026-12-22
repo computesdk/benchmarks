@@ -1,6 +1,7 @@
 import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
+import { browserwasp } from '@computesdk/browserwasp';
 import { cloudbrowser } from '@computesdk/cloudbrowser';
 import { codewireBrowser } from '@computesdk/codewire-browser';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
@@ -242,6 +243,23 @@ export const idleResumeProviders: IdleResumeProviderConfig[] = [
       proxies: false,
       headless: true,
       viewport: VIEWPORT,
+      keepAlive: true,
+    },
+  },
+  {
+    name: 'browserwasp',
+    requiredEnvVars: ['BROWSERWASP_API_KEY'],
+    createBrowserProvider: () => browserwasp({ apiKey: process.env.BROWSERWASP_API_KEY! }),
+    // Stealth is always on and the browser always has a display: the adapter warns once and
+    // ignores stealth: false and headless: true. keepAlive: true keeps the session alive
+    // across the 300s idle gap.
+    sessionCreateOptions: {
+      region: 'us-east-1',
+      stealth: false,
+      proxies: false,
+      headless: true,
+      viewport: VIEWPORT,
+      recording: false,
       keepAlive: true,
     },
   },

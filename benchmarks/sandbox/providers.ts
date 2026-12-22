@@ -12,7 +12,9 @@ import { codesandbox } from '@computesdk/codesandbox';
 import { cloudRun } from '@computesdk/gcp/cloud-run';
 // import { collimate } from '@computesdk/collimate';
 import { cloudflare } from '@computesdk/cloudflare';
+import { corevelos } from '@computesdk/corevelos';
 import { createosSandbox } from '@computesdk/createos-sandbox';
+import { cubicle } from '@computesdk/cubicle';
 import { daytona } from '@computesdk/daytona';
 import { daytonaSandboxOptions } from './daytona-options.js';
 import { e2b } from '@computesdk/e2b';
@@ -47,10 +49,12 @@ import { sprites } from '@computesdk/sprites';
 import { styne } from '@computesdk/styne';
 import { groundbox } from '@computesdk/groundbox';
 import { orble } from '@computesdk/orble';
+import { pcplace } from '@computesdk/pcplace';
 import { pethost } from '@computesdk/pethost';
 import { heaven } from '@computesdk/heaven';
 import { kubi } from '@computesdk/kubi';
 import { lithosbox } from '@computesdk/lithosbox';
+import { offbox } from '@computesdk/offbox';
 import { offstage } from '@computesdk/offstage';
 import { boxlite } from '@computesdk/boxlite';
 import { amber } from '@computesdk/amber';
@@ -61,6 +65,7 @@ import { tangle } from '@computesdk/tangle';
 import { superserve } from '@computesdk/superserve';
 import { tenki } from '@computesdk/tenki';
 import { tensorlake } from '@computesdk/tensorlake'
+import { tuist } from '@computesdk/tuist';
 import { uno } from '@computesdk/uno';
 import { upstash } from '@computesdk/upstash';
 import { vercel } from '@computesdk/vercel';
@@ -430,6 +435,16 @@ export const providers: ProviderConfig[] = [
     createCompute: () => lithosbox({ apiKey: process.env.LITHOSBOX_API_KEY! }),
   },
   {
+    name: 'offbox',
+    requiredEnvVars: ['OFFBOX_API_KEY'],
+    createCompute: () => offbox({
+      apiKey: process.env.OFFBOX_API_KEY!,
+      apiUrl: process.env.OFFBOX_API_URL,
+      project: process.env.OFFBOX_PROJECT,
+      image: process.env.OFFBOX_IMAGE,
+    }),
+  },
+  {
     name: 'offstage',
     requiredEnvVars: ['OFFSTAGE_API_KEY'],
     createCompute: () => offstage({ apiKey: process.env.OFFSTAGE_API_KEY! }),
@@ -490,6 +505,18 @@ export const providers: ProviderConfig[] = [
     createCompute: () => tensorlake({ apiKey: process.env.TENSORLAKE_API_KEY! }),
   },
   {
+    // Tuist: Linux Firecracker microVMs and macOS/Xcode VMs. The account token
+    // needs the account:sandboxes:write scope; TUIST_URL optionally points at
+    // a self-hosted Tuist server (defaults to https://tuist.dev).
+    name: 'tuist',
+    requiredEnvVars: ['TUIST_TOKEN', 'TUIST_ACCOUNT_HANDLE'],
+    createCompute: () => tuist({
+      token: process.env.TUIST_TOKEN!,
+      accountHandle: process.env.TUIST_ACCOUNT_HANDLE!,
+      baseUrl: process.env.TUIST_URL,
+    }),
+  },
+  {
     // Full Linux microVMs. Machines land in the US High-end region (Ryzen 9950X);
     // UNO_REGION=nl switches to the EU region. Sized for dax in dax.bench.ts.
     // Parked in the weekly TTI matrix only (the account runs at most ~3 machines
@@ -511,5 +538,38 @@ export const providers: ProviderConfig[] = [
     requiredEnvVars: ['VERCEL_TOKEN', 'VERCEL_TEAM_ID', 'VERCEL_PROJECT_ID'],
     createCompute: () => vercel({ token: process.env.VERCEL_TOKEN!, teamId: process.env.VERCEL_TEAM_ID!, projectId: process.env.VERCEL_PROJECT_ID! }),
     sandboxOptions: { persistent: false },
+  },
+  {
+    // QEMU/KVM microVMs with memory-preserving pause/resume and rootfs+memory
+    // snapshots. No volume surface and no arbitrary OCI image boot (curated
+    // base images only); the default Box size is small (2 vCPU / 4 GiB).
+    name: 'cubicle',
+    requiredEnvVars: ['CUBICLE_API_KEY'],
+    createCompute: () => cubicle({
+      apiKey: process.env.CUBICLE_API_KEY!,
+      apiUrl: process.env.CUBICLE_API_URL,
+    }),
+  },
+  {
+    // Hardware-isolated Linux MicroVMs with memory-preserving pause/resume,
+    // snapshots, templates, and persistent volumes. COREVELOS_API_URL points
+    // at a self-hosted control plane (defaults to https://api.corevelos.com).
+    name: 'corevelos',
+    requiredEnvVars: ['COREVELOS_API_KEY'],
+    createCompute: () => corevelos({
+      apiKey: process.env.COREVELOS_API_KEY!,
+      apiBaseUrl: process.env.COREVELOS_API_URL,
+    }),
+  },
+  {
+    // Always-on Linux VMs (Ubuntu 24.04) with memory-preserving pause/resume.
+    // No templates, snapshots on create, volumes, or lifetime/timeout.
+    // PCPLACE_API_URL optionally overrides https://api.pc.place.
+    name: 'pcplace',
+    requiredEnvVars: ['PCPLACE_API_KEY'],
+    createCompute: () => pcplace({
+      apiKey: process.env.PCPLACE_API_KEY!,
+      apiUrl: process.env.PCPLACE_API_URL,
+    }),
   },
 ];

@@ -70,6 +70,10 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
     small: { cpus: 1, memoryMb: 1024 },
     xlarge: { cpus: 8, memoryMb: 16000 },
   },
+  // Tuist Linux sandboxes come in md (2 vCPU guaranteed / 4 GiB), lg (4/8)
+  // and xl (8/16); there is no 1 vCPU tier, so market small is unsupported.
+  // macOS VMs are xl only (8 vCPU / 16 GiB), covered by the same xlarge tier.
+  tuist: { small: null, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // InstaBox's smallest tier is 2 vCPU / 4 GiB, so market small is
   // unsupported; md/lg/xl map to medium/large/xlarge. It also offers 2xl
   // (16/32) and 3xl (32/64), which have no market tier.
@@ -250,6 +254,8 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // Kubi has one size, 4 vCPU / 8 GiB (market large, the adapter's default);
   // every other tier is unsupported.
   kubi: { small: null, medium: null, large: {}, xlarge: null },
+  // Offbox sizeClass sm/md/lg/xl are exactly 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  offbox: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // Offstage has one fixed Apple-silicon macOS shape (8+ vCPU / 16 GiB) and
   // accepts no sizeClass (no CPU/memory/disk create fields). It matches market
   // xlarge only; smaller tiers are unsupported because cpu.bench.ts normalizes
@@ -304,6 +310,29 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   buildpulse: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // bead sizeClass sm/md/lg/xl is 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
   bead: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // Cubicle's smallest Box size is small (2 vCPU / 4 GiB), so market small
+  // (1 vCPU / 2 GiB) is unsupported. sizeClass md/lg/xl map to medium/large/
+  // xlarge (2/4, 4/8, 8/16 vCPU/GiB); xl requires the team plan.
+  cubicle: { small: null, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // Corevelos sizeClass sm/md/lg are 1/2048, 2/4096 and 4/8192 (xs is also
+  // 1/2048); xl is not a verified standard sizeClass, so market xlarge uses
+  // native cpu (whole vCPUs) + memory (MiB), which cannot combine with sizeClass.
+  corevelos: {
+    small: { sizeClass: 'sm' },
+    medium: { sizeClass: 'md' },
+    large: { sizeClass: 'lg' },
+    xlarge: { cpu: 8, memory: 16384 },
+  },
+  // PC Place sizeClass sm/md map to its 2gb (1/2) and 4gb (2/4) sizes. Its
+  // remaining ladder tiers are lg = 16gb (4 vCPU / 16 GB) and xl = 32gb
+  // (8 vCPU / 32 GB); there is no 4/8 or 8/16 shape, so market large/xlarge
+  // use the closest tiers (4 and 8 vCPUs match; memory is larger).
+  pcplace: {
+    small: { sizeClass: 'sm' },
+    medium: { sizeClass: 'md' },
+    large: { sizeClass: 'lg' },
+    xlarge: { sizeClass: 'xl' },
+  },
   // getrollouts is intentionally absent: it sizes only through per-account
   // `sizeTemplates` (one template built per sizeClass); none are configured, so
   // like kosa8 it has no tier mapping and runs its `base` template.
