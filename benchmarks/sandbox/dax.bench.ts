@@ -293,6 +293,14 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // burstable vCPUs). The adapter's default 2h lifetime is lowered to the
   // 15-minute build-deadline backstop (900s, above its 5-minute minimum).
   tuist:        { sizeClass: 'xl', timeout: 900_000 },
+  // Corevelos standard sizeClass is only verified through lg (4 vCPU / 8 GiB),
+  // so ask for native cpu + memory (whole vCPUs / MiB); 15-minute TTL backstop
+  // over the adapter's 10-minute default.
+  corevelos:    { cpu: 8, memory: 16384, timeout: 900_000 },
+  // PC Place has no 8 vCPU / 16 GiB shape; xl is 8 vCPU / 32 GB (closest
+  // ladder tier; 8 vCPUs match). Every PC has no lifetime and create has no
+  // timeout field, so there is no TTL backstop to set.
+  pcplace:      { sizeClass: 'xl' },
 };
 
 // Provider-factory overrides for settings the SDK reads only from provider
