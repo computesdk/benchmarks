@@ -370,6 +370,12 @@ jobs:
             . benchmarks/scripts/load-vault-secrets.sh '^(OFFBOX_API_KEY|OFFBOX_API_URL|OFFBOX_IMAGE|OFFBOX_PROJECT|OFFBOX_TOKEN)'
           fi
 
+          # OFFBOX credentials are only for their own leg; clear them for other
+          # legs so a fork-mode run does not leak them into every provider's env.
+          if [ "${{ matrix.provider }}" != "offbox" ]; then
+            unset OFFBOX_API_KEY OFFBOX_API_URL OFFBOX_IMAGE OFFBOX_PROJECT OFFBOX_TOKEN
+          fi
+
           # boxlite's credential is loaded only in its own leg, not through the
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "boxlite" ]; then
