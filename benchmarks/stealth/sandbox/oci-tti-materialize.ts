@@ -43,6 +43,7 @@ import { mosaic } from '@computesdk/mosaic';
 import { novita } from '@computesdk/novita';
 import { runloop } from '@computesdk/runloop';
 import { ConflictError, Template as SuperserveTemplate } from '@superserve/sdk';
+import { CorevelosClient, Templates, type TemplateBuildStatus } from 'corevelos';
 import { Template } from 'e2b';
 import { strToU8, zipSync } from 'fflate';
 
@@ -262,28 +263,55 @@ const MATERIALIZERS: Record<string, () => Promise<{ ref: string; note?: string }
     needEnv('COREVELOS_API_KEY');
     // create() refuses raw OCI image refs: template.create({ image }) starts an
     // async MicroVM template build, then create({ templateId }) boots it.
+    const apiKey = process.env.COREVELOS_API_KEY!.trim();
+    const apiBaseUrl = process.env.COREVELOS_API_URL?.trim() || undefined;
     const compute = corevelos({
-      apiKey: process.env.COREVELOS_API_KEY!,
-      apiBaseUrl: process.env.COREVELOS_API_URL,
+      apiKey,
+      apiBaseUrl,
     });
     const t = (await compute.template!.create({
       name: ARTIFACT_NAME,
       image: REFERENCE_IMAGE,
-    } as any)) as { id?: string };
-    if (!t?.id) throw new Error('corevelos template create returned no template id');
+    } as any)) as {
+      id?: string;
+      buildId?: string;
+      raw?: { templateId?: string; buildId?: string };
+    };
+    const templateId = t?.id ?? t?.raw?.templateId;
+    const buildId = t?.buildId ?? t?.raw?.buildId;
+    if (!templateId) throw new Error('corevelos template create returned no template id');
+    if (!buildId) throw new Error(`corevelos template ${templateId} create returned no build id`);
+
+    // Templates 404 until the build finishes, so poll the build directly using
+    // the job ids returned by create(). `state` is the client's normalized view
+    // of upstream's raw `status`.
+    const templates = new Templates(new CorevelosClient({ apiKey, apiBaseUrl }));
     const deadline = Date.now() + 10 * 60_000;
+    const buildTimeout = AbortSignal.timeout(10 * 60_000);
+    let lastState = 'unknown';
+    let lastStatus = 'unknown';
+    const timeoutMessage = () =>
+      `corevelos template ${templateId} build ${buildId} was not ready within 10 min (state ${lastState}, status ${lastStatus})`;
     for (;;) {
-      const templates = (await compute.template!.list()) as Array<{ id?: string; name?: string; status?: string }>;
-      const match = templates.find((tpl) => tpl.id === t.id);
-      const status = String(match?.status ?? '').toUpperCase();
-      if (status === 'READY') return { ref: t.id };
-      if (status === 'FAILED' || status === 'ERROR') {
-        throw new Error(`corevelos template ${t.id} build failed (${match?.status})`);
+      if (Date.now() >= deadline) throw new Error(timeoutMessage());
+      let status: TemplateBuildStatus;
+      try {
+        status = await templates.buildStatus(templateId, buildId, buildTimeout);
+      } catch (error) {
+        if (buildTimeout.aborted) throw new Error(timeoutMessage());
+        throw error;
       }
-      if (Date.now() >= deadline) {
-        throw new Error(`corevelos template ${t.id} was not ready within 10 min (status ${match?.status ?? 'unknown'})`);
+      lastState = status.state;
+      lastStatus = status.status;
+      if (status.state === 'ready') return { ref: templateId };
+      if (status.state === 'failed') {
+        const detail = status.message?.trim() || status.status || 'no error detail';
+        throw new Error(
+          `corevelos template ${templateId} build ${buildId} failed (${status.status || status.state}): ${detail}`,
+        );
       }
-      await new Promise((resolve) => setTimeout(resolve, 2_000));
+      const pause = Math.min(2_000, Math.max(0, deadline - Date.now()));
+      if (pause > 0) await new Promise((resolve) => setTimeout(resolve, pause));
     }
   },
   async inis() {
