@@ -33,6 +33,7 @@ import {
   type BenchmarkScoringConfig,
 } from '@benchsdk/runner';
 import { amberCompute, luxorCompute, providers, spritesCompute } from './providers.js';
+import { DOCKER_OPTIONS } from './resource-options.js';
 import type { ProviderConfig, ProviderCapabilityMatrix } from './types.js';
 import {
   CAPABILITY_CHECKS,
@@ -261,7 +262,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     await step('create', async () => {
       const createStart = performance.now();
       sandbox = await withTimeout(
-        compute.sandbox.create(p.sandboxOptions),
+        compute.sandbox.create({ ...p.sandboxOptions, ...DOCKER_OPTIONS[p.name] }),
         createTimeout,
         'Sandbox creation timed out',
         (s) => s.destroy(),
