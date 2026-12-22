@@ -141,7 +141,6 @@ const participants: ProviderConfig[] = providers.map((p) =>
   rootCompute[p.name] ? { ...p, createCompute: rootCompute[p.name] } : p,
 );
 
-// Modal's public CI runner includes Docker, FUSE and the networking tools used by preflight.
 const MODAL_CI_IMAGE = 'modal/ci/gha-runner-ubuntu-24.04:4bce1fb75ad87aa63b6ef23f0d233ded48d96efc';
 let modalImageId: string | undefined;
 
