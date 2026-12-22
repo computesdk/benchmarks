@@ -177,7 +177,6 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   promigence: { mechanism: 'image', resolve: image() },
   // sail builds the image on an account's first create, then reuses it.
   sail: { mechanism: 'image', resolve: image() },
-  // tenki has no spec: see UNSUPPORTED_REASONS.
   // vercel resolves image against its Container Registry — the ref must be
   // pushed there first (see oci-tti-materialize.ts --provider vercel).
   vercel: {
@@ -196,6 +195,7 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   e2b: { mechanism: 'template', resolve: artifact('e2b', (ref) => ({ templateId: ref, timeout: 600_000 })) },
   gravixlayer: { mechanism: 'template', resolve: artifact('gravixlayer', (ref) => ({ templateId: ref })) },
   lumicage: { mechanism: 'template', resolve: artifact('lumicage', (ref) => ({ templateId: ref })) },
+  luxor: { mechanism: 'template', resolve: artifact('luxor', (ref) => ({ templateId: ref })) },
   novita: { mechanism: 'template', resolve: artifact('novita', (ref) => ({ templateId: ref })) },
   // runloop blueprint ids (bpt_*) map to blueprint_id on create.
   runloop: { mechanism: 'template', resolve: artifact('runloop', (ref) => ({ templateId: ref })) },
@@ -229,7 +229,6 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
  * specific than "no OCI_PARTICIPANTS spec".
  */
 const UNSUPPORTED_REASONS: Record<string, string> = {
-  luxor: "unsupported: luxor's image field only accepts refs in Luxor's own registry — no path imports an arbitrary OCI ref",
   tuist: "unsupported: tuist create takes a Tuist sandbox template name (templateId), not an OCI image ref — no path boots an arbitrary OCI image",
   cubicle: "unsupported: cubicle's create() only boots its curated base images (debian-desktop, debian-cloud, omarchy-desktop, ubuntu-ci) — no path imports an arbitrary OCI ref",
   pcplace: "unsupported: pcplace create supports neither templates nor snapshots on create — every PC boots the same Ubuntu 24.04 image, so no path imports an arbitrary OCI ref",

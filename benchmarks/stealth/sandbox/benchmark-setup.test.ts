@@ -246,6 +246,15 @@ assert.throws(
 );
 assert.equal(amberProviderTestHooks.amberCreateOptions({ network: 'public' }, { templateId: '  ' }).template, undefined);
 
+assert.equal(OCI_PARTICIPANTS.luxor.mechanism, 'template');
+assert.equal(OCI_PARTICIPANTS.luxor.resolve({ artifacts: {} }), null);
+assert.match(ociUnsupportedReason('luxor', {}) ?? '', /no luxor artifact/);
+const luxorArtifacts = { image: REFERENCE_IMAGE, artifacts: { luxor: { ref: 'ws/oci-tti-ubuntu-2404' } } };
+assert.equal(ociUnsupportedReason('luxor', luxorArtifacts), undefined);
+const luxorOci = resolveOciParticipants(stealthProviders, luxorArtifacts).find((p) => p.name === 'luxor')!;
+assert.deepEqual(luxorOci.sandboxOptions, { templateId: 'ws/oci-tti-ubuntu-2404' });
+assert.deepEqual(luxorOci.requiredEnvVars, ['TENKI_API_KEY']);
+
 // Tuist: required account token + account handle, Linux md/lg/xl ladder (no
 // 1 vCPU tier, so market small is unsupported), and xl-only macOS VMs.
 for (const registry of [publicProviders, stealthProviders, reliabilityProviders]) {

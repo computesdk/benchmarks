@@ -86,6 +86,7 @@ jobs:
           - sfcompute
           - gravixlayer
           - lumicage
+          - luxor
           - mosaic
           - novita
           - superserve
@@ -142,6 +143,7 @@ jobs:
             gravixlayer) PROVIDER_KEYS='GRAVIXLAYER_API_KEY' ;;
             inis) PROVIDER_KEYS='INIS_API_KEY' ;;
             lumicage) PROVIDER_KEYS='LUMICAGE_API_KEY' ;;
+            luxor) PROVIDER_KEYS='TENKI_API_KEY' ;;
             maritime) PROVIDER_KEYS='MARITIME_API_KEY' ;;
             corevelos) PROVIDER_KEYS='COREVELOS_API_KEY|COREVELOS_API_URL' ;;
             pcplace) PROVIDER_KEYS='PCPLACE_API_KEY|PCPLACE_API_URL' ;;
