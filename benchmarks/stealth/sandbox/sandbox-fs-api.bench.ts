@@ -252,25 +252,15 @@ export const config = defineBenchmarkConfig({
   // flat sweep records back out into per-size records and writes each size's
   // directory as the old per-size phases did.
   onComplete: async (outcome: BenchmarkRunOutcome) => {
-    for (const size of fileSizes) {
-      await writeSizeResults(outcome, size.label);
+    try {
+      for (const size of fileSizes) await writeSizeResults(outcome, size.label);
+    } finally {
+      // Export failures and deadline-shortened sweeps still own live handles.
+      await cleanupSharedSandboxes();
+      providerDone.clear();
+      providerLastRt.clear();
+      providerFailStreak.clear();
     }
-    // Backstop: destroy any shared sandboxes left over from a run cut short.
-    const cleanupErrors: unknown[] = [];
-    for (const [provider, shared] of sharedSandboxes) {
-      try {
-        await destroySandbox(shared.sandbox, shared.cleanupTimeout, (message, opts) => {
-          console.log(`[${provider}] ${message}`, opts?.meta);
-        });
-      } catch (error) {
-        cleanupErrors.push(error);
-      }
-    }
-    sharedSandboxes.clear();
-    providerDone.clear();
-    providerLastRt.clear();
-    providerFailStreak.clear();
-    if (cleanupErrors.length > 0) throw new AggregateError(cleanupErrors, 'Sandbox cleanup failed');
   },
 });
 
@@ -547,6 +537,28 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
 // Helpers
 // ---------------------------------------------------------------------------
 
+// Keep failed destroys independently of the reusable handle: a poisoned box
+// can be replaced without losing the old box before the exit cleanup retry.
+const pendingSandboxCleanup = new Map<SandboxFilesystemSandbox, {
+  timeoutMs: number; log: TaskContext<ProviderConfig>['log'];
+}>();
+
+async function cleanupSharedSandboxes(): Promise<void> {
+  for (const [provider, shared] of sharedSandboxes) {
+    if (!pendingSandboxCleanup.has(shared.sandbox)) {
+      pendingSandboxCleanup.set(shared.sandbox, {
+        timeoutMs: shared.cleanupTimeout,
+        log: (message, opts) => console.log(`[${provider}] ${message}`, opts?.meta),
+      });
+    }
+  }
+  sharedSandboxes.clear();
+  const results = await Promise.allSettled([...pendingSandboxCleanup].map(([sandbox, { timeoutMs, log }]) =>
+    destroySandbox(sandbox, timeoutMs, log)));
+  const errors = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected');
+  if (errors.length > 0) throw new AggregateError(errors.map(result => result.reason), 'Sandbox cleanup failed');
+}
+
 async function destroySandbox(
   sandbox: SandboxFilesystemSandbox,
   timeoutMs: number,
@@ -554,8 +566,10 @@ async function destroySandbox(
 ): Promise<void> {
   const meta = { sandboxId: sandbox.sandboxId };
   log('destroying sandbox', { meta });
+  pendingSandboxCleanup.set(sandbox, { timeoutMs, log });
   try {
     await withTimeout(sandbox.destroy(), timeoutMs, 'Destroy timeout');
+    pendingSandboxCleanup.delete(sandbox);
     log('sandbox destroy returned', { meta });
   } catch (error) {
     log('destroy failed', { level: 'warn', meta: { ...meta, error: formatError(error) } });
@@ -584,4 +598,7 @@ async function probeSandbox(sandbox: SandboxFilesystemSandbox, baseDir: string):
   }
 }
 
-export const beforeExit = () => drainLateCleanups();
+export const beforeExit = async () => {
+  await drainLateCleanups();
+  await cleanupSharedSandboxes();
+};

@@ -17,6 +17,7 @@
  * - archil's "volume" is the shared bench disk referenced by
  *   ARCHIL_DISK_ID — no CRUD, mounted via the diskId create option.
  */
+import { withTimeout } from '../src/util/timeout.js';
 import { superserveVolumeTemplateId } from './superserve-volume-template.js';
 
 export const MOUNT_PATH = '/mnt/bench-volume';
@@ -38,6 +39,8 @@ export interface MountedSandbox {
 }
 
 interface MountArgs {
+  /** Transfers ownership before runtime attachment can block or fail. */
+  onCreated?: (sandbox: any) => void | Promise<void>;
   compute: any;
   sandboxOptions?: Record<string, any>;
   mountPath: string;
@@ -80,7 +83,7 @@ function asError(err: unknown): Error {
  *  receives it on success) — destroy on failure. */
 async function destroyQuietly(sandbox: any): Promise<void> {
   try {
-    await sandbox?.destroy?.();
+    await withTimeout(Promise.resolve().then(() => sandbox?.destroy?.()), 15_000, 'Attach failure cleanup timed out');
   } catch { /* best-effort cleanup */ }
 }
 
@@ -120,7 +123,10 @@ function sdkCreateMounted(args: MountArgs): Promise<MountedSandbox> {
       ...(args.sandboxOptions ?? {}),
       volumes: [{ volume: args.volume, mountPath: args.mountPath }],
     })
-    .then((sandbox: any) => ({ sandbox, createMs: performance.now() - t0, mountMs: 0 }));
+    .then(async (sandbox: any) => {
+      await args.onCreated?.(sandbox);
+      return { sandbox, createMs: performance.now() - t0, mountMs: 0 };
+    });
 }
 
 /** Runtime attach: create, then `instance.attachVolume(volume, mountPath)`. */
@@ -129,12 +135,13 @@ function sdkRuntimeAttach(args: MountArgs, attach: (sandbox: any) => Promise<voi
   return args.compute.sandbox
     .create(args.sandboxOptions ?? {})
     .then(async (sandbox: any) => {
+      await args.onCreated?.(sandbox);
       const createMs = performance.now() - t0;
       const t1 = performance.now();
       try {
         await attach(sandbox);
       } catch (err) {
-        await destroyQuietly(sandbox);
+        if (!args.onCreated) await destroyQuietly(sandbox);
         throw asError(err);
       }
       return { sandbox, createMs, mountMs: performance.now() - t1 };
@@ -295,6 +302,7 @@ adapters.set('archil', {
       ...(args.sandboxOptions ?? {}),
       diskId: args.volume.id,
     });
+    await args.onCreated?.(sandbox);
     return { sandbox, createMs: performance.now() - t0, mountMs: 0 };
   },
   async destroyVolume() {

@@ -209,7 +209,7 @@ export async function runCheck(argv: string[]): Promise<void> {
  * `NoAvailableParticipantsError` propagate so the caller can map it to a clean
  * exit. Does not call `process.exit`.
  */
-export async function runBenchmarkFile(argv: string[]): Promise<void> {
+export async function runBenchmarkFile(argv: string[], options: { stopRequested?: () => boolean } = {}): Promise<void> {
   const [command, ...rest] = argv;
   const [file, ...flags] = rest;
   if (command !== 'run' || !file || file.startsWith('-')) throw new Error(USAGE);
@@ -246,7 +246,7 @@ export async function runBenchmarkFile(argv: string[]): Promise<void> {
       config as BenchmarkConfig<BaseParticipant>,
       task as BenchmarkTask<BaseParticipant>,
       [...envFlags, ...runnerFlags],
-      { baseUrl, apiKey },
+      { baseUrl, apiKey, stopRequested: options.stopRequested },
     );
   } finally {
     if (typeof mod.beforeExit === 'function') {
@@ -262,10 +262,34 @@ export async function runBenchmarkFile(argv: string[]): Promise<void> {
 /** Executable entry: dispatches to benchmark execution or platform data commands. */
 export async function run(argv: string[]): Promise<void> {
   const [command, ...rest] = argv;
+  let interrupted: 'SIGINT' | 'SIGTERM' | undefined;
+  let forceExit: ReturnType<typeof setTimeout> | undefined;
+  const exitCode = () => interrupted === 'SIGINT' ? 130 : interrupted === 'SIGTERM' ? 143 : 0;
+  const interrupt = (signal: 'SIGINT' | 'SIGTERM') => {
+    if (interrupted) return;
+    interrupted = signal;
+    console.log(`${signal}: stopping new tasks and draining in-flight cleanup (30s maximum).`);
+    forceExit = setTimeout(() => {
+      console.error('Cancellation cleanup exceeded 30s; provider-side lifetimes remain the backstop.');
+      process.exit(exitCode());
+    }, 30_000);
+    forceExit.unref();
+  };
+  const onInt = () => interrupt('SIGINT');
+  const onTerm = () => interrupt('SIGTERM');
+  if (command === 'run') {
+    process.on('SIGINT', onInt);
+    process.on('SIGTERM', onTerm);
+  }
+  const detach = () => {
+    if (forceExit) clearTimeout(forceExit);
+    process.removeListener('SIGINT', onInt);
+    process.removeListener('SIGTERM', onTerm);
+  };
 
   try {
     if (command === 'run') {
-      await runBenchmarkFile(argv);
+      await runBenchmarkFile(argv, { stopRequested: () => interrupted !== undefined });
     } else if (command === 'check') {
       await runCheck(argv);
     } else if (command === '__manifest') {
@@ -275,13 +299,15 @@ export async function run(argv: string[]): Promise<void> {
     }
     // Provider SDKs can leave sockets/timers open; exit explicitly so a
     // finished run doesn't hang.
-    process.exit(0);
+    detach();
+    process.exit(exitCode());
   } catch (err) {
+    detach();
     if (err instanceof NoAvailableParticipantsError) {
       console.log(err.message);
-      process.exit(0);
+      process.exit(exitCode());
     }
     console.error('Benchmark failed:', String(err));
-    process.exit(1);
+    process.exit(exitCode() || 1);
   }
 }

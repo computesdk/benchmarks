@@ -235,3 +235,70 @@ test('a supplied template UUID is checked without creating or rebuilding it', as
   await ensureSuperserveVolumeTemplate('fixture-key', api, id);
   assert.deepEqual(actions, [['connect', id, { apiKey: 'fixture-key' }], 'wait']);
 });
+
+// Timeout failures: provider create resolves after the task's finally, or
+// create succeeds but runtime attach never resolves and hides the live guest.
+test('volume benchmark drains a sandbox created after its step timed out', async () => {
+  const bench = await import('./volumes.bench.js');
+  let destroyed = 0;
+  const compute = {
+    volume: { create: async () => ({ id: 'late-volume', name: 'late-volume' }), delete: async () => {} },
+    sandbox: { create: async () => {
+      await new Promise(resolve => setTimeout(resolve, 20));
+      return { destroy: async () => { destroyed++; } };
+    } },
+  };
+  await assert.rejects(Promise.resolve(bench.task({
+    participant: { name: 'e2b', requiredEnvVars: [], timeout: 5, destroyTimeoutMs: 10, createCompute: () => compute },
+    taskIndex: 0, step: async (_name: string, fn: () => unknown) => fn(), measure: () => {}, log: () => {},
+  } as any)), /Sandbox create\+mount timeout/);
+  await (bench as any).beforeExit();
+  assert.equal(destroyed, 1);
+});
+
+test('runtime attach exposes its sandbox before awaiting the mount', async () => {
+  const sandbox = { attachVolume: () => new Promise(() => {}), destroy: async () => {} };
+  let owned: unknown;
+  const args = { compute: { sandbox: { create: async () => sandbox } },
+    volume: { id: 'v', name: 'v' }, mountPath: MOUNT_PATH,
+    onCreated: (value: unknown) => { owned = value; } };
+  void getVolumeAdapter('superserve')!.createMounted(args);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(owned, sandbox);
+});
+
+test('runtime attach leaves cleanup with the caller after ownership transfers', async () => {
+  let owned: unknown;
+  let destroyed = 0;
+  const sandbox = {
+    attachVolume: async () => { throw new Error('mount refused'); },
+    destroy: async () => { destroyed++; },
+  };
+  const args = { compute: { sandbox: { create: async () => sandbox } },
+    volume: { id: 'v', name: 'v' }, mountPath: MOUNT_PATH,
+    onCreated: (value: unknown) => { owned = value; } };
+  await assert.rejects(getVolumeAdapter('superserve')!.createMounted(args), /mount refused/);
+  assert.equal(owned, sandbox);
+  assert.equal(destroyed, 0, 'the caller owns the single cleanup attempt');
+});
+
+test('late runtime attach rejection waits for the transferred guest cleanup', async () => {
+  const bench = await import('./volumes.bench.js');
+  let destroyed = 0;
+  const compute = {
+    volume: { create: async () => ({ id: 'v', name: 'v' }), delete: async () => {} },
+    sandbox: { create: async () => {
+      await new Promise(resolve => setTimeout(resolve, 20));
+      return {
+        attachVolume: async () => { throw new Error('late mount rejected'); },
+        destroy: async () => { await new Promise(resolve => setTimeout(resolve, 20)); destroyed++; },
+      };
+    } },
+  };
+  await assert.rejects(Promise.resolve(bench.task({
+    participant: { name: 'superserve', requiredEnvVars: [], timeout: 5, destroyTimeoutMs: 100, createCompute: () => compute },
+    taskIndex: 0, step: async (_name: string, fn: () => unknown) => fn(), measure: () => {}, log: () => {},
+  } as any)), /Sandbox create\+mount timeout/);
+  await bench.beforeExit();
+  assert.equal(destroyed, 1, 'exit cannot outrun cleanup when the pending mount rejects');
+});

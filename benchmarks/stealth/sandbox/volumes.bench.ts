@@ -17,7 +17,7 @@
  */
 import { defineBenchmarkConfig, defineTask, TaskError } from '@benchsdk/runner';
 import { reciprocalScoring } from '../src/util/scoring.js';
-import { withTimeout } from '../src/util/timeout.js';
+import { drainLateCleanups, withTimeout } from '../src/util/timeout.js';
 import { formatError } from '../src/util/error.js';
 import { lithosboxDefaultSandbox, providers } from './providers.js';
 import type { ProviderConfig } from './types.js';
@@ -149,11 +149,31 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
   let secondSandbox: any;
   let reattachSandbox: any;
   let bodyErr: unknown;
+  let cleanupStarted = false;
+  const lateDestroys = new Map<any, Promise<unknown>>();
+  const destroyLate = (created: any): Promise<unknown> => {
+    let pending = lateDestroys.get(created);
+    if (!pending) {
+      pending = withTimeout(created.destroy(), participant.destroyTimeoutMs ?? DESTROY_TIMEOUT_MS, 'Late sandbox destroy timeout');
+      lateDestroys.set(created, pending);
+    }
+    return pending;
+  };
+  const own = async (created: any, assign: (value: any) => void) => {
+    if (cleanupStarted) {
+      // Keep destruction inside the pending mount promise. A rejected mount
+      // must not let the exit drain finish before this cleanup completes.
+      await destroyLate(created);
+      throw new Error('Sandbox created after cleanup started');
+    }
+    assign(created);
+  };
 
   try {
     const volumeCreateStart = performance.now();
     volume = await step('volume-create', () =>
-      withTimeout(adapter.createVolume(volumeName, mountPath, compute), VOLUME_TIMEOUT_MS, 'Volume create timeout'),
+      withTimeout(adapter.createVolume(volumeName, mountPath, compute), VOLUME_TIMEOUT_MS, 'Volume create timeout',
+        late => withTimeout(adapter.destroyVolume(late, compute), VOLUME_TIMEOUT_MS, 'Late volume destroy timeout')),
     );
     Object.assign(data, stateVolumeDurationFields('volumeCreateMs', performance.now() - volumeCreateStart));
     data.volumeName = volume.name;
@@ -165,9 +185,11 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           sandboxOptions: participant.sandboxOptions,
           mountPath,
           volume: volume!,
+          onCreated: created => own(created, value => { sandbox = value; }),
         }),
         participant.timeout ?? CREATE_TIMEOUT_MS,
         'Sandbox create+mount timeout',
+        late => destroyLate(late.sandbox),
       ),
     );
     sandbox = mounted.sandbox;
@@ -344,6 +366,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
               sandboxOptions: participant.sandboxOptions,
               mountPath,
               volume: volume!,
+              onCreated: created => own(created, value => { secondSandbox = value; }),
             });
             secondSandbox = m2.sandbox;
             // marker2.txt only exists when the rename probe succeeded —
@@ -359,6 +382,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         })(),
         participant.timeout ?? CREATE_TIMEOUT_MS,
         'Multi-attach timeout',
+        () => secondSandbox ? destroyLate(secondSandbox) : undefined,
       ),
     );
 
@@ -383,9 +407,11 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           sandboxOptions: participant.sandboxOptions,
           mountPath,
           volume: volume!,
+          onCreated: created => own(created, value => { reattachSandbox = value; }),
         }),
         participant.timeout ?? CREATE_TIMEOUT_MS,
         'Reattach timeout',
+        late => destroyLate(late.sandbox),
       ),
     );
     reattachSandbox = remounted.sandbox;
@@ -439,13 +465,14 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     bodyErr = err;
     throw err;
   } finally {
+    cleanupStarted = true;
     // Free the volume while a mount is still live — shared disks (archil)
     // are never destroyed, so leftover bench data must not accumulate.
     // Runs on every exit (early failures leave partial files too) and lives
     // outside verifyMs so deletion speed isn't scored as verify time.
     for (const s of [reattachSandbox, secondSandbox, sandbox]) {
       if (s) {
-        await s.runCommand(`rm -rf ${dir}`).catch(() => {});
+        await withTimeout(s.runCommand(`rm -rf ${dir}`), PROBE_TIMEOUT_MS, 'Volume data cleanup timeout').catch(() => {});
         break;
       }
     }
@@ -484,3 +511,5 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
 
   return { data };
 });
+
+export const beforeExit = () => drainLateCleanups();
