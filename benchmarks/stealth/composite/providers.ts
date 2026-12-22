@@ -81,6 +81,7 @@ const SANDBOX_PROVIDERS = [
   'upstash',
   'vercel',
   'cubicle',
+  'runtime',
   'corevelos',
   'pcplace',
 ] as const;

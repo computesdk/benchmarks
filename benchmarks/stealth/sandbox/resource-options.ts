@@ -19,6 +19,7 @@ import { PROVIDER_SIZE_OPTIONS } from './sizes.js';
 const SUPERSERVE_CI_TEMPLATE_ID = '96d65ab3-926a-45f5-9060-2fd3632d364c';
 
 export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
+  runtime:      { vcpus: 8, memMiB: 16384 },
   'run-cloud': { cpu: 8, memory: 16384 },
   // archil maps vcpus -> vcpuCount, memoryMiB -> memSizeMiB on the VM create
   // (persistent mode only; ignored on the shared-disk exec path).

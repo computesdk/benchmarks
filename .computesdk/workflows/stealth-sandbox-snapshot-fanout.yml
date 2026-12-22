@@ -234,6 +234,7 @@ jobs:
             upstash) PROVIDER_KEYS='UPSTASH_BOX_API_KEY' ;;
             vercel) PROVIDER_KEYS='VERCEL_TOKEN|VERCEL_TEAM_ID|VERCEL_PROJECT_ID' ;;
             cubicle) PROVIDER_KEYS='CUBICLE_API_KEY|CUBICLE_API_URL' ;;
+            runtime) PROVIDER_KEYS='RUNTIME_API_KEY' ;;
             corevelos) PROVIDER_KEYS='COREVELOS_API_KEY|COREVELOS_API_URL' ;;
             pcplace) PROVIDER_KEYS='PCPLACE_API_KEY|PCPLACE_API_URL' ;;
             *) PROVIDER_KEYS='' ;;

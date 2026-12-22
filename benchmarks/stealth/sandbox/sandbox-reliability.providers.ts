@@ -47,6 +47,7 @@ import { sail } from '@computesdk/sail';
 import { sprites } from '@computesdk/sprites';
 import { styne } from '@computesdk/styne';
 import { groundbox } from '@computesdk/groundbox';
+import { runtime } from '@computesdk/runtime';
 import { orble } from '@computesdk/orble';
 import { pcplace } from '@computesdk/pcplace';
 import { pethost } from '@computesdk/pethost';
@@ -364,6 +365,11 @@ export const providers: ProviderConfig[] = [
     name: 'styne',
     requiredEnvVars: ['STYNE_API_KEY'],
     createCompute: () => styne({ apiKey: process.env.STYNE_API_KEY! }),
+  },
+  {
+    name: 'runtime',
+    requiredEnvVars: ['RUNTIME_API_KEY'],
+    createCompute: () => runtime({ apiKey: process.env.RUNTIME_API_KEY! }),
   },
   {
     name: 'groundbox',

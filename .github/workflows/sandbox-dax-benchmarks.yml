@@ -20,10 +20,10 @@ name: Sandbox Dax Benchmark
 # computesdk:secrets=NOVITA_API_KEY, OFFBOX_API_KEY, OFFBOX_API_URL, OFFBOX_IMAGE, OFFBOX_PROJECT, OFFBOX_TOKEN
 # computesdk:secrets=OFFSTAGE_API_KEY, OPENCOMPUTER_API_KEY, OPENCOMPUTER_API_URL, ORBLE_API_KEY, PCPLACE_API_KEY
 # computesdk:secrets=PCPLACE_API_URL, PETHOST_TOKEN, PLATINUM_API_KEY, PLATINUM_API_URL, PROMIGENCE_API_KEY
-# computesdk:secrets=RAILWAY_API_TOKEN, RAILWAY_ENVIRONMENT_ID, RUNLOOP_API_KEY, RUN_CLOUD_API_KEY, SAIL_API_KEY
-# computesdk:secrets=SANDBOX0_TOKEN, SANDBOX_API_KEY, SPRITES_TOKEN, STYNE_API_KEY, SUPERSERVE_API_KEY, TANGLE_API_KEY
-# computesdk:secrets=TENKI_API_KEY, TENSORLAKE_API_KEY, TUIST_ACCOUNT_HANDLE, TUIST_TOKEN, TUIST_URL, UNO_API_KEY
-# computesdk:secrets=UPSTASH_BOX_API_KEY, VERCEL_PROJECT_ID, VERCEL_TEAM_ID, VERCEL_TOKEN
+# computesdk:secrets=RAILWAY_API_TOKEN, RAILWAY_ENVIRONMENT_ID, RUNLOOP_API_KEY, RUNTIME_API_KEY, RUN_CLOUD_API_KEY
+# computesdk:secrets=SAIL_API_KEY, SANDBOX0_TOKEN, SANDBOX_API_KEY, SPRITES_TOKEN, STYNE_API_KEY, SUPERSERVE_API_KEY
+# computesdk:secrets=TANGLE_API_KEY, TENKI_API_KEY, TENSORLAKE_API_KEY, TUIST_ACCOUNT_HANDLE, TUIST_TOKEN, TUIST_URL
+# computesdk:secrets=UNO_API_KEY, UPSTASH_BOX_API_KEY, VERCEL_PROJECT_ID, VERCEL_TEAM_ID, VERCEL_TOKEN
 
 on:
   push:
@@ -142,6 +142,7 @@ jobs:
             railway
             sail
             run-cloud
+            runtime
             sandbox0
             sprites
             styne
@@ -206,6 +207,10 @@ jobs:
         run: |
           echo "CUBICLE_API_KEY=" >> "$GITHUB_ENV"
           echo "CUBICLE_API_URL=" >> "$GITHUB_ENV"
+      # The same for runtime: its key is blank from here on in every other leg.
+      - name: Clear RUNTIME_API_KEY on non-runtime legs
+        if: matrix.provider != 'runtime'
+        run: echo "RUNTIME_API_KEY=" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -334,6 +339,12 @@ jobs:
           # shared allowlist above.
           if [ "${{ matrix.provider }}" = "groundbox" ]; then
             . benchmarks/scripts/load-vault-secrets.sh '^(GROUNDBOX_API_KEY)'
+          fi
+
+          # runtime's credential is loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "runtime" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(RUNTIME_API_KEY)'
           fi
 
           # instabox's credential is loaded only in its own leg, not through the

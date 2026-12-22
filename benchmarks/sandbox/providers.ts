@@ -70,6 +70,7 @@ import { uno } from '@computesdk/uno';
 import { upstash } from '@computesdk/upstash';
 import { vercel } from '@computesdk/vercel';
 import { ARCHIL_BASE_IMAGE } from './archil-image.js';
+import { runtime } from '@computesdk/runtime';
 import type { ProviderConfig } from './types.js';
 
 /**
@@ -79,6 +80,11 @@ import type { ProviderConfig } from './types.js';
  * Automatic mode providers route through the ComputeSDK gateway.
  */
 export const providers: ProviderConfig[] = [
+  {
+    name: 'runtime',
+    requiredEnvVars: ['RUNTIME_API_KEY'],
+    createCompute: () => runtime({ apiKey: process.env.RUNTIME_API_KEY! }),
+  },
   // --- Direct mode (provider SDK packages) ---
   {
     name: 'agent37',

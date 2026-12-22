@@ -175,6 +175,7 @@ const CREATE_MOUNT_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageCla
   // bead is absent too: it passes a native E2B `volumeMounts` field straight
   // through but exposes no `compute.volume`, so the unified adapter cannot
   // create or destroy a volume for it.
+  { provider: 'runtime', storageClass: 'block' },       // disk attached at create, one sandbox at a time
 ];
 
 const RUNTIME_ATTACH_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageClass'>> = [

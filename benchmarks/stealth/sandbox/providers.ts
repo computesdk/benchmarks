@@ -69,6 +69,7 @@ import { tuist } from '@computesdk/tuist';
 import { uno } from '@computesdk/uno';
 import { upstash } from '@computesdk/upstash';
 import { vercel } from '@computesdk/vercel';
+import { runtime } from '@computesdk/runtime';
 import type { ProviderConfig } from './types.js';
 
 /**
@@ -102,7 +103,20 @@ export function spritesCompute(options: { user?: string } = {}) {
   return sprites({ apiKey: process.env.SPRITES_TOKEN!, ...options });
 }
 
+/**
+ * Runtime's compute config, shared so a suite can add create options (such as
+ * `user`) without copying the rest of it.
+ */
+export function runtimeCompute(create: { user?: string } = {}) {
+  return runtime({ apiKey: process.env.RUNTIME_API_KEY!, create });
+}
+
 export const providers: ProviderConfig[] = [
+  {
+    name: 'runtime',
+    requiredEnvVars: ['RUNTIME_API_KEY'],
+    createCompute: () => runtimeCompute(),
+  },
   // --- Direct mode (provider SDK packages) ---
   {
     name: 'agent37',
@@ -617,4 +631,16 @@ export const providers: ProviderConfig[] = [
  */
 export function lithosboxDefaultSandbox(p: ProviderConfig): ProviderConfig {
   return p.name === 'lithosbox' ? { ...p, sandboxOptions: undefined } : p;
+}
+
+/**
+ * Runtime's Max sandbox for the filesystem benches (fs-io, rootfs, volumes):
+ * the default box's 2 vCPUs in Runtime's `max` cpu class, its fastest vCPUs
+ * (AMD Zen 5), a paid class any customer can pick, with the 4 GB (10^9 bytes)
+ * of memory each Max vCPU comes with. Every other provider is unchanged.
+ */
+export function runtimeMaxSandbox(p: ProviderConfig): ProviderConfig {
+  return p.name === 'runtime'
+    ? { ...p, sandboxOptions: { ...p.sandboxOptions, cpu: 'max', vcpus: 2, memoryGB: 8 } }
+    : p;
 }
