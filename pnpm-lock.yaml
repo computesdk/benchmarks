@@ -77,8 +77,8 @@ importers:
         specifier: ^1.0.10
         version: 1.0.10
       '@computesdk/briq':
-        specifier: ^1.0.22
-        version: 1.0.22(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+        specifier: ^1.1.0
+        version: 1.1.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@computesdk/browserbase':
         specifier: ^0.3.51
         version: 0.3.51
@@ -933,8 +933,8 @@ packages:
   '@computesdk/boxlite@1.0.10':
     resolution: {integrity: sha512-f8Lkor6DSzi25LQGa78sMoVzw+AM4ZhzjUTFLKdWevaJEwnqOL1HCtQ65Qe33kLnXrXy+DhWwq6PgVlSc3sDWw==}
 
-  '@computesdk/briq@1.0.22':
-    resolution: {integrity: sha512-hZq2BzqImaLfBlvhRYFkZ+OyDfufCc+sFS/GfElL0dcTt/AwvaDBl8LPNy1GJRyKnCs7JTV5YR106OlygyclwQ==}
+  '@computesdk/briq@1.1.0':
+    resolution: {integrity: sha512-KE4/6u2Xs9PFLhB+kuPCYfkaEg13l99qnnI8q+gse1xFZhjL/Gyg094Kc+lNkGPWqZHJDp3QBkDX9C9+HECbgQ==}
     engines: {node: '>=22.6'}
 
   '@computesdk/browserbase@0.3.51':
@@ -7086,11 +7086,11 @@ snapshots:
       '@computesdk/provider': 2.1.43
       computesdk: 4.1.37
 
-  '@computesdk/briq@1.0.22(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+  '@computesdk/briq@1.1.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
       '@briq-cloud/sdk': 0.1.2(bufferutil@4.2.0)(utf-8-validate@6.0.6)
-      '@computesdk/provider': 2.1.43
-      computesdk: 4.1.37
+      '@computesdk/provider': 2.1.47
+      computesdk: 4.2.0
       daemond: 0.1.12
     transitivePeerDependencies:
       - bufferutil
