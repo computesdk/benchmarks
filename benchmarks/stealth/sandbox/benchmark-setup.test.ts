@@ -11,6 +11,8 @@ import { providers as stealthProviders } from './providers.js';
 import { providers as reliabilityProviders } from './sandbox-reliability.providers.js';
 import { getSandboxOptionsWithResources } from './sizes.js';
 import { OCI_PARTICIPANTS, REFERENCE_IMAGE, ociUnsupportedReason, resolveOciParticipants } from './oci-tti.js';
+import { getVolumeAdapter } from './volumes-adapters.js';
+import { providers as compositeProviders } from '../composite/providers.js';
 import { buildRestoreOptions } from '../src/util/snapshot.js';
 import { amber, AmberClient, AmberSandbox, amberProviderTestHooks } from '@computesdk/amber';
 
@@ -24,6 +26,32 @@ assert.deepEqual(getCiSandboxOptions('sandbox0', { hardTtl: 900 }, 240_000, 'dea
 assert.equal(getCiSandboxOptions('e2b', { timeout: 600_000 }, lease).timeout, lease);
 const mosaic = getCiSandboxOptions('mosaic', {}, lease);
 for (const [key, value] of Object.entries(PROVIDER_SIZE_OPTIONS.mosaic.xlarge!)) assert.equal(mosaic[key], value);
+
+// offbox is enrolled across every sandbox registry, maps each market tier to
+// the exact ComputeSDK sizeClass, boots the OCI reference image directly, and
+// exposes no ComputeSDK volume surface (only per-sandbox disk).
+for (const registry of [publicProviders, stealthProviders, reliabilityProviders]) {
+  const offbox = registry.find((p) => p.name === 'offbox');
+  assert.ok(offbox, 'offbox must be registered');
+  assert.deepEqual(offbox!.requiredEnvVars, ['OFFBOX_API_KEY']);
+}
+for (const registry of [stealthProviders, reliabilityProviders]) {
+  const offbox = registry.find((p) => p.name === 'offbox');
+  assert.equal(offbox!.supportsCreateNameOption, true);
+}
+assert.deepEqual(compositeProviders.find((p) => p.name === 'offbox')?.categories, ['sandbox']);
+for (const [tier, sizeClass] of [['small', 'sm'], ['medium', 'md'], ['large', 'lg'], ['xlarge', 'xl']] as const) {
+  assert.deepEqual(getSandboxOptionsWithResources('offbox', undefined, tier), { sizeClass });
+}
+assert.deepEqual(getCiSandboxOptions('offbox', {}, lease), { sizeClass: 'xl', timeout: lease });
+assert.deepEqual(getCiSandboxOptions('offbox', { timeout: 600_000 }, 240_000, 'deadline'), { timeout: 240_000 });
+assert.equal(OCI_PARTICIPANTS.offbox.mechanism, 'image');
+assert.deepEqual(OCI_PARTICIPANTS.offbox.resolve({ artifacts: {} }), {
+  sandboxOptions: { image: REFERENCE_IMAGE },
+  imageRef: REFERENCE_IMAGE,
+});
+assert.equal(ociUnsupportedReason('offbox', {}), undefined);
+assert.equal(getVolumeAdapter('offbox'), undefined);
 
 // Exercise the registered Daytona options: a dependency bump must not leave
 // any suite pointing at a v0 snapshot, or let long workloads pause after 5m.
