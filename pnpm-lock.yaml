@@ -286,6 +286,9 @@ importers:
       '@computesdk/tilion':
         specifier: ^0.1.39
         version: 0.1.39
+      '@computesdk/tuist':
+        specifier: ^0.1.0
+        version: 0.1.0
       '@computesdk/uno':
         specifier: ^0.1.29
         version: 0.1.29
@@ -1188,6 +1191,9 @@ packages:
 
   '@computesdk/tilion@0.1.39':
     resolution: {integrity: sha512-9k5kIHvaaj7ubekZeT1pNZPtffyFf+QC9G+vzwM+/6NUq8xaTBuar5RyTM5BsJoRZAfB0D5M5vCZCT8ZBLXXKA==}
+
+  '@computesdk/tuist@0.1.0':
+    resolution: {integrity: sha512-tWeBKRL2WJw1x46Z6gcBIzZXZeikRcHl3FT/RvY+l210/+eQZgJsGEEjAxLi2s6TJcBgWWc9FtqxQEV+IJSKGw==}
 
   '@computesdk/uno@0.1.29':
     resolution: {integrity: sha512-C2e4CwRhPz7T4TZ9pgUTvh8mPgiPGU6zAE2FTW7JZMVsprreKmZWQ5cDMSyTH749MXl+Zk+5z42uVBv0oWfAfw==}
@@ -7599,6 +7605,11 @@ snapshots:
     dependencies:
       '@computesdk/provider': 2.1.43
       computesdk: 4.1.37
+
+  '@computesdk/tuist@0.1.0':
+    dependencies:
+      '@computesdk/provider': 2.1.47
+      computesdk: 4.2.0
 
   '@computesdk/uno@0.1.29':
     dependencies:

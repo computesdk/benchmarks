@@ -289,6 +289,10 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // (requires the team plan; payg allows md/lg). Paid Boxes have no fixed
   // lifetime, so no TTL backstop is needed.
   cubicle:      { sizeClass: 'xl' },
+  // Tuist Linux xl is 8 vCPU guaranteed / 16 GiB (the sandbox boots with 16
+  // burstable vCPUs). The adapter's default 2h lifetime is lowered to the
+  // 15-minute build-deadline backstop (900s, above its 5-minute minimum).
+  tuist:        { sizeClass: 'xl', timeout: 900_000 },
 };
 
 // Provider-factory overrides for settings the SDK reads only from provider

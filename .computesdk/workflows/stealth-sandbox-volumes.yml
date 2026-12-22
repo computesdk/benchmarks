@@ -125,6 +125,7 @@ jobs:
           - superserve
           - luxor
           - tensorlake
+          - tuist
           - uno
           - upstash
           - vercel
@@ -327,6 +328,7 @@ jobs:
             superserve) PROVIDER_KEYS='SUPERSERVE_API_KEY|SUPERSERVE_VOLUME_TEMPLATE_ID' ;;
             luxor) PROVIDER_KEYS='TENKI_API_KEY' ;;
             tensorlake) PROVIDER_KEYS='TENSORLAKE_API_KEY' ;;
+            tuist) PROVIDER_KEYS='TUIST_TOKEN|TUIST_ACCOUNT_HANDLE|TUIST_URL' ;;
             uno) PROVIDER_KEYS='UNO_API_KEY' ;;
             upstash) PROVIDER_KEYS='UPSTASH_BOX_API_KEY' ;;
             vercel) PROVIDER_KEYS='VERCEL_TOKEN|VERCEL_TEAM_ID|VERCEL_PROJECT_ID' ;;
