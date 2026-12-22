@@ -151,6 +151,8 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   isorun: { mechanism: 'image', resolve: image() },
   // lithosbox's create() boots an OCI `image` ref directly.
   lithosbox: { mechanism: 'image', resolve: image() },
+  // offbox's create() boots an OCI `image` ref directly.
+  offbox: { mechanism: 'image', resolve: image() },
   microsandbox: { mechanism: 'image', resolve: image() },
   miosa: { mechanism: 'image', resolve: image() },
   // platinum's create() maps `image` to image.base_image (built in the org on

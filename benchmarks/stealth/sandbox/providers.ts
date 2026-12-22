@@ -52,6 +52,7 @@ import { pethost } from '@computesdk/pethost';
 import { heaven } from '@computesdk/heaven';
 import { kubi } from '@computesdk/kubi';
 import { lithosbox } from '@computesdk/lithosbox';
+import { offbox } from '@computesdk/offbox';
 import { offstage } from '@computesdk/offstage';
 import { boxlite } from '@computesdk/boxlite';
 import { amber } from '@computesdk/amber';
@@ -482,6 +483,17 @@ export const providers: ProviderConfig[] = [
     requiredEnvVars: ['LITHOSBOX_API_KEY'],
     createCompute: () => lithosbox({ apiKey: process.env.LITHOSBOX_API_KEY! }),
     sandboxOptions: { runtime: 'vm', image: 'lithos/docker' },
+  },
+  {
+    name: 'offbox',
+    requiredEnvVars: ['OFFBOX_API_KEY'],
+    createCompute: () => offbox({
+      apiKey: process.env.OFFBOX_API_KEY!,
+      apiUrl: process.env.OFFBOX_API_URL,
+      project: process.env.OFFBOX_PROJECT,
+      image: process.env.OFFBOX_IMAGE,
+    }),
+    supportsCreateNameOption: true,
   },
   {
     name: 'offstage',
