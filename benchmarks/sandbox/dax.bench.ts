@@ -139,11 +139,11 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   agent37:      { cpu: 4, memory: 16384 },
   archil:       { vcpus: 8, memoryMiB: 16384 },
   arker:        { templateId: 'ubuntu-full-8' },           // 8 vCPU / 16 GiB golden
-  // Modal bills max(request, usage); 0.125 cores is its default minimum request.
-  // The JS SDK requires a CPU request when setting a limit. Burst up to 8 physical
-  // cores (16 vCPU equivalent). The 16 GiB memory request has no memoryLimitMiB,
-  // so memory can also burst when host capacity is available.
-  modal:        { cpu: 0.125, cpuLimit: 8, memoryMiB: 16384, templateId: 'node:22', runtime: 'vm' },
+  // Modal bills max(request, usage) for each resource. Request the minimums
+  // of 0.125 cores and 128 MiB. The JS SDK requires an explicit CPU request
+  // to set the 8-core (16 vCPU equivalent) limit. Leave memoryLimitMiB unset
+  // so memory can burst when host capacity is available.
+  modal:        { cpu: 0.125, cpuLimit: 8, memoryMiB: 128, templateId: 'node:22', runtime: 'vm' },
   luxor:        { cpuCores: 8, memoryMb: 16384, diskSizeGb: 20 }, // default disk cannot hold the OpenCode install
   tensorlake:   { cpus: 8, memoryMb: 16000 },            // Tensorlake caps memory at 16000 MB (16384 is rejected with a 400)
   isorun:       { vcpus: 8, memMiB: 16384 },
