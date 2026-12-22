@@ -309,6 +309,25 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // (1 vCPU / 2 GiB) is unsupported. sizeClass md/lg/xl map to medium/large/
   // xlarge (2/4, 4/8, 8/16 vCPU/GiB); xl requires the team plan.
   cubicle: { small: null, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // Corevelos sizeClass sm/md/lg are 1/2048, 2/4096 and 4/8192 (xs is also
+  // 1/2048); xl is not a verified standard sizeClass, so market xlarge uses
+  // native cpu (whole vCPUs) + memory (MiB), which cannot combine with sizeClass.
+  corevelos: {
+    small: { sizeClass: 'sm' },
+    medium: { sizeClass: 'md' },
+    large: { sizeClass: 'lg' },
+    xlarge: { cpu: 8, memory: 16384 },
+  },
+  // PC Place sizeClass sm/md map to its 2gb (1/2) and 4gb (2/4) sizes. Its
+  // remaining ladder tiers are lg = 16gb (4 vCPU / 16 GB) and xl = 32gb
+  // (8 vCPU / 32 GB); there is no 4/8 or 8/16 shape, so market large/xlarge
+  // use the closest tiers (4 and 8 vCPUs match; memory is larger).
+  pcplace: {
+    small: { sizeClass: 'sm' },
+    medium: { sizeClass: 'md' },
+    large: { sizeClass: 'lg' },
+    xlarge: { sizeClass: 'xl' },
+  },
   // getrollouts is intentionally absent: it sizes only through per-account
   // `sizeTemplates` (one template built per sizeClass); none are configured, so
   // like kosa8 it has no tier mapping and runs its `base` template.

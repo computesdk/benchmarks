@@ -33,6 +33,7 @@ import {
   settings as blaxelSettings,
   type ImageTag as BlaxelImageTag,
 } from '@blaxel/core';
+import { corevelos } from '@computesdk/corevelos';
 import { digitalocean } from '@computesdk/digitalocean';
 import { gravixlayer } from '@computesdk/gravixlayer';
 import { inis } from '@computesdk/inis';
@@ -256,6 +257,34 @@ const MATERIALIZERS: Record<string, () => Promise<{ ref: string; note?: string }
       image: REFERENCE_IMAGE,
     } as any);
     return { ref: t.id };
+  },
+  async corevelos() {
+    needEnv('COREVELOS_API_KEY');
+    // create() refuses raw OCI image refs: template.create({ image }) starts an
+    // async MicroVM template build, then create({ templateId }) boots it.
+    const compute = corevelos({
+      apiKey: process.env.COREVELOS_API_KEY!,
+      apiBaseUrl: process.env.COREVELOS_API_URL,
+    });
+    const t = (await compute.template!.create({
+      name: ARTIFACT_NAME,
+      image: REFERENCE_IMAGE,
+    } as any)) as { id?: string };
+    if (!t?.id) throw new Error('corevelos template create returned no template id');
+    const deadline = Date.now() + 10 * 60_000;
+    for (;;) {
+      const templates = (await compute.template!.list()) as Array<{ id?: string; name?: string; status?: string }>;
+      const match = templates.find((tpl) => tpl.id === t.id);
+      const status = String(match?.status ?? '').toUpperCase();
+      if (status === 'READY') return { ref: t.id };
+      if (status === 'FAILED' || status === 'ERROR') {
+        throw new Error(`corevelos template ${t.id} build failed (${match?.status})`);
+      }
+      if (Date.now() >= deadline) {
+        throw new Error(`corevelos template ${t.id} was not ready within 10 min (status ${match?.status ?? 'unknown'})`);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+    }
   },
   async inis() {
     needEnv('INIS_API_KEY');

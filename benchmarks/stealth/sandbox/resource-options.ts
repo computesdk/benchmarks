@@ -134,6 +134,12 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // (requires the team plan; payg allows md/lg). Paid Boxes have no fixed
   // lifetime, so no TTL backstop is needed.
   cubicle:      { ...PROVIDER_SIZE_OPTIONS.cubicle.xlarge },
+  // Corevelos standard sizeClass is unverified for 8/16, so xlarge uses native
+  // cpu (whole vCPUs) + memory (MiB); 15-minute TTL backstop (default is 10m).
+  corevelos:    { ...PROVIDER_SIZE_OPTIONS.corevelos.xlarge, timeout: 900_000 },
+  // PC Place has no 8 vCPU / 16 GiB shape; xl is 8 vCPU / 32 GB (closest
+  // ladder tier; 8 vCPUs match). It has no lifetime/timeout field to set.
+  pcplace:      { ...PROVIDER_SIZE_OPTIONS.pcplace.xlarge },
 };
 
 export function getSandboxOptionsWithResources(providerName: string, baseOptions?: Record<string, any>): Record<string, any> {

@@ -112,6 +112,9 @@ importers:
       '@computesdk/collimate':
         specifier: ^0.1.40
         version: 0.1.40
+      '@computesdk/corevelos':
+        specifier: ^1.0.0
+        version: 1.0.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@computesdk/createos-sandbox':
         specifier: ^0.1.51
         version: 0.1.51
@@ -229,6 +232,9 @@ importers:
       '@computesdk/outcrawl':
         specifier: ^0.1.14
         version: 0.1.14
+      '@computesdk/pcplace':
+        specifier: ^1.0.0
+        version: 1.0.0
       '@computesdk/pethost':
         specifier: ^1.1.7
         version: 1.1.7
@@ -988,6 +994,10 @@ packages:
   '@computesdk/collimate@0.1.40':
     resolution: {integrity: sha512-AkUyrWqd08K4R2Y72DCt1XYEyRsI+ngJKOcQo0T7R0YtRrKCOYH0DMVf4FO3dCh4towU3YBfgY9iEc79Z+oW/Q==}
 
+  '@computesdk/corevelos@1.0.0':
+    resolution: {integrity: sha512-wUIFoXjv3n422htz/6eYo5k2LheZBHm5N1DKdm8ZAyBtP8pR87H85TzVDXuJv5a5T+PXeM66FsqmlowHQad29g==}
+    engines: {node: '>=20.19.0'}
+
   '@computesdk/createos-sandbox@0.1.51':
     resolution: {integrity: sha512-fwx5D6FsUXQZ/0QU1dCZ6a636DsI/OxednGom9ZiYE+uhkbabersCaFLCYiLxECKYjTTu0NZf/d1RnLTxe1Iyw==}
     engines: {node: '>=22'}
@@ -1117,6 +1127,9 @@ packages:
 
   '@computesdk/outcrawl@0.1.14':
     resolution: {integrity: sha512-SYCO3emayTeqDhBYsuq3ZXp+4sxi7iDqPhpy+29CVovdwz6Zn5NBAvED/zckAeSuhw/sOMk+xiYL3BswNsz6oA==}
+
+  '@computesdk/pcplace@1.0.0':
+    resolution: {integrity: sha512-8ghvZvSan2kxxsyhBINTkn1Ja3zePZdljRrJ3w6UYpMCA/L21rE6L/zEt0/RqIcHMfaHQv1uJz5HKVn3ksUEpA==}
 
   '@computesdk/pethost@1.1.7':
     resolution: {integrity: sha512-XhBbwneQXBnPLL0rHdsvmLbY8UkbehCE1RSfLrwE20JSVOeUK4hRjWFJU49YDtwfngMsQi/TACQSqugbH8Fkaw==}
@@ -3608,6 +3621,10 @@ packages:
 
   core-util-is@1.0.3:
     resolution: {integrity: sha512-ZQBvi1DcpJ4GDqanjucZ2Hj3wEO5pZDS89BWbkcrvdxksJorwUDDZamX9ldFkp9aw2lmBDLgkObEA4DWNJ9FYQ==}
+
+  corevelos@1.5.0:
+    resolution: {integrity: sha512-0rsW36LZeUJM4nxJv8yprXTLwS5MM3rwWL1hPQqwjSMzcE6Uw3aKGmPcXrmn/T9nHcmd+04Vq4KlPFRtl1HMXQ==}
+    engines: {node: '>=20.19.0'}
 
   cors@2.8.6:
     resolution: {integrity: sha512-tJtZBBHA6vjIAaF6EnIaq6laBBP9aq/Y3ouVJjEfoHbRBcHBAHYcMh/w8LDrk2PvIMMq8gmopa5D4V8RmbrxGw==}
@@ -7199,6 +7216,15 @@ snapshots:
       '@computesdk/provider': 2.1.43
       computesdk: 4.1.37
 
+  '@computesdk/corevelos@1.0.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+    dependencies:
+      '@computesdk/provider': 2.1.47
+      computesdk: 4.2.0
+      corevelos: 1.5.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
+
   '@computesdk/createos-sandbox@0.1.51':
     dependencies:
       '@computesdk/provider': 2.1.43
@@ -7455,6 +7481,11 @@ snapshots:
     dependencies:
       '@computesdk/provider': 2.1.43
       computesdk: 4.1.37
+
+  '@computesdk/pcplace@1.0.0':
+    dependencies:
+      '@computesdk/provider': 2.1.47
+      computesdk: 4.2.0
 
   '@computesdk/pethost@1.1.7':
     dependencies:
@@ -9392,7 +9423,7 @@ snapshots:
 
   '@upstash/box@0.8.3(bufferutil@4.2.0)(utf-8-validate@6.0.6)(zod@4.6.7)':
     dependencies:
-      ws: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+      ws: 8.23.3(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       zod: 4.6.7
       zod-to-json-schema: 3.25.2(zod@4.6.7)
     transitivePeerDependencies:
@@ -10092,6 +10123,14 @@ snapshots:
   cookie@0.7.2: {}
 
   core-util-is@1.0.3: {}
+
+  corevelos@1.5.0(bufferutil@4.2.0)(utf-8-validate@6.0.6):
+    dependencies:
+      ws: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
 
   cors@2.8.6:
     dependencies:

@@ -12,6 +12,7 @@ import { codesandbox } from '@computesdk/codesandbox';
 import { cloudRun } from '@computesdk/gcp/cloud-run';
 // import { collimate } from '@computesdk/collimate';
 import { cloudflare } from '@computesdk/cloudflare';
+import { corevelos } from '@computesdk/corevelos';
 import { createosSandbox } from '@computesdk/createos-sandbox';
 import { cubicle } from '@computesdk/cubicle';
 import { daytona } from '@computesdk/daytona';
@@ -47,6 +48,7 @@ import { sprites } from '@computesdk/sprites';
 import { styne } from '@computesdk/styne';
 import { groundbox } from '@computesdk/groundbox';
 import { orble } from '@computesdk/orble';
+import { pcplace } from '@computesdk/pcplace';
 import { pethost } from '@computesdk/pethost';
 import { heaven } from '@computesdk/heaven';
 import { kubi } from '@computesdk/kubi';
@@ -499,6 +501,29 @@ export const providers: ProviderConfig[] = [
     createCompute: () => cubicle({
       apiKey: process.env.CUBICLE_API_KEY!,
       apiUrl: process.env.CUBICLE_API_URL,
+    }),
+    supportsCreateNameOption: true,
+  },
+  {
+    // Hardware-isolated Linux MicroVMs with memory-preserving pause/resume,
+    // snapshots, templates, and persistent volumes. COREVELOS_API_URL points
+    // at a self-hosted control plane (defaults to https://api.corevelos.com).
+    name: 'corevelos',
+    requiredEnvVars: ['COREVELOS_API_KEY'],
+    createCompute: () => corevelos({
+      apiKey: process.env.COREVELOS_API_KEY!,
+      apiBaseUrl: process.env.COREVELOS_API_URL,
+    }),
+  },
+  {
+    // Always-on Linux VMs (Ubuntu 24.04) with memory-preserving pause/resume.
+    // No templates, snapshots on create, volumes, or lifetime/timeout.
+    // PCPLACE_API_URL optionally overrides https://api.pc.place.
+    name: 'pcplace',
+    requiredEnvVars: ['PCPLACE_API_KEY'],
+    createCompute: () => pcplace({
+      apiKey: process.env.PCPLACE_API_KEY!,
+      apiUrl: process.env.PCPLACE_API_URL,
     }),
     supportsCreateNameOption: true,
   },
