@@ -169,6 +169,12 @@ jobs:
           echo "FLOO_API_KEY=" >> "$GITHUB_ENV"
           echo "FLOO_API_URL=" >> "$GITHUB_ENV"
           echo "FLOO_ORG_ID=" >> "$GITHUB_ENV"
+      # Discovery only imports the provider rosters, and the everstack entry
+      # falls back to a placeholder host when its base URL is blank.
+      - name: Clear EVERSTACK credentials (discovery job)
+        run: |
+          echo "EVERSTACK_AI_GATEWAY_API_KEY=" >> "$GITHUB_ENV"
+          echo "EVERSTACK_AI_GATEWAY_BASE_URL=" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: package.json
@@ -268,6 +274,13 @@ jobs:
           echo "FLOO_API_KEY=" >> "$GITHUB_ENV"
           echo "FLOO_API_URL=" >> "$GITHUB_ENV"
           echo "FLOO_ORG_ID=" >> "$GITHUB_ENV"
+      # Same for everstack: only the OpenAI-family AI gateway leg running the
+      # full roster or everstack alone keeps its credentials.
+      - name: Clear EVERSTACK credentials on non-everstack legs
+        if: matrix.kind != 'ai-gateway' || matrix.family != 'openai' || (matrix.provider != 'all' && matrix.provider != 'everstack')
+        run: |
+          echo "EVERSTACK_AI_GATEWAY_API_KEY=" >> "$GITHUB_ENV"
+          echo "EVERSTACK_AI_GATEWAY_BASE_URL=" >> "$GITHUB_ENV"
       - name: Build vault key list from OSS provider manifest
         run: |
           case "${{ matrix.kind }}" in
