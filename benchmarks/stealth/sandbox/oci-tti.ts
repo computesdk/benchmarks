@@ -174,7 +174,6 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   promigence: { mechanism: 'image', resolve: image() },
   // sail builds the image on an account's first create, then reuses it.
   sail: { mechanism: 'image', resolve: image() },
-  // tenki has no spec: see UNSUPPORTED_REASONS.
   // vercel resolves image against its Container Registry — the ref must be
   // pushed there first (see oci-tti-materialize.ts --provider vercel).
   vercel: {
@@ -203,6 +202,9 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   // digitalocean builds templates from an OCI ref via template.create({ sourceOciRef })
   // and boots them with create({ templateId }).
   digitalocean: { mechanism: 'template', resolve: artifact('digitalocean', (ref) => ({ templateId: ref })) },
+  // luxor builds the image into a workspace template (TemplateSpec.fromContainerImage)
+  // and boots its memory snapshot; @computesdk/tenki maps templateId → image.
+  luxor: { mechanism: 'template', resolve: artifact('luxor', (ref) => ({ templateId: ref })) },
   // inis imports a public OCI image with template.create({ image }) (waits until
   // it is ready) and boots it with create({ templateId }).
   inis: { mechanism: 'template', resolve: artifact('inis', (ref) => ({ templateId: ref })) },
@@ -222,9 +224,7 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
  * Why a provider cannot run the OCI boot, for providers whose reason is more
  * specific than "no OCI_PARTICIPANTS spec".
  */
-const UNSUPPORTED_REASONS: Record<string, string> = {
-  luxor: "unsupported: luxor's image field only accepts refs in Luxor's own registry — no path imports an arbitrary OCI ref",
-};
+const UNSUPPORTED_REASONS: Record<string, string> = {};
 
 /**
  * Non-empty when a provider cannot boot the reference image: it has no

@@ -41,6 +41,7 @@ import { maritime } from '@computesdk/maritime';
 import { mosaic } from '@computesdk/mosaic';
 import { novita } from '@computesdk/novita';
 import { runloop } from '@computesdk/runloop';
+import { LuxorSandbox, TemplateSpec } from '@luxorai/sandbox';
 import { ConflictError, Template as SuperserveTemplate } from '@superserve/sdk';
 import { Template } from 'e2b';
 import { strToU8, zipSync } from 'fflate';
@@ -302,6 +303,25 @@ const MATERIALIZERS: Record<string, () => Promise<{ ref: string; note?: string }
     } as any)) as { id?: string };
     if (!bp?.id) throw new Error('runloop blueprint create returned no id');
     return { ref: bp.id };
+  },
+  // luxor converts the image into a workspace template and snapshots it booted;
+  // the ref is `<workspace>/<template>`, which create() takes as templateId.
+  async luxor() {
+    needEnv('TENKI_API_KEY');
+    const client = new LuxorSandbox({ authToken: process.env.TENKI_API_KEY! });
+    try {
+      const spec = new TemplateSpec().fromContainerImage(REFERENCE_IMAGE);
+      const existing = (await client.listTemplates()).find((t) => t.name === ARTIFACT_NAME);
+      const template = existing
+        ? await client.updateTemplate(existing, { spec })
+        : await client.createTemplate({ name: ARTIFACT_NAME, spec });
+      const build = await client.buildTemplate(template, { waitForCompletion: true });
+      if (!build.image?.ref) throw new Error(`luxor template build ${build.id} finished without an image ref`);
+      const digest = build.provenance?.containerImageDigest;
+      return { ref: build.image.ref, note: digest ? `built from ${REFERENCE_IMAGE}@${digest}` : undefined };
+    } finally {
+      client.close();
+    }
   },
   async superserve() {
     needEnv('SUPERSERVE_API_KEY');
