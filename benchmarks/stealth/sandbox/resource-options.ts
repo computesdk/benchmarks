@@ -18,6 +18,12 @@ import { PROVIDER_SIZE_OPTIONS } from './sizes.js';
  *  the CI free-space floor. Passed as the raw UUID per Superserve's request. */
 const SUPERSERVE_CI_TEMPLATE_ID = '96d65ab3-926a-45f5-9060-2fd3632d364c';
 
+/** Create options for providers that run Docker only in sandboxes that ask for it. */
+export const DOCKER_OPTIONS: Record<string, Record<string, any>> = {
+  // Boots node:24 with Docker installed and grants what dockerd needs.
+  beam: { dockerEnabled: true },
+};
+
 export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   'run-cloud': { cpu: 8, memory: 16384 },
   // archil maps vcpus -> vcpuCount, memoryMiB -> memSizeMiB on the VM create
@@ -164,6 +170,8 @@ export function getCiSandboxOptions(
     options.templateId = SUPERSERVE_CI_TEMPLATE_ID;
     options.autoDeleteSeconds = 0;
   }
+  // The deadline sandbox runs no Docker leg.
+  if (purpose === 'workload') Object.assign(options, DOCKER_OPTIONS[provider]);
   if (provider === 'sandbox0') {
     options.ttl = Math.ceil(timeoutMs / 1000);
     options.hardTtl = options.ttl;
