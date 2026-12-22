@@ -226,6 +226,7 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
  */
 const UNSUPPORTED_REASONS: Record<string, string> = {
   luxor: "unsupported: luxor's image field only accepts refs in Luxor's own registry — no path imports an arbitrary OCI ref",
+  cubicle: "unsupported: cubicle's create() only boots its curated base images (debian-desktop, debian-cloud, omarchy-desktop, ubuntu-ci) — no path imports an arbitrary OCI ref",
 };
 
 /**

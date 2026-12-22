@@ -15,6 +15,7 @@ import { getVolumeAdapter } from './volumes-adapters.js';
 import { providers as compositeProviders } from '../composite/providers.js';
 import { buildRestoreOptions } from '../src/util/snapshot.js';
 import { amber, AmberClient, AmberSandbox, amberProviderTestHooks } from '@computesdk/amber';
+import { cubicle, CUBICLE_SIZE_SHAPES, cubicleMetadata } from '@computesdk/cubicle';
 
 const lease = 3_600_000;
 const base = { timeout: 600_000, hardTtl: 900, templateId: 'custom' };
@@ -242,5 +243,48 @@ assert.throws(
   /Amber template must match/,
 );
 assert.equal(amberProviderTestHooks.amberCreateOptions({ network: 'public' }, { templateId: '  ' }).template, undefined);
+
+// Cubicle: QEMU/KVM microVMs with curated base images. Its config takes
+// CUBICLE_API_KEY plus optional CUBICLE_API_URL; the README size ladder is
+// md/lg/xl/2xl (2/4, 4/8, 8/16, 16/32 vCPU/GiB) and there is no 1-vCPU size.
+for (const registry of [publicProviders, stealthProviders, reliabilityProviders]) {
+  const cubicleProvider = registry.find((p) => p.name === 'cubicle')!;
+  assert.ok(cubicleProvider, 'cubicle must be registered');
+  assert.deepEqual(cubicleProvider.requiredEnvVars, ['CUBICLE_API_KEY']);
+  assert.equal(cubicleProvider.sandboxOptions, undefined);
+  assert.equal(cubicleProvider.manualOnly, undefined);
+}
+for (const registry of [stealthProviders, reliabilityProviders]) {
+  assert.equal(registry.find((p) => p.name === 'cubicle')!.supportsCreateNameOption, true);
+}
+assert.deepEqual(PROVIDER_SIZE_OPTIONS.cubicle, {
+  small: null,
+  medium: { sizeClass: 'md' },
+  large: { sizeClass: 'lg' },
+  xlarge: { sizeClass: 'xl' },
+});
+assert.equal(getSandboxOptionsWithResources('cubicle', {}, 'small'), undefined);
+assert.deepEqual(getSandboxOptionsWithResources('cubicle', { baseImage: 'ubuntu-ci' }, 'medium'), {
+  baseImage: 'ubuntu-ci',
+  sizeClass: 'md',
+});
+assert.deepEqual(getSandboxOptionsWithResources('cubicle', {}, 'xlarge'), { sizeClass: 'xl' });
+assert.deepEqual(getCiSandboxOptions('cubicle', {}, lease), { sizeClass: 'xl', timeout: lease });
+assert.deepEqual(CUBICLE_SIZE_SHAPES, {
+  md: { size: 'small', vcpus: 2, memoryMiB: 4096, diskMiB: 40_960 },
+  lg: { size: 'default', vcpus: 4, memoryMiB: 8192, diskMiB: 40_960 },
+  xl: { size: 'large', vcpus: 8, memoryMiB: 16_384, diskMiB: 81_920 },
+  '2xl': { size: 'xlarge', vcpus: 16, memoryMiB: 32_768, diskMiB: 163_840 },
+});
+assert.equal(cubicleMetadata().sandbox.pause?.memory, true);
+assert.equal(cubicleMetadata().sandbox.lifetime?.unbounded, true);
+assert.equal(cubicleMetadata().sandbox.commandLimit?.maxMs, 604_800_000);
+const cubicleCompute = cubicle({ apiKey: 'fixture' });
+assert.deepEqual(cubicleCompute.sandbox.pause, { memory: true });
+assert.deepEqual(cubicleCompute.snapshot?.capabilities, { scope: 'rootfs', memory: true, destroysSource: false });
+// No arbitrary OCI image boot (curated base images only) and no volume surface.
+assert.equal(OCI_PARTICIPANTS.cubicle, undefined);
+assert.match(ociUnsupportedReason('cubicle', { artifacts: {} }) ?? '', /curated base images/);
+assert.equal(getVolumeAdapter('cubicle'), undefined);
 
 console.log('shared benchmark setup tests passed');
