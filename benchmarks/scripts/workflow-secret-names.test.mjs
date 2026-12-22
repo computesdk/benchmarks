@@ -74,15 +74,20 @@ test('a workflow reading one provider-vars.json kind declares only that kind', (
   assert.deepEqual(loaderNames(dynamic, all, kinds), ['AWS_SECRET_ACCESS_KEY', 'OPENAI_API_KEY']);
 });
 
-test('in fork mode, RUNTIME_API_KEY reaches only the runtime leg of the run step', () => {
-  for (const workflow of ['sandbox-dax-benchmarks.yml', 'sandbox-tti-benchmarks.yml']) {
+test('RUNTIME_API_KEY is blank in every other leg before any setup, install or template step', () => {
+  for (const [workflow, job] of [
+    ['sandbox-dax-benchmarks.yml', 'dax'],
+    ['sandbox-tti-benchmarks.yml', 'bench'],
+  ]) {
     const text = readFileSync(path.join(ROOT, '.github/workflows', workflow), 'utf8');
-    const line = text.split('\n').find((l) => l.includes('unset RUNTIME_API_KEY'));
-    assert.ok(line, `${workflow} unsets RUNTIME_API_KEY outside runtime's leg`);
-    for (const [provider, seen] of [['e2b', ''], ['runtime', 'runtime-key']]) {
-      const script = `${line.trim().replaceAll('${{ matrix.provider }}', provider)}; echo "\${RUNTIME_API_KEY-}"`;
-      const out = run(script, { NSC_AVAILABLE: '0', RUNTIME_API_KEY: 'runtime-key' });
-      assert.equal(out.trim(), seen, `${workflow} ${provider}`);
+    const body = text.slice(text.indexOf(`\n  ${job}:\n`));
+    const steps = body.slice(body.indexOf('    steps:')).split(/^ {6}- /m).slice(1);
+    const clear = steps.findIndex((step) => step.startsWith('name: Clear RUNTIME_API_KEY'));
+    assert.ok(clear > 0, `${workflow} clears RUNTIME_API_KEY`);
+    assert.match(steps[clear], /if: matrix\.provider != 'runtime'/);
+    assert.match(steps[clear], /echo "RUNTIME_API_KEY=" >> "\$GITHUB_ENV"/);
+    for (const step of steps.slice(0, clear)) {
+      assert.match(step, /^(uses: actions\/checkout@|name: Clear )/, `${workflow}: only the checkout and other clears run first`);
     }
   }
 });
