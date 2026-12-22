@@ -65,6 +65,7 @@ const SANDBOX_PROVIDERS = [
   'heaven',
   'kubi',
   'lithosbox',
+  'offbox',
   'offstage',
   'boxlite',
   'amber',
@@ -79,6 +80,7 @@ const SANDBOX_PROVIDERS = [
   'uno',
   'upstash',
   'vercel',
+  'cubicle',
 ] as const;
 
 // Browser-only providers — benchmarks/stealth/browser/concurrent-providers.ts (and the

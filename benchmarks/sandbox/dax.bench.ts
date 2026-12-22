@@ -233,6 +233,8 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   kubi:         { timeout: 900_000 },
   // LithosBox sizeClass xl is exactly 8 vCPU / 16 GiB. It sets no lifetime unless asked.
   lithosbox:    { sizeClass: 'xl', image: 'lithos/base-exact' },
+  // Offbox sizeClass xl is exactly 8 vCPU / 16 GiB; 15-minute TTL backstop.
+  offbox:       { sizeClass: 'xl', timeout: 900_000 },
   // Offstage has one fixed shape (a macOS user account on an Apple silicon Mac;
   // POST /v1/sandboxes takes no CPU/memory/disk fields). 15-minute default
   // lifetime is set explicitly as the build backstop.
@@ -283,6 +285,10 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // template, built on the provider side, so no pre-step build is needed. Keep the lifetime
   // raised above the default 5-minute TTL so the DAX build can finish.
   getrollouts:  { templateId: 'computesdk-8c16g', timeout: 900_000 },
+  // Cubicle sizeClass xl is its `large` Box: 8 vCPU / 16 GiB / 80 GiB disk
+  // (requires the team plan; payg allows md/lg). Paid Boxes have no fixed
+  // lifetime, so no TTL backstop is needed.
+  cubicle:      { sizeClass: 'xl' },
   // Tuist Linux xl is 8 vCPU guaranteed / 16 GiB (the sandbox boots with 16
   // burstable vCPUs). The adapter's default 2h lifetime is lowered to the
   // 15-minute build-deadline backstop (900s, above its 5-minute minimum).

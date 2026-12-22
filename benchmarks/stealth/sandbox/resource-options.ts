@@ -89,6 +89,8 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   kubi:         { timeout: 900_000 },
   // LithosBox sizeClass xl is exactly 8 vCPU / 16 GiB. It sets no lifetime unless asked.
   lithosbox:    { sizeClass: 'xl' },
+  // Offbox sizeClass xl is exactly 8 vCPU / 16 GiB; 15-minute TTL backstop.
+  offbox:       { sizeClass: 'xl', timeout: 900_000 },
   // Offstage has one fixed shape (a macOS user account on an Apple silicon Mac;
   // POST /v1/sandboxes takes no CPU/memory/disk fields). 15-minute default
   // lifetime is set explicitly as the build backstop.
@@ -128,6 +130,10 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // deadline still comes from getCiSandboxOptions' explicit timeout.
   // Sprites S2 sizes via config.max_cpus / max_ram_gb (default 8 vCPU / 8 GiB).
   sprites:      { config: { max_cpus: 8, max_ram_gb: 16 } },
+  // Cubicle sizeClass xl is its `large` Box: 8 vCPU / 16 GiB / 80 GiB disk
+  // (requires the team plan; payg allows md/lg). Paid Boxes have no fixed
+  // lifetime, so no TTL backstop is needed.
+  cubicle:      { ...PROVIDER_SIZE_OPTIONS.cubicle.xlarge },
 };
 
 export function getSandboxOptionsWithResources(providerName: string, baseOptions?: Record<string, any>): Record<string, any> {

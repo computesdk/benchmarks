@@ -13,6 +13,7 @@ import { cloudRun } from '@computesdk/gcp/cloud-run';
 // import { collimate } from '@computesdk/collimate';
 import { cloudflare } from '@computesdk/cloudflare';
 import { createosSandbox } from '@computesdk/createos-sandbox';
+import { cubicle } from '@computesdk/cubicle';
 import { daytona } from '@computesdk/daytona';
 import { daytonaSandboxOptions } from '../../sandbox/daytona-options.js';
 import { e2b } from '@computesdk/e2b';
@@ -51,6 +52,7 @@ import { pethost } from '@computesdk/pethost';
 import { heaven } from '@computesdk/heaven';
 import { kubi } from '@computesdk/kubi';
 import { lithosbox } from '@computesdk/lithosbox';
+import { offbox } from '@computesdk/offbox';
 import { offstage } from '@computesdk/offstage';
 import { boxlite } from '@computesdk/boxlite';
 import { amber } from '@computesdk/amber';
@@ -484,6 +486,17 @@ export const providers: ProviderConfig[] = [
     sandboxOptions: { runtime: 'vm', image: 'lithos/docker' },
   },
   {
+    name: 'offbox',
+    requiredEnvVars: ['OFFBOX_API_KEY'],
+    createCompute: () => offbox({
+      apiKey: process.env.OFFBOX_API_KEY!,
+      apiUrl: process.env.OFFBOX_API_URL,
+      project: process.env.OFFBOX_PROJECT,
+      image: process.env.OFFBOX_IMAGE,
+    }),
+    supportsCreateNameOption: true,
+  },
+  {
     name: 'offstage',
     requiredEnvVars: ['OFFSTAGE_API_KEY'],
     createCompute: () => offstage({ apiKey: process.env.OFFSTAGE_API_KEY! }),
@@ -572,6 +585,18 @@ export const providers: ProviderConfig[] = [
     requiredEnvVars: ['VERCEL_TOKEN', 'VERCEL_TEAM_ID', 'VERCEL_PROJECT_ID'],
     createCompute: () => vercel({ token: process.env.VERCEL_TOKEN!, teamId: process.env.VERCEL_TEAM_ID!, projectId: process.env.VERCEL_PROJECT_ID! }),
     sandboxOptions: { persistent: false },
+  },
+  {
+    // QEMU/KVM microVMs with memory-preserving pause/resume and rootfs+memory
+    // snapshots. No volume surface and no arbitrary OCI image boot (curated
+    // base images only); the default Box size is small (2 vCPU / 4 GiB).
+    name: 'cubicle',
+    requiredEnvVars: ['CUBICLE_API_KEY'],
+    createCompute: () => cubicle({
+      apiKey: process.env.CUBICLE_API_KEY!,
+      apiUrl: process.env.CUBICLE_API_URL,
+    }),
+    supportsCreateNameOption: true,
   },
 ];
 

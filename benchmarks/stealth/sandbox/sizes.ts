@@ -249,6 +249,8 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   // Kubi has one size, 4 vCPU / 8 GiB (market large, the adapter's default);
   // every other tier is unsupported.
   kubi: { small: null, medium: null, large: {}, xlarge: null },
+  // Offbox sizeClass sm/md/lg/xl are exactly 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  offbox: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // Offstage has one fixed Apple-silicon macOS shape (8+ vCPU / 16 GiB) and
   // accepts no sizeClass (no CPU/memory/disk create fields). It matches market
   // xlarge only; smaller tiers are unsupported because cpu.bench.ts normalizes
@@ -303,6 +305,10 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
   buildpulse: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // bead sizeClass sm/md/lg/xl is 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
   bead: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
+  // Cubicle's smallest Box size is small (2 vCPU / 4 GiB), so market small
+  // (1 vCPU / 2 GiB) is unsupported. sizeClass md/lg/xl map to medium/large/
+  // xlarge (2/4, 4/8, 8/16 vCPU/GiB); xl requires the team plan.
+  cubicle: { small: null, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
   // getrollouts is intentionally absent: it sizes only through per-account
   // `sizeTemplates` (one template built per sizeClass); none are configured, so
   // like kosa8 it has no tier mapping and runs its `base` template.

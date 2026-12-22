@@ -114,6 +114,7 @@ jobs:
           - heaven
           - kubi
           - lithosbox
+          - offbox
           - offstage
           - boxlite
           - amber
@@ -128,6 +129,15 @@ jobs:
           - uno
           - upstash
           - vercel
+          - bead
+          - buildpulse
+          - getrollouts
+          - inis
+          - kedge
+          - lizard
+          - maritime
+          - platinum
+          - cubicle
     steps:
       - uses: actions/checkout@v4
         if: env.SHOULD_RUN == 'true'
@@ -307,6 +317,7 @@ jobs:
             heaven) PROVIDER_KEYS='HEAVEN_API_KEY' ;;
             kubi) PROVIDER_KEYS='KUBI_API_KEY' ;;
             lithosbox) PROVIDER_KEYS='LITHOSBOX_API_KEY' ;;
+            offbox) PROVIDER_KEYS='OFFBOX_API_KEY|OFFBOX_API_URL|OFFBOX_IMAGE|OFFBOX_PROJECT|OFFBOX_TOKEN' ;;
             offstage) PROVIDER_KEYS='OFFSTAGE_API_KEY' ;;
             boxlite) PROVIDER_KEYS='BOXLITE_API_KEY' ;;
             amber) PROVIDER_KEYS='AMBER_API_KEY' ;;
@@ -321,6 +332,7 @@ jobs:
             uno) PROVIDER_KEYS='UNO_API_KEY' ;;
             upstash) PROVIDER_KEYS='UPSTASH_BOX_API_KEY' ;;
             vercel) PROVIDER_KEYS='VERCEL_TOKEN|VERCEL_TEAM_ID|VERCEL_PROJECT_ID' ;;
+            cubicle) PROVIDER_KEYS='CUBICLE_API_KEY|CUBICLE_API_URL' ;;
             *) PROVIDER_KEYS='' ;;
           esac
           if [ -n "$PROVIDER_KEYS" ]; then

@@ -151,6 +151,8 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   isorun: { mechanism: 'image', resolve: image() },
   // lithosbox's create() boots an OCI `image` ref directly.
   lithosbox: { mechanism: 'image', resolve: image() },
+  // offbox's create() boots an OCI `image` ref directly.
+  offbox: { mechanism: 'image', resolve: image() },
   microsandbox: { mechanism: 'image', resolve: image() },
   miosa: { mechanism: 'image', resolve: image() },
   // platinum's create() maps `image` to image.base_image (built in the org on
@@ -225,6 +227,7 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
 const UNSUPPORTED_REASONS: Record<string, string> = {
   luxor: "unsupported: luxor's image field only accepts refs in Luxor's own registry — no path imports an arbitrary OCI ref",
   tuist: "unsupported: tuist create takes a Tuist sandbox template name (templateId), not an OCI image ref — no path boots an arbitrary OCI image",
+  cubicle: "unsupported: cubicle's create() only boots its curated base images (debian-desktop, debian-cloud, omarchy-desktop, ubuntu-ci) — no path imports an arbitrary OCI ref",
 };
 
 /**

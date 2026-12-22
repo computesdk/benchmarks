@@ -115,6 +115,9 @@ importers:
       '@computesdk/createos-sandbox':
         specifier: ^0.1.51
         version: 0.1.51
+      '@computesdk/cubicle':
+        specifier: ^0.1.0
+        version: 0.1.0
       '@computesdk/daytona':
         specifier: ^1.7.89
         version: 1.7.89(@opentelemetry/api@1.10.0)(bufferutil@4.2.0)(utf-8-validate@6.0.6)
@@ -211,6 +214,9 @@ importers:
       '@computesdk/novita':
         specifier: ^0.0.40
         version: 0.0.40
+      '@computesdk/offbox':
+        specifier: ^0.1.0
+        version: 0.1.0
       '@computesdk/offstage':
         specifier: ^1.0.13
         version: 1.0.13
@@ -986,6 +992,9 @@ packages:
     resolution: {integrity: sha512-fwx5D6FsUXQZ/0QU1dCZ6a636DsI/OxednGom9ZiYE+uhkbabersCaFLCYiLxECKYjTTu0NZf/d1RnLTxe1Iyw==}
     engines: {node: '>=22'}
 
+  '@computesdk/cubicle@0.1.0':
+    resolution: {integrity: sha512-lP221bE3kcsjQU2qjbrtgxMSynG8XmIUveZO2kx61SKOfjPLdNJbRc/8e2fCAB4jKuyE+TZiUhgefkOkXW3RRA==}
+
   '@computesdk/daytona@1.7.89':
     resolution: {integrity: sha512-O7zQ5Ff5C5zDxEBXgb76Zx8fZ8O90h75yr7eUSAuaMcroNsLB+sY1OnHLt8FWe9OqPO2wjmPla87CqGYzMy17w==}
 
@@ -1091,6 +1100,10 @@ packages:
 
   '@computesdk/novita@0.0.40':
     resolution: {integrity: sha512-iZciwpDBWEm8Eq7I8JanKpwBlXDZAzLlRa1C4qbOqk0/RdsAw6pDWgXPNYQcN4J67HxPyO0U0toOZY1WHbJaYA==}
+    engines: {node: '>=20'}
+
+  '@computesdk/offbox@0.1.0':
+    resolution: {integrity: sha512-NhHdnfTqfBAkyQyHsebyF2tVwXVm6/BT+dvACBnhsqruw/r1Tkgqp9z9lW802JsPh1QKcPziOTGys7A1+IXAPw==}
     engines: {node: '>=20'}
 
   '@computesdk/offstage@1.0.13':
@@ -1241,6 +1254,10 @@ packages:
     resolution: {integrity: sha512-rjAn8L9KbAZrkwiB8m1qzDsLs74hkYmwwM2iSWuxTPVOTRm/EZw31smKbQqPU50AXqJC5eKKpEnA6Uf/swQOgQ==}
     peerDependencies:
       '@bufbuild/protobuf': ^2.7.0
+
+  '@cubicle-hq/sdk@0.5.1':
+    resolution: {integrity: sha512-wdMYD5Tf8wK1luUsj1oTm1XhdgTCbwZGgNTj9z+eOTeRQ552Co3S97ZOTGKqAqTu9tpWe9plsYclP9oGZQHQCg==}
+    engines: {node: '>=22'}
 
   '@daytona/analytics-api-client@0.234.1':
     resolution: {integrity: sha512-/TDpcKZMJ/+95QsTLCjrG2mFo42sxUnQ8M4C4626ew4AOksP414vVF2o2rYAnlcwRIcrMcW2vcw2TF7PIWH8GQ==}
@@ -7187,6 +7204,12 @@ snapshots:
       '@computesdk/provider': 2.1.43
       '@nodeops-createos/sandbox': 0.8.5
 
+  '@computesdk/cubicle@0.1.0':
+    dependencies:
+      '@computesdk/provider': 2.1.47
+      '@cubicle-hq/sdk': 0.5.1
+      computesdk: 4.2.0
+
   '@computesdk/daytona@1.7.89(@opentelemetry/api@1.10.0)(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
       '@computesdk/provider': 2.1.47
@@ -7406,6 +7429,11 @@ snapshots:
       '@computesdk/provider': 2.1.43
       computesdk: 4.1.37
       novita-sandbox: 2.1.6
+
+  '@computesdk/offbox@0.1.0':
+    dependencies:
+      '@computesdk/provider': 2.1.47
+      computesdk: 4.2.0
 
   '@computesdk/offstage@1.0.13':
     dependencies:
@@ -7648,6 +7676,8 @@ snapshots:
   '@connectrpc/connect@2.3.0(@bufbuild/protobuf@2.17.0)':
     dependencies:
       '@bufbuild/protobuf': 2.17.0
+
+  '@cubicle-hq/sdk@0.5.1': {}
 
   '@daytona/analytics-api-client@0.234.1':
     dependencies:
