@@ -24,6 +24,7 @@ import '../src/env.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ModalClient } from 'modal';
 import type { JsonObject } from '@benchsdk/client';
 import {
   defineBenchmarkConfig,
@@ -139,6 +140,32 @@ const rootCompute: Record<string, () => unknown> = {
 const participants: ProviderConfig[] = providers.map((p) =>
   rootCompute[p.name] ? { ...p, createCompute: rootCompute[p.name] } : p,
 );
+
+// Build in the runner's Modal workspace so the suite needs no prebuilt image ID.
+// Add Docker's static distribution and the tools for the functional FUSE mount probe.
+async function buildModalImage(): Promise<string> {
+  const client = new ModalClient();
+  try {
+    const app = await client.apps.fromName('computesdk-modal', { createIfMissing: true });
+    const image = await client.images.fromRegistry('node:22').dockerfileCommands([
+      'RUN apt-get update && apt-get install -y --no-install-recommends fuse3 fuse-overlayfs && rm -rf /var/lib/apt/lists/*',
+      'RUN curl -fsSL --retry 3 https://download.docker.com/linux/static/stable/x86_64/docker-29.10.2.tgz -o /tmp/docker.tgz' +
+        ' && echo "6813af07af22b513006ef8c5a06ce9de8e19342274fdd300999ebd11ef5501d9  /tmp/docker.tgz" | sha256sum -c -' +
+        ' && tar -xzf /tmp/docker.tgz --strip-components=1 -C /usr/local/bin && rm /tmp/docker.tgz',
+    ]).build(app);
+    return image.imageId;
+  } finally {
+    client.close();
+  }
+}
+
+let modalImageId: string | undefined;
+
+async function createSandbox(compute: Compute, p: ProviderConfig): Promise<PreflightSandbox> {
+  if (p.name !== 'modal') return compute.sandbox.create(p.sandboxOptions);
+  modalImageId ??= await buildModalImage();
+  return compute.sandbox.create({ ...p.sandboxOptions, templateId: modalImageId });
+}
 
 export const config = defineBenchmarkConfig({
   benchmarkSlug: process.env.BENCHMARK_SLUG ?? 'os-capabilities',
@@ -261,7 +288,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     await step('create', async () => {
       const createStart = performance.now();
       sandbox = await withTimeout(
-        compute.sandbox.create(p.sandboxOptions),
+        createSandbox(compute, p),
         createTimeout,
         'Sandbox creation timed out',
         (s) => s.destroy(),
