@@ -67,11 +67,10 @@ jobs:
             curl -fsSL https://get.namespace.so/cloud/install.sh | sh || true
           fi
           if command -v nsc >/dev/null 2>&1; then
-            . ./benchmarks/stealth/scripts/load-vault-secrets.sh '^(AGENT37_API_KEY|ARCHIL_API_KEY|ARCHIL_DISK_ID_SANDBOX|ARCHIL_REGION|ARKER_API_KEY|BEAM_TOKEN|BEAM_WORKSPACE_ID|BENCHMARKS_PLATFORM_API_KEY|BL_API_KEY|BL_WORKSPACE|BOAT_API_KEY|BOXLITE_API_KEY|AMBER_API_KEY|CODEWIRE_API_KEY|DIGITALOCEAN_ACCESS_TOKEN|INSTABOX_API_KEY|LUMICAGE_API_KEY|BRIQ_API_KEY|BUDDY_PROJECT|BUDDY_TOKEN|BUDDY_WORKSPACE|CLOUDFLARE_SANDBOX_URL|CLOUD_RUN_SANDBOX_SECRET|CLOUD_RUN_SANDBOX_URL|COLLIMATE_API_KEY|CREATEOS_SANDBOX_API_KEY|DAYTONA_API_KEY|E2B_API_KEY|FREESTYLE_API_KEY|GMN_TOKEN|ISORUN_API_KEY|KOSA8_API_KEY|LIGHTNING_API_KEY|LITHOSBOX_API_KEY|MIOSA_API_KEY|MODAL_TOKEN_ID|MODAL_TOKEN_SECRET|MOSAIC_API_TOKEN|MOSAIC_API_URL|MSB_API_KEY|NORTHFLANK_PROJECT_ID|NORTHFLANK_TOKEN|NOVITA_API_KEY|NSC_TOKEN|OFFSTAGE_API_KEY|OPENCOMPUTER_API_KEY|OPENCOMPUTER_API_URL|PROMIGENCE_API_KEY|QUILT_API_KEY|QUILT_BASE_URL|RAILWAY_API_TOKEN|RAILWAY_ENVIRONMENT_ID|RUNLOOP_API_KEY|RUN_CLOUD_API_KEY|SAIL_API_KEY|SANDBOX0_TOKEN|SANDBOX_API_KEY|SPRITES_TOKEN|STYNE_API_KEY|GROUNDBOX_API_KEY|HEAVEN_API_KEY|ORBLE_API_KEY|PETHOST_TOKEN|KUBI_API_KEY|TANGLE_API_KEY|SUPERSERVE_API_KEY|TENKI_API_KEY|TENSORLAKE_API_KEY|UNO_API_KEY|UPSTASH_BOX_API_KEY|VERCEL_PROJECT_ID|VERCEL_TEAM_ID|VERCEL_TOKEN|CSB_API_KEY|GRAVIXLAYER_API_KEY|PLATINUM_API_KEY|PLATINUM_API_URL|MARITIME_API_KEY|MARITIME_API_URL|LIZARD_API_KEY|LIZARD_API_URL|LIZARD_PROJECT_ID|KEDGE_API_KEY|KEDGE_API_URL|INIS_API_KEY|INIS_BASE_URL|INIS_NAME_PREFIX|GETROLLOUTS_API_KEY|GETROLLOUTS_DOMAIN|BUILDPULSE_API_KEY|BUILDPULSE_API_URL|BUILDPULSE_SANDBOX_REGION|BEAD_API_KEY|BEAD_DOMAIN)=' || true
+            . ./benchmarks/stealth/scripts/load-vault-secrets.sh '^(AGENT37_API_KEY|ARCHIL_API_KEY|ARCHIL_DISK_ID_SANDBOX|ARCHIL_REGION|ARKER_API_KEY|BEAM_TOKEN|BEAM_WORKSPACE_ID|BENCHMARKS_PLATFORM_API_KEY|BL_API_KEY|BL_WORKSPACE|BOAT_API_KEY|BOXLITE_API_KEY|AMBER_API_KEY|CODEWIRE_API_KEY|DIGITALOCEAN_ACCESS_TOKEN|INSTABOX_API_KEY|LUMICAGE_API_KEY|BRIQ_API_KEY|BUDDY_PROJECT|BUDDY_TOKEN|BUDDY_WORKSPACE|CLOUDFLARE_SANDBOX_URL|CLOUD_RUN_SANDBOX_SECRET|CLOUD_RUN_SANDBOX_URL|COLLIMATE_API_KEY|CREATEOS_SANDBOX_API_KEY|CUBICLE_API_KEY|CUBICLE_API_URL|DAYTONA_API_KEY|E2B_API_KEY|FREESTYLE_API_KEY|GMN_TOKEN|ISORUN_API_KEY|KOSA8_API_KEY|LIGHTNING_API_KEY|LITHOSBOX_API_KEY|MIOSA_API_KEY|MODAL_TOKEN_ID|MODAL_TOKEN_SECRET|MOSAIC_API_TOKEN|MOSAIC_API_URL|MSB_API_KEY|NORTHFLANK_PROJECT_ID|NORTHFLANK_TOKEN|NOVITA_API_KEY|NSC_TOKEN|OFFSTAGE_API_KEY|OPENCOMPUTER_API_KEY|OPENCOMPUTER_API_URL|PROMIGENCE_API_KEY|QUILT_API_KEY|QUILT_BASE_URL|RAILWAY_API_TOKEN|RAILWAY_ENVIRONMENT_ID|RUNLOOP_API_KEY|RUN_CLOUD_API_KEY|SAIL_API_KEY|SANDBOX0_TOKEN|SANDBOX_API_KEY|SPRITES_TOKEN|STYNE_API_KEY|GROUNDBOX_API_KEY|HEAVEN_API_KEY|ORBLE_API_KEY|PETHOST_TOKEN|KUBI_API_KEY|TANGLE_API_KEY|SUPERSERVE_API_KEY|TENKI_API_KEY|TENSORLAKE_API_KEY|UNO_API_KEY|UPSTASH_BOX_API_KEY|VERCEL_PROJECT_ID|VERCEL_TEAM_ID|VERCEL_TOKEN|CSB_API_KEY|GRAVIXLAYER_API_KEY|PLATINUM_API_KEY|PLATINUM_API_URL|MARITIME_API_KEY|MARITIME_API_URL|LIZARD_API_KEY|LIZARD_API_URL|LIZARD_PROJECT_ID|KEDGE_API_KEY|KEDGE_API_URL|INIS_API_KEY|INIS_BASE_URL|INIS_NAME_PREFIX|GETROLLOUTS_API_KEY|GETROLLOUTS_DOMAIN|BUILDPULSE_API_KEY|BUILDPULSE_API_URL|BUILDPULSE_SANDBOX_REGION|BEAD_API_KEY|BEAD_DOMAIN)=' || true
             if [ -n "${ARCHIL_DISK_ID_SANDBOX:-}" ]; then export ARCHIL_DISK_ID="$ARCHIL_DISK_ID_SANDBOX"; fi
           fi
-          # This job runs every configured provider except cubicle (which has
-          # its own isolated step below); prepare Daytona when enabled.
+          # This job runs every configured provider; prepare Daytona when enabled.
           # A failed prepare must not cost the other providers their slot.
           if [ -n "${DAYTONA_API_KEY:-}" ]; then
             pnpm exec tsx benchmarks/scripts/prepare-daytona-image.ts \
@@ -88,39 +87,3 @@ jobs:
           fi
           "${CMD[@]}"
 
-      # A separate step runs in its own shell process, so cubicle credentials
-      # never enter the all-provider process above. This reuses the install and
-      # package build and avoids an extra every-minute runner (the separate job
-      # added ~1,440 runners/day). The all-provider step finishes in seconds
-      # (platform's latest run: 57 participants spanned ~6.5s), leaving ample
-      # room in the shared 5-minute job timeout.
-      - name: Run Sandbox Reliability benchmark (Cubicle)
-        if: ${{ !cancelled() }}
-        env:
-          NSC_TOKEN: ${{ secrets.NSC_TOKEN }}
-          BENCHMARKS_PLATFORM_URL: https://platform.computesdk.com
-          BENCHMARKS_PLATFORM_API_KEY: ${{ secrets.BENCHMARKS_PLATFORM_API_KEY }}
-        run: |
-          # The platform seeds /var/run/nsc on namespace runners; on any
-          # other driver seed the injected token so nsc can load the vault.
-          if [ -n "${NSC_TOKEN:-}" ] && [ ! -f /var/run/nsc/token.json ]; then
-            mkdir -p /var/run/nsc
-            case "$NSC_TOKEN" in
-              \{*) printf '%s\n' "$NSC_TOKEN" > /var/run/nsc/token.json ;;
-              *) printf '{"bearer_token":"%s"}\n' "$NSC_TOKEN" > /var/run/nsc/token.json ;;
-            esac
-            chmod 600 /var/run/nsc/token.json
-          fi
-          export PATH="$HOME/.local/bin:$HOME/.ns/bin:$PATH"
-          if ! command -v nsc >/dev/null 2>&1; then
-            curl -fsSL https://get.namespace.so/cloud/install.sh | sh || true
-          fi
-          if command -v nsc >/dev/null 2>&1; then
-            . ./benchmarks/stealth/scripts/load-vault-secrets.sh '^(BENCHMARKS_PLATFORM_API_KEY|NSC_TOKEN|CUBICLE_API_KEY|CUBICLE_API_URL)=' || true
-          fi
-          SCHEDULED_FOR="${COMPUTESDK_SCHEDULED_FOR:-}"
-          CMD=(pnpm bench:stealth benchmarks/stealth/sandbox/sandbox-reliability.bench.ts --provider cubicle --run-key "${COMPUTESDK_RUN_ID:-$GITHUB_RUN_ID}")
-          if [ -n "$SCHEDULED_FOR" ]; then
-            CMD+=(--scheduled-for "$SCHEDULED_FOR")
-          fi
-          "${CMD[@]}"

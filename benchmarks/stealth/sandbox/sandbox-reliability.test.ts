@@ -23,11 +23,6 @@ assert.equal(
   'no roster entry may be marked manualOnly: that would silently deselect it',
 );
 assert.deepEqual(config.participants, providers);
-assert.deepEqual(
-  config.defaultProviders,
-  providers.filter((provider) => provider.name !== 'cubicle').map((provider) => provider.name),
-  'cubicle runs only in its isolated --provider cubicle process',
-);
 assert.equal(config.concurrency, config.participants.length);
 
 function fixture(options: {
