@@ -151,6 +151,12 @@ jobs:
       throughput_iterations: ${{ steps.matrix.outputs.throughput_iterations }}
     steps:
       - uses: actions/checkout@v4
+      # This discovery job never needs cubicle's credentials. Blank them before
+      # setup/install so a fork-mode job env does not expose them to build code.
+      - name: Clear CUBICLE credentials (non-cubicle job)
+        run: |
+          echo "CUBICLE_API_KEY=" >> "$GITHUB_ENV"
+          echo "CUBICLE_API_URL=" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: package.json
@@ -231,6 +237,15 @@ jobs:
       matrix: ${{ fromJSON(needs.matrix.outputs.include) }}
     steps:
       - uses: actions/checkout@v4
+      # The workflow-wide `# computesdk:secrets=` declaration exports every
+      # declared key into a fork-mode job's process.env before any step runs.
+      # Blank cubicle's credentials on non-cubicle legs before setup/install/
+      # build can observe them; the cubicle leg still gets them from its vault.
+      - name: Clear CUBICLE credentials on non-cubicle legs
+        if: matrix.provider != 'cubicle'
+        run: |
+          echo "CUBICLE_API_KEY=" >> "$GITHUB_ENV"
+          echo "CUBICLE_API_URL=" >> "$GITHUB_ENV"
       - name: Build vault key list from OSS provider manifest
         run: |
           case "${{ matrix.kind }}" in

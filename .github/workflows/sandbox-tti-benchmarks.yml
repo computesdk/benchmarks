@@ -190,6 +190,15 @@ jobs:
         provider: ${{ fromJSON(needs.providers.outputs.list) }}
     steps:
       - uses: actions/checkout@v4
+      # The workflow-wide `# computesdk:secrets=` declaration exports every
+      # declared key into a fork-mode job's process.env before any step runs.
+      # Blank cubicle's credentials on non-cubicle legs before setup/install/
+      # build can observe them; the cubicle leg still gets them from its vault.
+      - name: Clear CUBICLE credentials on non-cubicle legs
+        if: matrix.provider != 'cubicle'
+        run: |
+          echo "CUBICLE_API_KEY=" >> "$GITHUB_ENV"
+          echo "CUBICLE_API_URL=" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

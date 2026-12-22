@@ -39,6 +39,15 @@ import { sandboxId } from '../src/util/sandbox-id.js';
 // `requiredEnvVars` check and reports nothing rather than failing.
 const participants = providers;
 
+// Cubicle's credential is loaded only in its own process, so the reliability
+// workflow runs it with an explicit `--provider cubicle` leg. Exclude it from
+// the default all-provider selection to avoid a duplicate slot; explicit
+// `--provider cubicle` still selects it from the roster above.
+const isolatedProviders = new Set(['cubicle']);
+const defaultProviders = participants
+  .filter((participant) => !isolatedProviders.has(participant.name))
+  .map((participant) => participant.name);
+
 // A small, real unit of work inside the measured sandbox: write 1 MiB, hash
 // it twice, require identical digests, clean up. Any step failing exits
 // non-zero and fails the probe. Echoes the digest so the timeline shows the
@@ -102,6 +111,7 @@ export const config = defineBenchmarkConfig<ProviderConfig>({
   groupBy: 'round',
   concurrency: participants.length,
   participants,
+  defaultProviders,
   display: {
     metrics: [
       { key: 'createMs', label: 'Create', unit: 'ms', direction: 'lower-better' },
