@@ -307,7 +307,13 @@ export async function resolveSnapshotDir(
 ): Promise<{ dir: string; source: SnapshotDirSource }> {
   const excludes = snapshotExcludes(compute);
   const ok = (dir: string | undefined): dir is string => !!dir && dir.startsWith('/') && !isExcludedDir(dir, excludes);
-  const declared = snapshotCapabilities(compute)?.path;
+  const caps = snapshotCapabilities(compute);
+  const declared = caps?.path;
+  // A volume rooted at the command working directory can move on restore
+  // (Offstage assigns a new sandbox ID). Keep file API paths relative.
+  if (caps?.scope === 'volume' && declared === '.' && !isExcludedDir('.', excludes)) {
+    return { dir: '.', source: 'capability' };
+  }
   if (declared && ok(declared)) return { dir: stripSlash(declared), source: 'capability' };
   if (snapshotWorkdir !== undefined) {
     const dir = posix.normalize(snapshotWorkdir);
