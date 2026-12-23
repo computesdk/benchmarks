@@ -211,6 +211,13 @@ jobs:
       - name: Clear RUNTIME_API_KEY on non-runtime legs
         if: matrix.provider != 'runtime'
         run: echo "RUNTIME_API_KEY=" >> "$GITHUB_ENV"
+      # The same for floo: its credentials are blank from here on in every other leg.
+      - name: Clear FLOO credentials on non-floo legs
+        if: matrix.provider != 'floo'
+        run: |
+          echo "FLOO_API_KEY=" >> "$GITHUB_ENV"
+          echo "FLOO_API_URL=" >> "$GITHUB_ENV"
+          echo "FLOO_ORG_ID=" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

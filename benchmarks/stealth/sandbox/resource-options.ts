@@ -142,9 +142,10 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // ladder tier; 8 vCPUs match). It has no lifetime/timeout field to set.
   pcplace:      { ...PROVIDER_SIZE_OPTIONS.pcplace.xlarge },
   // floo's fixed sizes are 1/512, 2/2048, 4/4096 and 8/16384 (vCPU/MiB): only
-  // market xlarge is met, using native cpu + memoryMiB. 15-minute timeout
-  // matches the adapter default (persistent sandboxes live 24h on paid plans).
-  floo:         { ...PROVIDER_SIZE_OPTIONS.floo.xlarge, timeout: 900_000 },
+  // market xlarge is met, using native cpu + memoryMiB. A persistent sandbox
+  // lives floo's full 24h regardless of `timeout`, so opt out of persistence;
+  // non-persistent makes the 15-minute timeout a real TTL backstop.
+  floo:         { ...PROVIDER_SIZE_OPTIONS.floo.xlarge, timeout: 900_000, experimentalPersistent: false },
 };
 
 export function getSandboxOptionsWithResources(providerName: string, baseOptions?: Record<string, any>): Record<string, any> {

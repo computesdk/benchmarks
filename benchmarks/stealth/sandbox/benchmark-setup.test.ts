@@ -471,7 +471,7 @@ assert.deepEqual(getSandboxOptionsWithResources('floo', { image: 'node:22' }, 'x
   cpu: 8,
   memoryMiB: 16384,
 });
-assert.deepEqual(getCiSandboxOptions('floo', {}, lease), { cpu: 8, memoryMiB: 16384, timeout: lease });
+assert.deepEqual(getCiSandboxOptions('floo', {}, lease), { cpu: 8, memoryMiB: 16384, timeout: lease, experimentalPersistent: false });
 assert.deepEqual(getCiSandboxOptions('floo', { timeout: 600_000 }, 240_000, 'deadline'), { timeout: 240_000 });
 const flooCompute = floo({ apiKey: 'fixture' });
 assert.deepEqual(flooCompute.sandbox.pause, {

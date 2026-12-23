@@ -162,6 +162,13 @@ jobs:
           echo "CUBICLE_API_URL=" >> "$GITHUB_ENV"
       - name: Clear RUNTIME_API_KEY (non-runtime job)
         run: echo "RUNTIME_API_KEY=" >> "$GITHUB_ENV"
+      # This discovery job never needs floo's credentials either; blank them
+      # before setup/install so a fork-mode job env does not expose them.
+      - name: Clear FLOO credentials (non-floo job)
+        run: |
+          echo "FLOO_API_KEY=" >> "$GITHUB_ENV"
+          echo "FLOO_API_URL=" >> "$GITHUB_ENV"
+          echo "FLOO_ORG_ID=" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: package.json
@@ -254,6 +261,13 @@ jobs:
       - name: Clear RUNTIME_API_KEY on non-runtime legs
         if: matrix.provider != 'runtime'
         run: echo "RUNTIME_API_KEY=" >> "$GITHUB_ENV"
+      # The same for floo: its credentials are blank from here on in every other leg.
+      - name: Clear FLOO credentials on non-floo legs
+        if: matrix.provider != 'floo'
+        run: |
+          echo "FLOO_API_KEY=" >> "$GITHUB_ENV"
+          echo "FLOO_API_URL=" >> "$GITHUB_ENV"
+          echo "FLOO_ORG_ID=" >> "$GITHUB_ENV"
       - name: Build vault key list from OSS provider manifest
         run: |
           case "${{ matrix.kind }}" in
