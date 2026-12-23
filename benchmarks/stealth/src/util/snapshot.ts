@@ -190,11 +190,15 @@ const DAYTONA_RESTORE_KEYS = new Set([
 export function buildRestoreOptions(
   sandboxOptions: Record<string, any> | undefined,
   snapshotId: string,
-  providerName?: string,
+  providerName: string,
+  restoreTimeoutMs: number,
 ): Record<string, any> {
   const restoreOptions: Record<string, any> = { ...sandboxOptions, snapshotId };
   delete restoreOptions.templateId;
   delete restoreOptions.image;
+  // A caller AbortSignal lets the SDK reject before cleanup completes. Offstage's
+  // own deadline keeps the restore tracked by drainLateCleanups until deletion.
+  if (providerName === 'offstage') restoreOptions.restoreTimeoutMs = restoreTimeoutMs;
   if (providerName === 'daytona') {
     // v2 restores the captured resources, environment, CPU family and mounts.
     // Passing the source's create-only options causes SNAPSHOT_CREATE_KEYS to reject.
