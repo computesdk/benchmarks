@@ -648,6 +648,11 @@ export function lithosboxDefaultSandbox(p: ProviderConfig): ProviderConfig {
   return p.name === 'lithosbox' ? { ...p, sandboxOptions: undefined } : p;
 }
 
+/** Selects the LithosBox image for a benchmark. Other providers are unchanged. */
+export function lithosboxImage(image: string, runtime?: 'vm'): (p: ProviderConfig) => ProviderConfig {
+  return (p) => (p.name === 'lithosbox' ? { ...p, sandboxOptions: runtime ? { runtime, image } : { image } } : p);
+}
+
 /**
  * Runtime's Max sandbox for the filesystem benches (fs-io, rootfs, volumes):
  * the default box's 2 vCPUs in Runtime's `max` cpu class, its fastest vCPUs
