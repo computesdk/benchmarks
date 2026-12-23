@@ -42,6 +42,7 @@ import { maritime } from '@computesdk/maritime';
 import { mosaic } from '@computesdk/mosaic';
 import { novita } from '@computesdk/novita';
 import { runloop } from '@computesdk/runloop';
+import { luxor } from '@computesdk/tenki';
 import { ConflictError, Template as SuperserveTemplate } from '@superserve/sdk';
 import { CorevelosClient, Templates, type TemplateBuildStatus } from 'corevelos';
 import { Template } from 'e2b';
@@ -350,6 +351,16 @@ const MATERIALIZERS: Record<string, () => Promise<{ ref: string; note?: string }
       fromImage: REFERENCE_IMAGE,
     } as any);
     return { ref: t.id };
+  },
+  async luxor() {
+    needEnv('TENKI_API_KEY');
+    const template = await luxor({ apiKey: process.env.TENKI_API_KEY! }).template.create({
+      name: ARTIFACT_NAME,
+      image: REFERENCE_IMAGE,
+      replaceExisting: true,
+    });
+    const digest = template.containerImageDigest;
+    return { ref: template.imageRef, note: digest ? `built from ${REFERENCE_IMAGE}@${digest}` : undefined };
   },
   async runloop() {
     needEnv('RUNLOOP_API_KEY');

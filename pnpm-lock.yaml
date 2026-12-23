@@ -287,8 +287,8 @@ importers:
         specifier: ^1.1.30
         version: 1.1.30(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))
       '@computesdk/tenki':
-        specifier: ^0.1.55
-        version: 0.1.55(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+        specifier: ^0.1.56
+        version: 0.1.56(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@computesdk/tensorlake':
         specifier: ^0.1.61
         version: 0.1.61(bufferutil@4.2.0)(utf-8-validate@6.0.6)
@@ -331,9 +331,6 @@ importers:
       '@superserve/sdk':
         specifier: ^0.13.0
         version: 0.13.0
-      '@tenkicloud/sandbox':
-        specifier: ^1.14.0
-        version: 1.14.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@tigrisdata/storage':
         specifier: ^3.29.0
         version: 3.29.0
@@ -1198,8 +1195,8 @@ packages:
     resolution: {integrity: sha512-4m+R9tDGmdIxWpaQGrfsxAunLEjFevlnfDl87kGb5FLytkYkSkb4KfppS/QPPUlmHpKfjDiODxnHikpUt05NJg==}
     engines: {node: '>=20.19.0'}
 
-  '@computesdk/tenki@0.1.55':
-    resolution: {integrity: sha512-5EhimhVGYWh3pbsuvBj64jsxCpEtPVT6ic248/EQyIOI7oaja3keB6LJh3YSmVUuE/N/9FRB2sEf+KPA9OoV7g==}
+  '@computesdk/tenki@0.1.56':
+    resolution: {integrity: sha512-SedKKnV43kuca0rb8gsfyzLfarIj0sZhUOlVWbOm1Xr9I/3sMR4WKitqucbXOu1gd4Q7aYuGSaW+bb7RiilUFQ==}
     engines: {node: '>=22'}
 
   '@computesdk/tensorlake@0.1.61':
@@ -2878,10 +2875,6 @@ packages:
         optional: true
       viem:
         optional: true
-
-  '@tenkicloud/sandbox@1.14.0':
-    resolution: {integrity: sha512-LZMLAIESuuXQY0lc1uo2qxpIEyLP7YMNES2waIslqFHvSC4M3pddZo1tnoBSAvKCF66n5DlmcptUzxaK8IOHhA==}
-    engines: {node: '>=22'}
 
   '@tensorlakeai/native-darwin-arm64@0.5.165':
     resolution: {integrity: sha512-XeOmn0uCc0lJYWpndMMsHp9T5zxGnbJOdKX9Q67oDDyq1APII7u83dQKl6Qmkkn0qYkmSCP/qS72vdvT1crjOg==}
@@ -7619,7 +7612,7 @@ snapshots:
       - openai
       - viem
 
-  '@computesdk/tenki@0.1.55(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+  '@computesdk/tenki@0.1.56(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
       '@computesdk/provider': 2.1.47
       '@luxorai/sandbox': 1.14.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
@@ -9271,16 +9264,6 @@ snapshots:
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
       undici: 8.14.0
-
-  '@tenkicloud/sandbox@1.14.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
-    dependencies:
-      '@bufbuild/protobuf': 2.12.1
-      '@connectrpc/connect': 2.1.2(@bufbuild/protobuf@2.12.1)
-      '@connectrpc/connect-node': 2.1.2(@bufbuild/protobuf@2.12.1)(@connectrpc/connect@2.1.2(@bufbuild/protobuf@2.12.1))
-      ws: 8.23.1(bufferutil@4.2.0)(utf-8-validate@6.0.6)
-    transitivePeerDependencies:
-      - bufferutil
-      - utf-8-validate
 
   '@tensorlakeai/native-darwin-arm64@0.5.165':
     optional: true
