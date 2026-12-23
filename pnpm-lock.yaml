@@ -284,8 +284,8 @@ importers:
         specifier: ^0.3.9
         version: 0.3.9
       '@computesdk/tangle':
-        specifier: ^1.1.30
-        version: 1.1.30(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))
+        specifier: ^1.2.0
+        version: 1.2.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))
       '@computesdk/tenki':
         specifier: ^0.1.56
         version: 0.1.56(bufferutil@4.2.0)(utf-8-validate@6.0.6)
@@ -1191,8 +1191,8 @@ packages:
   '@computesdk/superserve@0.3.9':
     resolution: {integrity: sha512-JDsSdN4XmsMKSjy6u/vJNc9nIDFbUveYs9B9iFdNUmrx2JlrJo97SfAR4uEGoEzwElye0kfYJIldbneunKVcmg==}
 
-  '@computesdk/tangle@1.1.30':
-    resolution: {integrity: sha512-4m+R9tDGmdIxWpaQGrfsxAunLEjFevlnfDl87kGb5FLytkYkSkb4KfppS/QPPUlmHpKfjDiODxnHikpUt05NJg==}
+  '@computesdk/tangle@1.2.0':
+    resolution: {integrity: sha512-Rs3voJ2iyF6gkhMx4t2ZUP+E/R9vDFizq4M/kqN+ws9Lty+ExPP+OjJMcN/iNkfFVpefzEYdPoOypQ9SUb3Enw==}
     engines: {node: '>=20.19.0'}
 
   '@computesdk/tenki@0.1.56':
@@ -7600,7 +7600,7 @@ snapshots:
       '@superserve/sdk': 0.13.0
       computesdk: 4.2.0
 
-  '@computesdk/tangle@1.1.30(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))':
+  '@computesdk/tangle@1.2.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))':
     dependencies:
       '@computesdk/provider': 2.1.47
       '@tangle-network/sandbox': 1.0.1139(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))
