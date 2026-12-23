@@ -138,6 +138,7 @@ jobs:
           - runtime
           - corevelos
           - pcplace
+          - floo
     steps:
       - uses: actions/checkout@v4
         if: env.SHOULD_RUN == 'true'
@@ -264,6 +265,7 @@ jobs:
             runtime) PROVIDER_KEYS='RUNTIME_API_KEY' ;;
             corevelos) PROVIDER_KEYS='COREVELOS_API_KEY|COREVELOS_API_URL' ;;
             pcplace) PROVIDER_KEYS='PCPLACE_API_KEY|PCPLACE_API_URL' ;;
+            floo) PROVIDER_KEYS='FLOO_API_KEY|FLOO_API_URL|FLOO_ORG_ID' ;;
             *) PROVIDER_KEYS='' ;;
           esac
           if [ -n "$PROVIDER_KEYS" ]; then

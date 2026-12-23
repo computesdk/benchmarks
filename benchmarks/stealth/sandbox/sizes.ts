@@ -333,6 +333,15 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
     large: { sizeClass: 'lg' },
     xlarge: { sizeClass: 'xl' },
   },
+  // floo's fixed sizes are 1/512, 2/2048, 4/4096 and 8/16384 (vCPU/MiB). None
+  // of its smaller tiers meets the RAM floor of market small (1/2), medium
+  // (2/4) or large (4/8); only xlarge (8/16) matches.
+  floo: {
+    small: null,
+    medium: null,
+    large: null,
+    xlarge: { cpu: 8, memoryMiB: 16384 },
+  },
   // getrollouts is intentionally absent: it sizes only through per-account
   // `sizeTemplates` (one template built per sizeClass); none are configured, so
   // like kosa8 it has no tier mapping and runs its `base` template.

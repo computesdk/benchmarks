@@ -18,6 +18,7 @@ import { amber, AmberClient, AmberSandbox, amberProviderTestHooks } from '@compu
 import { cubicle, CUBICLE_SIZE_SHAPES, cubicleMetadata } from '@computesdk/cubicle';
 import { corevelos, corevelosMetadata } from '@computesdk/corevelos';
 import { pcplace, PCPLACE_SIZE_TYPES, pcplaceMetadata } from '@computesdk/pcplace';
+import { floo } from '@computesdk/floo';
 
 const lease = 3_600_000;
 const base = { timeout: 600_000, hardTtl: 900, templateId: 'custom' };
@@ -438,5 +439,87 @@ const pcplaceOci = resolveOciParticipants(stealthProviders, {}).find((p) => p.na
 assert.deepEqual(pcplaceOci.requiredEnvVars, ['PCPLACE_API_KEY']);
 assert.equal('sandboxOptions' in pcplaceOci, false);
 assert.equal(getVolumeAdapter('pcplace'), undefined);
+
+// floo: persistent Firecracker microVMs. Required FLOO_API_KEY plus optional
+// FLOO_API_URL and FLOO_ORG_ID; its fixed sizes 1/512, 2/2048, 4/4096 and
+// 8/16384 (vCPU/MiB) leave only market xlarge supported (small/medium/large
+// have no tier meeting their RAM floor). Persistent sandboxes live 24h on paid
+// plans; pause/resume keeps memory, snapshots are memory snapshots, create
+// accepts an OCI registry image directly, and volumes mount at create.
+for (const registry of [publicProviders, stealthProviders, reliabilityProviders]) {
+  const flooProvider = registry.find((p) => p.name === 'floo')!;
+  assert.ok(flooProvider, 'floo must be registered');
+  assert.deepEqual(flooProvider.requiredEnvVars, ['FLOO_API_KEY']);
+  assert.equal(flooProvider.sandboxOptions, undefined);
+  assert.equal(flooProvider.manualOnly, undefined);
+}
+for (const registry of [stealthProviders, reliabilityProviders]) {
+  assert.equal(registry.find((p) => p.name === 'floo')!.supportsCreateNameOption, true);
+}
+assert.deepEqual(compositeProviders.find((p) => p.name === 'floo')?.categories, ['sandbox']);
+assert.deepEqual(PROVIDER_SIZE_OPTIONS.floo, {
+  small: null,
+  medium: null,
+  large: null,
+  xlarge: { cpu: 8, memoryMiB: 16384 },
+});
+assert.equal(getSandboxOptionsWithResources('floo', undefined, 'small'), undefined);
+assert.equal(getSandboxOptionsWithResources('floo', { image: 'node:22' }, 'medium'), undefined);
+assert.equal(getSandboxOptionsWithResources('floo', {}, 'large'), undefined);
+assert.deepEqual(getSandboxOptionsWithResources('floo', { image: 'node:22' }, 'xlarge'), {
+  image: 'node:22',
+  cpu: 8,
+  memoryMiB: 16384,
+});
+assert.deepEqual(getCiSandboxOptions('floo', {}, lease), { cpu: 8, memoryMiB: 16384, timeout: lease, experimentalPersistent: false });
+assert.deepEqual(getCiSandboxOptions('floo', { timeout: 600_000 }, 240_000, 'deadline'), { timeout: 240_000 });
+const flooCompute = floo({ apiKey: 'fixture' });
+assert.deepEqual(flooCompute.sandbox.pause, {
+  memory: true,
+  createOptions: { persistent: true },
+});
+assert.deepEqual(flooCompute.sandbox.lifetime, {
+  maxMs: 3_600_000,
+  maxMsByPlan: {
+    starter: 3_600_000,
+    pro: 86_400_000,
+    team: 86_400_000,
+    enterprise: 86_400_000,
+  },
+  extendable: false,
+});
+assert.deepEqual(flooCompute.sandbox.commandLimit, { unknown: true });
+assert.deepEqual(flooCompute.snapshot?.capabilities, {
+  scope: 'rootfs',
+  memory: true,
+  source: 'kept',
+  destroysSource: false,
+  fork: true,
+  createOptions: { experimentalEnableSnapshot: true },
+});
+assert.equal(flooCompute.template, undefined);
+assert.equal(typeof flooCompute.volume?.create, 'function');
+assert.equal(typeof flooCompute.volume?.get, 'function');
+assert.equal(typeof flooCompute.volume?.delete, 'function');
+for (const sizeClass of ['xs', 'sm', 'md', 'lg']) {
+  assert.equal(flooCompute.sizes.resolve(sizeClass).status, 'unsupported', `${sizeClass} has no floo tier`);
+}
+const flooXl = flooCompute.sizes.resolve('xl');
+assert.equal(flooXl.status, 'supported');
+assert.deepEqual(flooXl.resolved, { vcpus: 8, memoryMiB: 16384, diskMiB: 32768 });
+assert.deepEqual(flooXl.nativeOptions, { cpu: 8, memoryMiB: 16384 });
+assert.equal(OCI_PARTICIPANTS.floo.mechanism, 'image');
+assert.deepEqual(OCI_PARTICIPANTS.floo.resolve({ artifacts: {} }), {
+  sandboxOptions: { image: REFERENCE_IMAGE },
+  imageRef: REFERENCE_IMAGE,
+});
+assert.equal(ociUnsupportedReason('floo', {}), undefined);
+const flooOci = resolveOciParticipants(stealthProviders, {}).find((p) => p.name === 'floo')!;
+assert.deepEqual(flooOci.requiredEnvVars, ['FLOO_API_KEY']);
+assert.deepEqual(flooOci.sandboxOptions, { image: REFERENCE_IMAGE });
+const flooVolumes = getVolumeAdapter('floo');
+assert.ok(flooVolumes, 'floo exposes create-time volumes from the unified surface');
+assert.equal(flooVolumes.mountStyle, 'create');
+assert.equal(flooVolumes.storageClass, 'unknown');
 
 console.log('shared benchmark setup tests passed');

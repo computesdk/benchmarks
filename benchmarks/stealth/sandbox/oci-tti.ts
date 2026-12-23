@@ -154,6 +154,9 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   lithosbox: { mechanism: 'image', resolve: image() },
   // offbox's create() boots an OCI `image` ref directly.
   offbox: { mechanism: 'image', resolve: image() },
+  // floo's create() boots an OCI registry `image` ref directly (image id and
+  // templateId are accepted too; the default image is node:22).
+  floo: { mechanism: 'image', resolve: image() },
   microsandbox: { mechanism: 'image', resolve: image() },
   miosa: { mechanism: 'image', resolve: image() },
   // platinum's create() maps `image` to image.base_image (built in the org on

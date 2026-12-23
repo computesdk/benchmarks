@@ -10,12 +10,12 @@ name: Sandbox TTI Benchmark
 # computesdk:secrets=BUILDPULSE_SANDBOX_REGION, CLOUDFLARE_SANDBOX_URL, CLOUD_RUN_SANDBOX_SECRET, CLOUD_RUN_SANDBOX_URL
 # computesdk:secrets=CODEWIRE_API_KEY, COREVELOS_API_KEY, COREVELOS_API_URL, CREATEOS_SANDBOX_API_KEY, CSB_API_KEY
 # computesdk:secrets=CUBICLE_API_KEY, CUBICLE_API_URL, DAYTONA_API_KEY, DECLAW_API_KEY, DIGITALOCEAN_ACCESS_TOKEN
-# computesdk:secrets=E2B_API_KEY, FREESTYLE_API_KEY, GETROLLOUTS_API_KEY, GETROLLOUTS_DOMAIN, GMN_API_HOST, GMN_TOKEN
-# computesdk:secrets=GRAVIXLAYER_API_KEY, GROUNDBOX_API_KEY, HEAVEN_API_KEY, INIS_API_KEY, INIS_BASE_URL
-# computesdk:secrets=INIS_NAME_PREFIX, INSTABOX_API_KEY, ISORUN_API_KEY, KEDGE_API_KEY, KEDGE_API_URL, KOSA8_API_KEY
-# computesdk:secrets=KUBI_API_KEY, LIGHTNING_API_KEY, LITHOSBOX_API_KEY, LIZARD_API_KEY, LIZARD_API_URL
-# computesdk:secrets=LIZARD_PROJECT_ID, LUMICAGE_API_KEY, MARITIME_API_KEY, MARITIME_API_URL, MIOSA_API_KEY
-# computesdk:secrets=MODAL_TOKEN_ID, MODAL_TOKEN_SECRET, MOSAIC_API_TOKEN, MOSAIC_API_URL, MSB_API_KEY
+# computesdk:secrets=E2B_API_KEY, FLOO_API_KEY, FLOO_API_URL, FLOO_ORG_ID, FREESTYLE_API_KEY, GETROLLOUTS_API_KEY
+# computesdk:secrets=GETROLLOUTS_DOMAIN, GMN_API_HOST, GMN_TOKEN, GRAVIXLAYER_API_KEY, GROUNDBOX_API_KEY, HEAVEN_API_KEY
+# computesdk:secrets=INIS_API_KEY, INIS_BASE_URL, INIS_NAME_PREFIX, INSTABOX_API_KEY, ISORUN_API_KEY, KEDGE_API_KEY
+# computesdk:secrets=KEDGE_API_URL, KOSA8_API_KEY, KUBI_API_KEY, LIGHTNING_API_KEY, LITHOSBOX_API_KEY, LIZARD_API_KEY
+# computesdk:secrets=LIZARD_API_URL, LIZARD_PROJECT_ID, LUMICAGE_API_KEY, MARITIME_API_KEY, MARITIME_API_URL
+# computesdk:secrets=MIOSA_API_KEY, MODAL_TOKEN_ID, MODAL_TOKEN_SECRET, MOSAIC_API_TOKEN, MOSAIC_API_URL, MSB_API_KEY
 # computesdk:secrets=NORTHFLANK_PROJECT_ID, NORTHFLANK_TOKEN, NOVITA_API_KEY, OFFBOX_API_KEY, OFFBOX_API_URL
 # computesdk:secrets=OFFBOX_IMAGE, OFFBOX_PROJECT, OFFBOX_TOKEN, OFFSTAGE_API_KEY, OPENCOMPUTER_API_KEY
 # computesdk:secrets=OPENCOMPUTER_API_URL, ORBLE_API_KEY, PCPLACE_API_KEY, PCPLACE_API_URL, PETHOST_TOKEN
@@ -173,6 +173,7 @@ jobs:
             cubicle
             corevelos
             pcplace
+            floo
           )
           if [ -n "$PICKED" ]; then
             if ! printf '%s\n' "${all[@]}" | grep -qxF -- "$PICKED"; then
@@ -210,6 +211,13 @@ jobs:
       - name: Clear RUNTIME_API_KEY on non-runtime legs
         if: matrix.provider != 'runtime'
         run: echo "RUNTIME_API_KEY=" >> "$GITHUB_ENV"
+      # The same for floo: its credentials are blank from here on in every other leg.
+      - name: Clear FLOO credentials on non-floo legs
+        if: matrix.provider != 'floo'
+        run: |
+          echo "FLOO_API_KEY=" >> "$GITHUB_ENV"
+          echo "FLOO_API_URL=" >> "$GITHUB_ENV"
+          echo "FLOO_ORG_ID=" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -478,6 +486,12 @@ jobs:
           # the shared allowlist above.
           if [ "${{ matrix.provider }}" = "pcplace" ]; then
             . benchmarks/scripts/load-vault-secrets.sh '^(PCPLACE_API_KEY|PCPLACE_API_URL)'
+          fi
+
+          # floo's credentials are loaded only in its own leg, not through the
+          # shared allowlist above.
+          if [ "${{ matrix.provider }}" = "floo" ]; then
+            . benchmarks/scripts/load-vault-secrets.sh '^(FLOO_API_KEY|FLOO_API_URL|FLOO_ORG_ID)'
           fi
 
           # OpenComputer is kept in the daily runs but excluded from the weekly run.
