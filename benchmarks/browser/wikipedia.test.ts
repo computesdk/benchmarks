@@ -5,6 +5,7 @@ import { chromium, type Browser, type BrowserContext } from 'playwright-core';
 import type { TaskContext } from '@benchsdk/runner';
 import {
   clickFirstWikipediaArticleLink,
+  findVisibleArticleLinkInPage,
   firstWikipediaArticleLink,
   isArticleLink,
   seedWikipediaCookie,
@@ -28,41 +29,44 @@ test('public concurrency uses the shared task and a nonempty default slug', () =
   assert.equal(publicEntry.config.benchmarkSlug, 'browser-concurrency');
 });
 
+const VALID_ARTICLE_HREFS = [
+  '/wiki/Poland',
+  '/wiki/Poland#History',
+  '//en.wikipedia.org/wiki/Poland',
+  'https://en.wikipedia.org/wiki/Poland',
+  'http://en.wikipedia.org/wiki/Poland',
+  'https://en.wikipedia.org/wiki/Foo/Bar',
+];
+
+const INVALID_ARTICLE_HREFS: Array<string | null> = [
+  null,
+  '',
+  '#section',
+  '/wiki/',
+  '/wiki/#section',
+  '/wiki/File:Wiki_letter_w.svg',
+  '/wiki/File%3AWiki_letter_w.svg',
+  '/wiki/Help:Contents',
+  '/wiki/Special:Random',
+  '/wiki/Poland?action=edit',
+  'https://foundation.wikimedia.org/wiki/Maps_Terms_of_Use',
+  '//foundation.wikimedia.org/wiki/Maps_Terms_of_Use',
+  'https://en.wiktionary.org/wiki/torren',
+  'https://commons.wikimedia.org/wiki/Main_Page',
+  'https://fr.wikipedia.org/wiki/Paris',
+  'https://example.com/wiki/Article',
+  'https://en.wikipedia.org:8443/wiki/Poland',
+  'https://user:pass@en.wikipedia.org/wiki/Poland',
+  'javascript:void("/wiki/Poland")',
+  '/wiki/%E0%A4%A',
+  '/wiki/../w/index.php',
+];
+
 test('isArticleLink only accepts English Wikipedia article URLs without namespaces', () => {
-  for (const valid of [
-    '/wiki/Poland',
-    '/wiki/Poland#History',
-    '//en.wikipedia.org/wiki/Poland',
-    'https://en.wikipedia.org/wiki/Poland',
-    'http://en.wikipedia.org/wiki/Poland',
-    'https://en.wikipedia.org/wiki/Foo/Bar',
-  ]) {
+  for (const valid of VALID_ARTICLE_HREFS) {
     assert.equal(isArticleLink(valid), true, `expected valid article link: ${valid}`);
   }
-
-  for (const invalid of [
-    null,
-    '',
-    '#section',
-    '/wiki/',
-    '/wiki/#section',
-    '/wiki/File:Wiki_letter_w.svg',
-    '/wiki/File%3AWiki_letter_w.svg',
-    '/wiki/Help:Contents',
-    '/wiki/Special:Random',
-    '/wiki/Poland?action=edit',
-    'https://foundation.wikimedia.org/wiki/Maps_Terms_of_Use',
-    '//foundation.wikimedia.org/wiki/Maps_Terms_of_Use',
-    'https://en.wiktionary.org/wiki/torren',
-    'https://commons.wikimedia.org/wiki/Main_Page',
-    'https://fr.wikipedia.org/wiki/Paris',
-    'https://example.com/wiki/Article',
-    'https://en.wikipedia.org:8443/wiki/Poland',
-    'https://user:pass@en.wikipedia.org/wiki/Poland',
-    'javascript:void("/wiki/Poland")',
-    '/wiki/%E0%A4%A',
-    '/wiki/../w/index.php',
-  ]) {
+  for (const invalid of INVALID_ARTICLE_HREFS) {
     assert.equal(isArticleLink(invalid), false, `expected rejected link: ${String(invalid)}`);
   }
 });
@@ -139,6 +143,18 @@ function evalInFakeDom<T>(
     else Object.defineProperty(globalThis, 'window', { configurable: true, value: prevWindow });
   }
 }
+
+test('in-page link filter accepts exactly the hrefs isArticleLink accepts', () => {
+  for (const href of [...VALID_ARTICLE_HREFS, ...INVALID_ARTICLE_HREFS]) {
+    const anchor = fakeAnchor(href);
+    const result = evalInFakeDom(
+      [anchor],
+      findVisibleArticleLinkInPage as unknown as (selector: string) => FakeAnchor | null,
+      WIKIPEDIA_ARTICLE_LINK_SELECTOR,
+    );
+    assert.equal(result !== null, isArticleLink(href), `in-page filter and isArticleLink disagree on ${String(href)}`);
+  }
+});
 
 test('firstArticleLink selects the first visible English Wikipedia article in a single evaluateHandle', async () => {
   const mapCredit = fakeAnchor('https://foundation.wikimedia.org/wiki/Maps_Terms_of_Use');

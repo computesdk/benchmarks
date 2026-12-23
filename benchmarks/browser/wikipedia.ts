@@ -23,8 +23,9 @@ interface ClickableArticleLink {
 }
 
 // Serialized into the page by `page.evaluateHandle`, so keep it self-contained
-// with no outer closures or nested function declarations.
-function findVisibleArticleLinkInPage(selector: string): HTMLAnchorElement | null {
+// with no outer closures or nested function declarations. Its href rules copy
+// `isArticleLink` by hand; wikipedia.test.ts checks that the two agree.
+export function findVisibleArticleLinkInPage(selector: string): HTMLAnchorElement | null {
   const links = document.querySelectorAll<HTMLAnchorElement>(selector);
   for (const link of links) {
     const href = link.getAttribute('href');
