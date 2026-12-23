@@ -145,6 +145,7 @@ function sdkRuntimeAttach(args: MountArgs, attach: (sandbox: any) => Promise<voi
 
 const CREATE_MOUNT_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageClass'>> = [
   { provider: 'amber', storageClass: 'block' },         // disk on the sandbox's host, one writer, attached at create
+  { provider: 'tangle', storageClass: 'block' },        // workspace disk, one writer, attached at create, restored on any host
   { provider: 'arker', storageClass: 'object' },        // shared filesystem on object storage
   { provider: 'daytona', storageClass: 'object' },      // S3-backed fuse mount
   { provider: 'e2b', storageClass: 'object' },
@@ -166,6 +167,7 @@ const CREATE_MOUNT_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageCla
   { provider: 'inis', storageClass: 'block' },          // durable disk addressed by id, mounted at create
   { provider: 'kedge', storageClass: 'block' },         // one volume per sandbox, attached at create
   { provider: 'buildpulse', storageClass: 'block' },    // fixed-size disk (1-20 GiB), mounted at create
+  { provider: 'corevelos', storageClass: 'unknown' },   // persistent volume; driver not documented, mounted at create
   // instabox is intentionally absent: it exposes no `volume` surface (no
   // create-time volume/disk option and no compute.volume), only a per-machine
   // /data disk, so the bench reports volumes_not_supported.
@@ -174,6 +176,7 @@ const CREATE_MOUNT_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageCla
   // bead is absent too: it passes a native E2B `volumeMounts` field straight
   // through but exposes no `compute.volume`, so the unified adapter cannot
   // create or destroy a volume for it.
+  { provider: 'runtime', storageClass: 'block' },       // disk attached at create, one sandbox at a time
 ];
 
 const RUNTIME_ATTACH_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageClass'>> = [

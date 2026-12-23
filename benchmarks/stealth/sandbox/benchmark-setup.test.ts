@@ -7,12 +7,17 @@ import { PROVIDER_SIZE_OPTIONS } from './sizes.js';
 import { config as pauseConfig, task } from './sandbox-pause-resume.bench.js';
 import { task as cpuBurstTask } from './sandbox-cpu-burst.bench.js';
 import { providers as publicProviders } from '../../sandbox/providers.js';
+import { providers as compositeProviders } from '../composite/providers.js';
 import { providers as stealthProviders } from './providers.js';
 import { providers as reliabilityProviders } from './sandbox-reliability.providers.js';
 import { getSandboxOptionsWithResources } from './sizes.js';
 import { OCI_PARTICIPANTS, REFERENCE_IMAGE, ociUnsupportedReason, resolveOciParticipants } from './oci-tti.js';
+import { getVolumeAdapter } from './volumes-adapters.js';
 import { buildRestoreOptions } from '../src/util/snapshot.js';
 import { amber, AmberClient, AmberSandbox, amberProviderTestHooks } from '@computesdk/amber';
+import { cubicle, CUBICLE_SIZE_SHAPES, cubicleMetadata } from '@computesdk/cubicle';
+import { corevelos, corevelosMetadata } from '@computesdk/corevelos';
+import { pcplace, PCPLACE_SIZE_TYPES, pcplaceMetadata } from '@computesdk/pcplace';
 
 const lease = 3_600_000;
 const base = { timeout: 600_000, hardTtl: 900, templateId: 'custom' };
@@ -24,6 +29,32 @@ assert.deepEqual(getCiSandboxOptions('sandbox0', { hardTtl: 900 }, 240_000, 'dea
 assert.equal(getCiSandboxOptions('e2b', { timeout: 600_000 }, lease).timeout, lease);
 const mosaic = getCiSandboxOptions('mosaic', {}, lease);
 for (const [key, value] of Object.entries(PROVIDER_SIZE_OPTIONS.mosaic.xlarge!)) assert.equal(mosaic[key], value);
+
+// offbox is enrolled across every sandbox registry, maps each market tier to
+// the exact ComputeSDK sizeClass, boots the OCI reference image directly, and
+// exposes no ComputeSDK volume surface (only per-sandbox disk).
+for (const registry of [publicProviders, stealthProviders, reliabilityProviders]) {
+  const offbox = registry.find((p) => p.name === 'offbox');
+  assert.ok(offbox, 'offbox must be registered');
+  assert.deepEqual(offbox!.requiredEnvVars, ['OFFBOX_API_KEY']);
+}
+for (const registry of [stealthProviders, reliabilityProviders]) {
+  const offbox = registry.find((p) => p.name === 'offbox');
+  assert.equal(offbox!.supportsCreateNameOption, true);
+}
+assert.deepEqual(compositeProviders.find((p) => p.name === 'offbox')?.categories, ['sandbox']);
+for (const [tier, sizeClass] of [['small', 'sm'], ['medium', 'md'], ['large', 'lg'], ['xlarge', 'xl']] as const) {
+  assert.deepEqual(getSandboxOptionsWithResources('offbox', undefined, tier), { sizeClass });
+}
+assert.deepEqual(getCiSandboxOptions('offbox', {}, lease), { sizeClass: 'xl', timeout: lease });
+assert.deepEqual(getCiSandboxOptions('offbox', { timeout: 600_000 }, 240_000, 'deadline'), { timeout: 240_000 });
+assert.equal(OCI_PARTICIPANTS.offbox.mechanism, 'image');
+assert.deepEqual(OCI_PARTICIPANTS.offbox.resolve({ artifacts: {} }), {
+  sandboxOptions: { image: REFERENCE_IMAGE },
+  imageRef: REFERENCE_IMAGE,
+});
+assert.equal(ociUnsupportedReason('offbox', {}), undefined);
+assert.equal(getVolumeAdapter('offbox'), undefined);
 
 // Exercise the registered Daytona options: a dependency bump must not leave
 // any suite pointing at a v0 snapshot, or let long workloads pause after 5m.
@@ -214,5 +245,198 @@ assert.throws(
   /Amber template must match/,
 );
 assert.equal(amberProviderTestHooks.amberCreateOptions({ network: 'public' }, { templateId: '  ' }).template, undefined);
+
+assert.equal(OCI_PARTICIPANTS.luxor.mechanism, 'template');
+assert.equal(OCI_PARTICIPANTS.luxor.resolve({ artifacts: {} }), null);
+assert.match(ociUnsupportedReason('luxor', {}) ?? '', /no luxor artifact/);
+const luxorArtifacts = { image: REFERENCE_IMAGE, artifacts: { luxor: { ref: 'ws/oci-tti-ubuntu-2404' } } };
+assert.equal(ociUnsupportedReason('luxor', luxorArtifacts), undefined);
+const luxorOci = resolveOciParticipants(stealthProviders, luxorArtifacts).find((p) => p.name === 'luxor')!;
+assert.deepEqual(luxorOci.sandboxOptions, { templateId: 'ws/oci-tti-ubuntu-2404' });
+assert.deepEqual(luxorOci.requiredEnvVars, ['TENKI_API_KEY']);
+
+// Tuist: required account token + account handle, Linux md/lg/xl ladder (no
+// 1 vCPU tier, so market small is unsupported), and xl-only macOS VMs.
+for (const registry of [publicProviders, stealthProviders, reliabilityProviders]) {
+  const tuistProvider = registry.find((p) => p.name === 'tuist');
+  assert.ok(tuistProvider, 'tuist must be registered');
+  assert.deepEqual(tuistProvider.requiredEnvVars, ['TUIST_TOKEN', 'TUIST_ACCOUNT_HANDLE']);
+}
+assert.deepEqual(compositeProviders.find((p) => p.name === 'tuist')?.categories, ['sandbox']);
+assert.equal(PROVIDER_SIZE_OPTIONS.tuist.small, null);
+assert.deepEqual(PROVIDER_SIZE_OPTIONS.tuist.medium, { sizeClass: 'md' });
+assert.deepEqual(PROVIDER_SIZE_OPTIONS.tuist.large, { sizeClass: 'lg' });
+assert.deepEqual(PROVIDER_SIZE_OPTIONS.tuist.xlarge, { sizeClass: 'xl' });
+assert.equal(getSandboxOptionsWithResources('tuist', { templateId: 'base' }, 'small'), undefined);
+assert.deepEqual(getSandboxOptionsWithResources('tuist', { templateId: 'base' }, 'medium'), { templateId: 'base', sizeClass: 'md' });
+assert.deepEqual(getSandboxOptionsWithResources('tuist', { templateId: 'base' }, 'large'), { templateId: 'base', sizeClass: 'lg' });
+assert.deepEqual(getSandboxOptionsWithResources('tuist', { templateId: 'base' }, 'xlarge'), { templateId: 'base', sizeClass: 'xl' });
+assert.deepEqual(getCiSandboxOptions('tuist', { templateId: 'base' }, lease), { templateId: 'base', sizeClass: 'xl', timeout: lease });
+assert.deepEqual(getCiSandboxOptions('tuist', { templateId: 'base' }, 240_000, 'deadline'), { templateId: 'base', timeout: 240_000 });
+// Tuist creates from a Tuist template name (templateId), not an arbitrary OCI
+// ref, so OCI TTI records an explicit unsupported reason and keeps the leg.
+assert.equal(OCI_PARTICIPANTS.tuist, undefined);
+assert.match(ociUnsupportedReason('tuist', {})!, /^unsupported: tuist /);
+const tuistOci = resolveOciParticipants(stealthProviders, {}).find((p) => p.name === 'tuist')!;
+assert.deepEqual(tuistOci.requiredEnvVars, ['TUIST_TOKEN', 'TUIST_ACCOUNT_HANDLE']);
+assert.equal('sandboxOptions' in tuistOci, false);
+// Cubicle: QEMU/KVM microVMs with curated base images. Its config takes
+// CUBICLE_API_KEY plus optional CUBICLE_API_URL; the README size ladder is
+// md/lg/xl/2xl (2/4, 4/8, 8/16, 16/32 vCPU/GiB) and there is no 1-vCPU size.
+for (const registry of [publicProviders, stealthProviders, reliabilityProviders]) {
+  const cubicleProvider = registry.find((p) => p.name === 'cubicle')!;
+  assert.ok(cubicleProvider, 'cubicle must be registered');
+  assert.deepEqual(cubicleProvider.requiredEnvVars, ['CUBICLE_API_KEY']);
+  assert.equal(cubicleProvider.sandboxOptions, undefined);
+  assert.equal(cubicleProvider.manualOnly, undefined);
+}
+for (const registry of [stealthProviders, reliabilityProviders]) {
+  assert.equal(registry.find((p) => p.name === 'cubicle')!.supportsCreateNameOption, true);
+}
+assert.deepEqual(PROVIDER_SIZE_OPTIONS.cubicle, {
+  small: null,
+  medium: { sizeClass: 'md' },
+  large: { sizeClass: 'lg' },
+  xlarge: { sizeClass: 'xl' },
+});
+assert.equal(getSandboxOptionsWithResources('cubicle', {}, 'small'), undefined);
+assert.deepEqual(getSandboxOptionsWithResources('cubicle', { baseImage: 'ubuntu-ci' }, 'medium'), {
+  baseImage: 'ubuntu-ci',
+  sizeClass: 'md',
+});
+assert.deepEqual(getSandboxOptionsWithResources('cubicle', {}, 'xlarge'), { sizeClass: 'xl' });
+assert.deepEqual(getCiSandboxOptions('cubicle', {}, lease), { sizeClass: 'xl', timeout: lease });
+assert.deepEqual(CUBICLE_SIZE_SHAPES, {
+  md: { size: 'small', vcpus: 2, memoryMiB: 4096, diskMiB: 40_960 },
+  lg: { size: 'default', vcpus: 4, memoryMiB: 8192, diskMiB: 40_960 },
+  xl: { size: 'large', vcpus: 8, memoryMiB: 16_384, diskMiB: 81_920 },
+  '2xl': { size: 'xlarge', vcpus: 16, memoryMiB: 32_768, diskMiB: 163_840 },
+});
+assert.equal(cubicleMetadata().sandbox.pause?.memory, true);
+assert.equal(cubicleMetadata().sandbox.lifetime?.unbounded, true);
+assert.equal(cubicleMetadata().sandbox.commandLimit?.maxMs, 604_800_000);
+const cubicleCompute = cubicle({ apiKey: 'fixture' });
+assert.deepEqual(cubicleCompute.sandbox.pause, { memory: true });
+assert.deepEqual(cubicleCompute.snapshot?.capabilities, { scope: 'rootfs', memory: true, destroysSource: false });
+// No arbitrary OCI image boot (curated base images only) and no volume surface.
+assert.equal(OCI_PARTICIPANTS.cubicle, undefined);
+assert.match(ociUnsupportedReason('cubicle', { artifacts: {} }) ?? '', /curated base images/);
+assert.equal(getVolumeAdapter('cubicle'), undefined);
+
+// Corevelos: hardware-isolated Linux MicroVMs. Required API key plus optional
+// COREVELOS_API_URL; sizeClass sm/md/lg are 1/2, 2/4 and 4/8 (xs is also 1/2),
+// while xlarge uses native cpu (whole vCPUs) + memory (MiB) because xl is not a
+// verified standard sizeClass. Its create() refuses raw image refs (templates
+// first), snapshots support full-VM and disk scopes, pause keeps memory, and
+// volumes have a unified create-time mount surface.
+for (const registry of [publicProviders, stealthProviders, reliabilityProviders]) {
+  const corevelosProvider = registry.find((p) => p.name === 'corevelos')!;
+  assert.ok(corevelosProvider, 'corevelos must be registered');
+  assert.deepEqual(corevelosProvider.requiredEnvVars, ['COREVELOS_API_KEY']);
+  assert.equal(corevelosProvider.sandboxOptions, undefined);
+  assert.equal(corevelosProvider.manualOnly, undefined);
+}
+assert.deepEqual(compositeProviders.find((p) => p.name === 'corevelos')?.categories, ['sandbox']);
+assert.deepEqual(PROVIDER_SIZE_OPTIONS.corevelos, {
+  small: { sizeClass: 'sm' },
+  medium: { sizeClass: 'md' },
+  large: { sizeClass: 'lg' },
+  xlarge: { cpu: 8, memory: 16384 },
+});
+assert.deepEqual(getSandboxOptionsWithResources('corevelos', undefined, 'small'), { sizeClass: 'sm' });
+assert.deepEqual(getSandboxOptionsWithResources('corevelos', { templateId: 'base' }, 'medium'), {
+  templateId: 'base',
+  sizeClass: 'md',
+});
+assert.deepEqual(getSandboxOptionsWithResources('corevelos', {}, 'large'), { sizeClass: 'lg' });
+assert.deepEqual(getSandboxOptionsWithResources('corevelos', {}, 'xlarge'), { cpu: 8, memory: 16384 });
+assert.deepEqual(getCiSandboxOptions('corevelos', {}, lease), { cpu: 8, memory: 16384, timeout: lease });
+assert.deepEqual(getCiSandboxOptions('corevelos', {}, 240_000, 'deadline'), { timeout: 240_000 });
+assert.deepEqual(corevelosMetadata().sandbox.pause, { memory: true });
+assert.deepEqual(corevelosMetadata().sandbox.lifetime, {
+  defaultMs: 600_000,
+  maxMs: 86_400_000,
+  extendable: true,
+});
+assert.deepEqual(corevelosMetadata().sandbox.commandLimit, { defaultMs: 120_000, maxMs: 600_000 });
+const corevelosCompute = corevelos({ apiKey: 'fixture' });
+assert.deepEqual(corevelosCompute.sandbox.pause, { memory: true });
+assert.deepEqual(corevelosCompute.snapshot?.capabilities, {
+  scope: 'rootfs',
+  memory: true,
+  destroysSource: false,
+  source: 'kept',
+  fork: true,
+  readiness: 'immediate',
+});
+assert.equal(typeof corevelosCompute.template?.create, 'function');
+assert.equal(typeof corevelosCompute.volume?.create, 'function');
+assert.equal(OCI_PARTICIPANTS.corevelos.mechanism, 'template');
+assert.deepEqual(
+  OCI_PARTICIPANTS.corevelos.resolve({
+    artifacts: { corevelos: { ref: 'tpl-fixture', materializeMs: 1234 } },
+  }),
+  { sandboxOptions: { templateId: 'tpl-fixture' }, imageRef: 'tpl-fixture', materializeMs: 1234 },
+);
+assert.equal(OCI_PARTICIPANTS.corevelos.resolve({ artifacts: {} }), null);
+assert.match(ociUnsupportedReason('corevelos', {})!, /no corevelos artifact/);
+const corevelosOci = resolveOciParticipants(stealthProviders, {}).find((p) => p.name === 'corevelos')!;
+assert.deepEqual(corevelosOci.requiredEnvVars, ['COREVELOS_API_KEY']);
+assert.equal('sandboxOptions' in corevelosOci, false);
+const corevelosVolumes = getVolumeAdapter('corevelos');
+assert.ok(corevelosVolumes, 'corevelos exposes create-time volumes from the unified surface');
+assert.equal(corevelosVolumes.mountStyle, 'create');
+
+// PC Place: always-on Linux VMs. Required API key plus optional PCPLACE_API_URL;
+// sizeClass sm/md/lg/xl are 2gb (1/2), 4gb (2/4), 16gb (4/16) and 32gb (8/32),
+// with native size 1gb..32gb and no 4/8 or 8/16 shape. No lifetime/timeout,
+// no templates or snapshots on create, no fork, and no volume surface.
+for (const registry of [publicProviders, stealthProviders, reliabilityProviders]) {
+  const pcplaceProvider = registry.find((p) => p.name === 'pcplace')!;
+  assert.ok(pcplaceProvider, 'pcplace must be registered');
+  assert.deepEqual(pcplaceProvider.requiredEnvVars, ['PCPLACE_API_KEY']);
+  assert.equal(pcplaceProvider.sandboxOptions, undefined);
+  assert.equal(pcplaceProvider.manualOnly, undefined);
+}
+for (const registry of [stealthProviders, reliabilityProviders]) {
+  assert.equal(registry.find((p) => p.name === 'pcplace')!.supportsCreateNameOption, true);
+}
+assert.deepEqual(compositeProviders.find((p) => p.name === 'pcplace')?.categories, ['sandbox']);
+assert.deepEqual(PROVIDER_SIZE_OPTIONS.pcplace, {
+  small: { sizeClass: 'sm' },
+  medium: { sizeClass: 'md' },
+  large: { sizeClass: 'lg' },
+  xlarge: { sizeClass: 'xl' },
+});
+assert.deepEqual(getSandboxOptionsWithResources('pcplace', undefined, 'small'), { sizeClass: 'sm' });
+assert.deepEqual(getSandboxOptionsWithResources('pcplace', { name: 'box' }, 'medium'), {
+  name: 'box',
+  sizeClass: 'md',
+});
+assert.deepEqual(getSandboxOptionsWithResources('pcplace', {}, 'large'), { sizeClass: 'lg' });
+assert.deepEqual(getSandboxOptionsWithResources('pcplace', {}, 'xlarge'), { sizeClass: 'xl' });
+assert.deepEqual(getCiSandboxOptions('pcplace', {}, lease), { sizeClass: 'xl', timeout: lease });
+assert.deepEqual(getCiSandboxOptions('pcplace', { timeout: 600_000 }, 240_000, 'deadline'), { timeout: 240_000 });
+assert.deepEqual(PCPLACE_SIZE_TYPES, {
+  xs: { size: '1gb', resolved: { vcpus: 1, memoryMiB: 1024, diskMiB: 10_240 } },
+  sm: { size: '2gb', resolved: { vcpus: 1, memoryMiB: 2048, diskMiB: 20_480 } },
+  md: { size: '4gb', resolved: { vcpus: 2, memoryMiB: 4096, diskMiB: 30_720 } },
+  lg: { size: '16gb', resolved: { vcpus: 4, memoryMiB: 16_384, diskMiB: 102_400 } },
+  xl: { size: '32gb', resolved: { vcpus: 8, memoryMiB: 32_768, diskMiB: 204_800 } },
+});
+assert.deepEqual(pcplaceMetadata().sandbox.pause, { memory: true });
+assert.deepEqual(pcplaceMetadata().sandbox.lifetime, { unbounded: true, extendable: false });
+assert.deepEqual(pcplaceMetadata().sandbox.commandLimit, { maxMs: 270_000, defaultMs: 60_000 });
+const pcplaceCompute = pcplace({ apiKey: 'fixture' });
+assert.deepEqual(pcplaceCompute.sandbox.pause, { memory: true });
+assert.equal(pcplaceCompute.snapshot, undefined);
+assert.equal(pcplaceCompute.template, undefined);
+assert.equal(pcplaceCompute.volume, undefined);
+assert.equal(OCI_PARTICIPANTS.pcplace, undefined);
+assert.match(ociUnsupportedReason('pcplace', { artifacts: {} }) ?? '', /^unsupported: pcplace /);
+const pcplaceOci = resolveOciParticipants(stealthProviders, {}).find((p) => p.name === 'pcplace')!;
+assert.deepEqual(pcplaceOci.requiredEnvVars, ['PCPLACE_API_KEY']);
+assert.equal('sandboxOptions' in pcplaceOci, false);
+assert.equal(getVolumeAdapter('pcplace'), undefined);
 
 console.log('shared benchmark setup tests passed');

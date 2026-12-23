@@ -12,7 +12,9 @@ import { codesandbox } from '@computesdk/codesandbox';
 import { cloudRun } from '@computesdk/gcp/cloud-run';
 // import { collimate } from '@computesdk/collimate';
 import { cloudflare } from '@computesdk/cloudflare';
+import { corevelos } from '@computesdk/corevelos';
 import { createosSandbox } from '@computesdk/createos-sandbox';
+import { cubicle } from '@computesdk/cubicle';
 import { daytona } from '@computesdk/daytona';
 import { daytonaSandboxOptions } from '../../sandbox/daytona-options.js';
 import { e2b } from '@computesdk/e2b';
@@ -47,10 +49,12 @@ import { sprites } from '@computesdk/sprites';
 import { styne } from '@computesdk/styne';
 import { groundbox } from '@computesdk/groundbox';
 import { orble } from '@computesdk/orble';
+import { pcplace } from '@computesdk/pcplace';
 import { pethost } from '@computesdk/pethost';
 import { heaven } from '@computesdk/heaven';
 import { kubi } from '@computesdk/kubi';
 import { lithosbox } from '@computesdk/lithosbox';
+import { offbox } from '@computesdk/offbox';
 import { offstage } from '@computesdk/offstage';
 import { boxlite } from '@computesdk/boxlite';
 import { amber } from '@computesdk/amber';
@@ -61,9 +65,11 @@ import { tangle } from '@computesdk/tangle';
 import { superserve } from '@computesdk/superserve';
 import { tenki } from '@computesdk/tenki';
 import { tensorlake } from '@computesdk/tensorlake'
+import { tuist } from '@computesdk/tuist';
 import { uno } from '@computesdk/uno';
 import { upstash } from '@computesdk/upstash';
 import { vercel } from '@computesdk/vercel';
+import { runtime } from '@computesdk/runtime';
 import type { ProviderConfig } from './types.js';
 
 /**
@@ -97,7 +103,20 @@ export function spritesCompute(options: { user?: string } = {}) {
   return sprites({ apiKey: process.env.SPRITES_TOKEN!, ...options });
 }
 
+/**
+ * Runtime's compute config, shared so a suite can add create options (such as
+ * `user`) without copying the rest of it.
+ */
+export function runtimeCompute(create: { user?: string } = {}) {
+  return runtime({ apiKey: process.env.RUNTIME_API_KEY!, create });
+}
+
 export const providers: ProviderConfig[] = [
+  {
+    name: 'runtime',
+    requiredEnvVars: ['RUNTIME_API_KEY'],
+    createCompute: () => runtimeCompute(),
+  },
   // --- Direct mode (provider SDK packages) ---
   {
     name: 'agent37',
@@ -317,22 +336,7 @@ export const providers: ProviderConfig[] = [
   {
     name: 'microsandbox',
     requiredEnvVars: ['MSB_API_KEY'],
-    createCompute: () => {
-      const compute = microsandbox({ apiKey: process.env.MSB_API_KEY! });
-      const snapshot = compute.snapshot;
-      if (snapshot) {
-        const create = snapshot.create.bind(snapshot);
-        // Stealth snapshot benchmarks pass scope: 'full', which Microsandbox
-        // Cloud rejects (disk-only live snapshots). Map it to 'disk' here so
-        // shared benchmark code stays untouched and no extra round trip runs.
-        snapshot.create = (sandboxId, options) =>
-          create(
-            sandboxId,
-            options?.scope === 'full' ? { ...options, scope: 'disk' } : options,
-          );
-      }
-      return compute;
-    },
+    createCompute: () => microsandbox({ apiKey: process.env.MSB_API_KEY! }),
     sandboxOptions: { image: 'node:22' },
   },
   {
@@ -483,6 +487,17 @@ export const providers: ProviderConfig[] = [
     sandboxOptions: { runtime: 'vm', image: 'lithos/docker' },
   },
   {
+    name: 'offbox',
+    requiredEnvVars: ['OFFBOX_API_KEY'],
+    createCompute: () => offbox({
+      apiKey: process.env.OFFBOX_API_KEY!,
+      apiUrl: process.env.OFFBOX_API_URL,
+      project: process.env.OFFBOX_PROJECT,
+      image: process.env.OFFBOX_IMAGE,
+    }),
+    supportsCreateNameOption: true,
+  },
+  {
     name: 'offstage',
     requiredEnvVars: ['OFFSTAGE_API_KEY'],
     createCompute: () => offstage({ apiKey: process.env.OFFSTAGE_API_KEY! }),
@@ -540,6 +555,18 @@ export const providers: ProviderConfig[] = [
     createCompute: () => tensorlake({ apiKey: process.env.TENSORLAKE_API_KEY! }),
   },
   {
+    // Tuist: Linux Firecracker microVMs and macOS/Xcode VMs. The account token
+    // needs the account:sandboxes:write scope; TUIST_URL optionally points at
+    // a self-hosted Tuist server (defaults to https://tuist.dev).
+    name: 'tuist',
+    requiredEnvVars: ['TUIST_TOKEN', 'TUIST_ACCOUNT_HANDLE'],
+    createCompute: () => tuist({
+      token: process.env.TUIST_TOKEN!,
+      accountHandle: process.env.TUIST_ACCOUNT_HANDLE!,
+      baseUrl: process.env.TUIST_URL,
+    }),
+  },
+  {
     // Full Linux microVMs. Machines land in the US High-end region (Ryzen 9950X);
     // UNO_REGION=nl switches to the EU region.
     name: 'uno',
@@ -560,6 +587,41 @@ export const providers: ProviderConfig[] = [
     createCompute: () => vercel({ token: process.env.VERCEL_TOKEN!, teamId: process.env.VERCEL_TEAM_ID!, projectId: process.env.VERCEL_PROJECT_ID! }),
     sandboxOptions: { persistent: false },
   },
+  {
+    // QEMU/KVM microVMs with memory-preserving pause/resume and rootfs+memory
+    // snapshots. No volume surface and no arbitrary OCI image boot (curated
+    // base images only); the default Box size is small (2 vCPU / 4 GiB).
+    name: 'cubicle',
+    requiredEnvVars: ['CUBICLE_API_KEY'],
+    createCompute: () => cubicle({
+      apiKey: process.env.CUBICLE_API_KEY!,
+      apiUrl: process.env.CUBICLE_API_URL,
+    }),
+    supportsCreateNameOption: true,
+  },
+  {
+    // Hardware-isolated Linux MicroVMs with memory-preserving pause/resume,
+    // snapshots, templates, and persistent volumes. COREVELOS_API_URL points
+    // at a self-hosted control plane (defaults to https://api.corevelos.com).
+    name: 'corevelos',
+    requiredEnvVars: ['COREVELOS_API_KEY'],
+    createCompute: () => corevelos({
+      apiKey: process.env.COREVELOS_API_KEY!,
+      apiBaseUrl: process.env.COREVELOS_API_URL,
+    }),
+  },
+  {
+    // Always-on Linux VMs (Ubuntu 24.04) with memory-preserving pause/resume.
+    // No templates, snapshots on create, volumes, or lifetime/timeout.
+    // PCPLACE_API_URL optionally overrides https://api.pc.place.
+    name: 'pcplace',
+    requiredEnvVars: ['PCPLACE_API_KEY'],
+    createCompute: () => pcplace({
+      apiKey: process.env.PCPLACE_API_KEY!,
+      apiUrl: process.env.PCPLACE_API_URL,
+    }),
+    supportsCreateNameOption: true,
+  },
 ];
 
 /**
@@ -569,4 +631,16 @@ export const providers: ProviderConfig[] = [
  */
 export function lithosboxDefaultSandbox(p: ProviderConfig): ProviderConfig {
   return p.name === 'lithosbox' ? { ...p, sandboxOptions: undefined } : p;
+}
+
+/**
+ * Runtime's Max sandbox for the filesystem benches (fs-io, rootfs, volumes):
+ * the default box's 2 vCPUs in Runtime's `max` cpu class, its fastest vCPUs
+ * (AMD Zen 5), a paid class any customer can pick, with the 4 GB (10^9 bytes)
+ * of memory each Max vCPU comes with. Every other provider is unchanged.
+ */
+export function runtimeMaxSandbox(p: ProviderConfig): ProviderConfig {
+  return p.name === 'runtime'
+    ? { ...p, sandboxOptions: { ...p.sandboxOptions, cpu: 'max', vcpus: 2, memoryGB: 8 } }
+    : p;
 }
