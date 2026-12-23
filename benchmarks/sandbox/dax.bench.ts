@@ -302,6 +302,10 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // ladder tier; 8 vCPUs match). Every PC has no lifetime and create has no
   // timeout field, so there is no TTL backstop to set.
   pcplace:      { sizeClass: 'xl' },
+  // floo's fixed sizes are 1/512, 2/2048, 4/4096 and 8/16384 (vCPU/MiB), so
+  // only market xlarge is met (native cpu + memoryMiB). 15-minute timeout
+  // matches the adapter default (persistent sandboxes live 24h on paid plans).
+  floo:         { cpu: 8, memoryMiB: 16384, timeout: 900_000 },
 };
 
 // Provider-factory overrides for settings the SDK reads only from provider

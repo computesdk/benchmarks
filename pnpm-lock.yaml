@@ -130,6 +130,9 @@ importers:
       '@computesdk/e2b':
         specifier: ^1.7.100
         version: 1.7.100
+      '@computesdk/floo':
+        specifier: ^1.0.1
+        version: 1.0.1
       '@computesdk/freestyle':
         specifier: ^0.2.47
         version: 0.2.47(bufferutil@4.2.0)(utf-8-validate@6.0.6)
@@ -1016,6 +1019,10 @@ packages:
 
   '@computesdk/e2b@1.7.100':
     resolution: {integrity: sha512-1h4muO0X4p6OVWn/Hq9ph29qGRz6UMKyz1nEc39nT2ukqvaXD/wnb2Xsy5eAndD/SD/wP9KA2Nlc6/lIiCNY5Q==}
+
+  '@computesdk/floo@1.0.1':
+    resolution: {integrity: sha512-80P36qq2VbfNKQMAFzAXgcZ6ymXLiB5vgOMXAvQpFSH0k9TxScwmqYSH7ADt4OCd7wwk9DA460xYiqRGv3zRYw==}
+    engines: {node: '>=22.19.0'}
 
   '@computesdk/freestyle@0.2.47':
     resolution: {integrity: sha512-lfyB00UrTiUpeTqzv0AYTmj5iHOO18R/KEvLGohYSXvTNlW5WA7+n6yJdgwVzAIDKZN3ZuxOnXXHCx0aeJBCdw==}
@@ -4081,6 +4088,10 @@ packages:
 
   flatted@3.4.4:
     resolution: {integrity: sha512-5+ybhBZANEJxaH3X5evAFatUxLfEHSr7n6kYJ+1Qd0mUqr4eu9gIf6GDbWHf8RJijHrjjO8G+la14SlL2SeS1Q==}
+
+  floo-sandbox@0.7.15:
+    resolution: {integrity: sha512-5wskMj8MOsme2hThfdMVtaSTSuvypDTqLuL+N5ST/oK3Y0vW6raiDMvk6uLo/6rRk+IvP0i5QiDEWhr99ug0Vw==}
+    engines: {node: '>=22.19.0'}
 
   follow-redirects@1.16.3:
     resolution: {integrity: sha512-toOSoqN6d51Wjf1aOFJYcoVv1aND9rj/CwjLU0Vz40oDuSpWDayCeKe4JpL5NL0WdFvoOOCI3BRo69HahjbR1A==}
@@ -7258,6 +7269,12 @@ snapshots:
       '@computesdk/provider': 2.1.47
       computesdk: 4.2.0
       e2b: 2.68.0
+
+  '@computesdk/floo@1.0.1':
+    dependencies:
+      '@computesdk/provider': 2.1.47
+      computesdk: 4.2.0
+      floo-sandbox: 0.7.15
 
   '@computesdk/freestyle@0.2.47(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
@@ -10732,6 +10749,8 @@ snapshots:
   flatbuffers@25.9.23: {}
 
   flatted@3.4.4: {}
+
+  floo-sandbox@0.7.15: {}
 
   follow-redirects@1.16.3: {}
 

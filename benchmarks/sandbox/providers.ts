@@ -19,6 +19,7 @@ import { daytona } from '@computesdk/daytona';
 import { daytonaSandboxOptions } from './daytona-options.js';
 import { e2b } from '@computesdk/e2b';
 import { freestyle } from '@computesdk/freestyle';
+import { floo } from '@computesdk/floo';
 import { getrollouts } from '@computesdk/getrollouts';
 import { givemeanode } from '@computesdk/givemeanode';
 import { gravixlayer } from '@computesdk/gravixlayer';
@@ -570,6 +571,19 @@ export const providers: ProviderConfig[] = [
     createCompute: () => pcplace({
       apiKey: process.env.PCPLACE_API_KEY!,
       apiUrl: process.env.PCPLACE_API_URL,
+    }),
+  },
+  {
+    // Persistent Firecracker microVMs (24h lifetime on Pro/Team/Enterprise)
+    // with memory-preserving pause/resume, memory snapshots, and volumes.
+    // FLOO_API_URL optionally overrides https://api.getfloo.com; FLOO_ORG_ID
+    // selects the org for a key that can reach more than one.
+    name: 'floo',
+    requiredEnvVars: ['FLOO_API_KEY'],
+    createCompute: () => floo({
+      apiKey: process.env.FLOO_API_KEY!,
+      apiUrl: process.env.FLOO_API_URL,
+      orgId: process.env.FLOO_ORG_ID,
     }),
   },
 ];
