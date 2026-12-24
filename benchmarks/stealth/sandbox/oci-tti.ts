@@ -109,6 +109,7 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   arker: { mechanism: 'image', resolve: image() },
   // Sprites S2: create({ image }) -> config.image_url (needs the org's custom-images feature).
   sprites: { mechanism: 'image', resolve: image() },
+  runtime: { mechanism: 'image', resolve: image() },
   // groundbox turns a public Docker image into a disk at create.
   groundbox: { mechanism: 'image', resolve: image() },
   // tangle's create() sends `image` as its `environment` (a container image ref).
@@ -151,6 +152,11 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   isorun: { mechanism: 'image', resolve: image() },
   // lithosbox's create() boots an OCI `image` ref directly.
   lithosbox: { mechanism: 'image', resolve: image() },
+  // offbox's create() boots an OCI `image` ref directly.
+  offbox: { mechanism: 'image', resolve: image() },
+  // floo's create() boots an OCI registry `image` ref directly (image id and
+  // templateId are accepted too; the default image is node:22).
+  floo: { mechanism: 'image', resolve: image() },
   microsandbox: { mechanism: 'image', resolve: image() },
   miosa: { mechanism: 'image', resolve: image() },
   // platinum's create() maps `image` to image.base_image (built in the org on
@@ -174,7 +180,6 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   promigence: { mechanism: 'image', resolve: image() },
   // sail builds the image on an account's first create, then reuses it.
   sail: { mechanism: 'image', resolve: image() },
-  // tenki has no spec: see UNSUPPORTED_REASONS.
   // vercel resolves image against its Container Registry — the ref must be
   // pushed there first (see oci-tti-materialize.ts --provider vercel).
   vercel: {
@@ -193,6 +198,7 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   e2b: { mechanism: 'template', resolve: artifact('e2b', (ref) => ({ templateId: ref, timeout: 600_000 })) },
   gravixlayer: { mechanism: 'template', resolve: artifact('gravixlayer', (ref) => ({ templateId: ref })) },
   lumicage: { mechanism: 'template', resolve: artifact('lumicage', (ref) => ({ templateId: ref })) },
+  luxor: { mechanism: 'template', resolve: artifact('luxor', (ref) => ({ templateId: ref })) },
   novita: { mechanism: 'template', resolve: artifact('novita', (ref) => ({ templateId: ref })) },
   // runloop blueprint ids (bpt_*) map to blueprint_id on create.
   runloop: { mechanism: 'template', resolve: artifact('runloop', (ref) => ({ templateId: ref })) },
@@ -216,6 +222,9 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
     mechanism: 'template',
     resolve: () => ({ sandboxOptions: { templateId: 'ubuntu-24-04' }, imageRef: 'ubuntu-24-04' }),
   },
+  // corevelos refuses raw image refs on create; template.create({ image })
+  // builds a MicroVM template from the OCI ref and create takes templateId.
+  corevelos: { mechanism: 'template', resolve: artifact('corevelos', (ref) => ({ templateId: ref })) },
 };
 
 /**
@@ -223,7 +232,9 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
  * specific than "no OCI_PARTICIPANTS spec".
  */
 const UNSUPPORTED_REASONS: Record<string, string> = {
-  luxor: "unsupported: luxor's image field only accepts refs in Luxor's own registry — no path imports an arbitrary OCI ref",
+  tuist: "unsupported: tuist create takes a Tuist sandbox template name (templateId), not an OCI image ref — no path boots an arbitrary OCI image",
+  cubicle: "unsupported: cubicle's create() only boots its curated base images (debian-desktop, debian-cloud, omarchy-desktop, ubuntu-ci) — no path imports an arbitrary OCI ref",
+  pcplace: "unsupported: pcplace create supports neither templates nor snapshots on create — every PC boots the same Ubuntu 24.04 image, so no path imports an arbitrary OCI ref",
 };
 
 /**

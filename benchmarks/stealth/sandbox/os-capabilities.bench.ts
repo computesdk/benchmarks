@@ -32,7 +32,7 @@ import {
   type BenchmarkRunOutcome,
   type BenchmarkScoringConfig,
 } from '@benchsdk/runner';
-import { amberCompute, luxorCompute, providers, spritesCompute } from './providers.js';
+import { amberCompute, luxorCompute, providers, runtimeCompute, spritesCompute } from './providers.js';
 import type { ProviderConfig, ProviderCapabilityMatrix } from './types.js';
 import {
   CAPABILITY_CHECKS,
@@ -128,12 +128,13 @@ const scoringMetrics: BenchmarkScoringConfig['metrics'] = [
  * other suites keep the default user (HOME, file ownership). The task fails a
  * probe that did not run as root and records the user in the run's meta.
  */
-const RUN_AS_ROOT = new Set(['luxor', 'amber', 'sprites']);
+const RUN_AS_ROOT = new Set(['luxor', 'amber', 'sprites', 'runtime']);
 
 const rootCompute: Record<string, () => unknown> = {
   luxor: () => luxorCompute({ user: 'root' }),
   amber: () => amberCompute({ user: 'root' }),
   sprites: () => spritesCompute({ user: 'root' }),
+  runtime: () => runtimeCompute({ user: 'root' }),
 };
 
 const participants: ProviderConfig[] = providers.map((p) =>

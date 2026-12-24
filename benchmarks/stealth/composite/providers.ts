@@ -65,6 +65,7 @@ const SANDBOX_PROVIDERS = [
   'heaven',
   'kubi',
   'lithosbox',
+  'offbox',
   'offstage',
   'boxlite',
   'amber',
@@ -75,9 +76,15 @@ const SANDBOX_PROVIDERS = [
   'superserve',
   'luxor',
   'tensorlake',
+  'tuist',
   'uno',
   'upstash',
   'vercel',
+  'cubicle',
+  'runtime',
+  'corevelos',
+  'pcplace',
+  'floo',
 ] as const;
 
 // Browser-only providers — benchmarks/stealth/browser/concurrent-providers.ts (and the
