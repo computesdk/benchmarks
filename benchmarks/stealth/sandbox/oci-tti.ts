@@ -168,6 +168,7 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   // buildpulse's create() takes a public container image ref as `image` (built
   // once per organization and region, then reused).
   buildpulse: { mechanism: 'image', resolve: image() },
+  uno: { mechanism: 'image', resolve: image() },
   // modal resolves templateId → images.fromRegistry (built + cached server-side).
   modal: {
     mechanism: 'image',
