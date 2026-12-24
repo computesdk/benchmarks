@@ -24,6 +24,7 @@ import '../src/env.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ModalClient } from 'modal';
 import type { JsonObject } from '@benchsdk/client';
 import {
   defineBenchmarkConfig,
@@ -140,6 +141,24 @@ const rootCompute: Record<string, () => unknown> = {
 const participants: ProviderConfig[] = providers.map((p) =>
   rootCompute[p.name] ? { ...p, createCompute: rootCompute[p.name] } : p,
 );
+
+const MODAL_CI_IMAGE = 'modal/ci/gha-runner-ubuntu-24.04:4bce1fb75ad87aa63b6ef23f0d233ded48d96efc';
+let modalImageId: string | undefined;
+
+async function createSandbox(compute: Compute, p: ProviderConfig): Promise<PreflightSandbox> {
+  if (p.name !== 'modal') return compute.sandbox.create(p.sandboxOptions);
+
+  // The adapter accepts Modal image IDs and registry references, so resolve the named image first.
+  if (!modalImageId) {
+    const client = new ModalClient();
+    try {
+      modalImageId = (await client.images.fromName(MODAL_CI_IMAGE)).imageId;
+    } finally {
+      client.close();
+    }
+  }
+  return compute.sandbox.create({ ...p.sandboxOptions, templateId: modalImageId });
+}
 
 export const config = defineBenchmarkConfig({
   benchmarkSlug: process.env.BENCHMARK_SLUG ?? 'os-capabilities',
@@ -262,7 +281,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     await step('create', async () => {
       const createStart = performance.now();
       sandbox = await withTimeout(
-        compute.sandbox.create(p.sandboxOptions),
+        createSandbox(compute, p),
         createTimeout,
         'Sandbox creation timed out',
         (s) => s.destroy(),
