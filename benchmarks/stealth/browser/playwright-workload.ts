@@ -13,12 +13,16 @@ import { withTimeout } from '../src/util/timeout.js';
 import type { ActionResult, ActionType } from './playwright-types.js';
 import { safeError } from './playwright-providers.js';
 import { installNavigationRecovery } from '../../browser/navigation-recovery.js';
-import { isArticleLink } from '../../browser/wikipedia.js';
+import {
+  clickFirstWikipediaArticleLink,
+  firstWikipediaArticleLink,
+} from '../../browser/wikipedia.js';
+
+export { WIKIPEDIA_ARTICLE_LINK_SELECTOR as ARTICLE_LINK_SELECTOR } from '../../browser/wikipedia.js';
 
 const LOOPS_PER_SESSION = 5;
 export const ACTIONS_PER_SESSION = LOOPS_PER_SESSION * 10;
 export const ACTION_TIMEOUT_MS = 30_000;
-export const ARTICLE_LINK_SELECTOR = '#mw-content-text a[href*="/wiki/"]';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -56,13 +60,7 @@ export interface PageState {
 }
 
 export async function firstArticleLink(page: Page): Promise<ElementHandle> {
-  await page.waitForSelector(ARTICLE_LINK_SELECTOR, { timeout: 10_000 });
-  const links = await page.$$(ARTICLE_LINK_SELECTOR);
-  for (const link of links) {
-    const href = await link.getAttribute('href');
-    if (isArticleLink(href)) return link;
-  }
-  throw new Error('No article body link found on page');
+  return firstWikipediaArticleLink<ElementHandle>(page);
 }
 
 export async function runActionLoop(page: Page, url: string, actions: ActionResult[], state: PageState = {}): Promise<void> {
@@ -80,7 +78,7 @@ export async function runActionLoop(page: Page, url: string, actions: ActionResu
       ['waitForSelector', () => recovery.waitForSelector('#firstHeading')],
       ['screenshot', () => page.screenshot()],
       ['textContent', () => page.textContent('#firstHeading')],
-      ['click', async () => { await (await firstArticleLink(page)).click(); }],
+      ['click', () => clickFirstWikipediaArticleLink(page)],
       ['waitForSelector', () => recovery.waitForSelector('#firstHeading')],
       ['screenshot', () => page.screenshot()],
       ['textContent', () => page.textContent('#firstHeading')],
