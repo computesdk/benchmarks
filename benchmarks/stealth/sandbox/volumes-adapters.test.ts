@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import test from 'node:test';
-import { getVolumeAdapter, MOUNT_PATH } from './volumes-adapters.js';
+import { createDaytonaBucketVolume, getVolumeAdapter, MOUNT_PATH } from './volumes-adapters.js';
 import {
   ensureSuperserveVolumeTemplate,
   SUPERSERVE_VOLUME_TEMPLATE_NAME,
@@ -52,6 +52,21 @@ test('Superserve mounts the same bounded volume on replacement guests', async (t
   assert.deepEqual(attachments, [[volume, MOUNT_PATH], [volume, MOUNT_PATH]]);
   await adapter.destroyVolume(volume, compute);
   assert.deepEqual(deleted, ['volume-id']);
+});
+
+test('Daytona creates a bucket volume', async () => {
+  const volumeCreates: unknown[] = [];
+  const created = { id: 'volume-id', name: 'fixture-volume' };
+  const volumes = {
+    create: async (options: unknown) => {
+      volumeCreates.push(options);
+      return created;
+    },
+  } as unknown as Parameters<typeof createDaytonaBucketVolume>[0];
+  const volume = await createDaytonaBucketVolume(volumes, 'fixture-volume');
+  assert.deepEqual(volumeCreates, [{ name: 'fixture-volume', type: 'bucket' }]);
+  assert.deepEqual(volume, { id: 'volume-id', name: 'fixture-volume', native: created });
+  assert.equal(getVolumeAdapter('daytona')?.storageClass, 'object');
 });
 
 test('Amber mounts a block volume at create, with the handle the SDK returned', async () => {
