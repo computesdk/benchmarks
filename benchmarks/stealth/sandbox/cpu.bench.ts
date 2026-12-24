@@ -37,7 +37,7 @@ import type { JsonObject, TaskStepRecord } from '@benchsdk/client';
 import { drainLateCleanups, trackLateCleanup, withTimeout } from '../src/util/timeout.js';
 import { formatError } from '../src/util/error.js';
 import { sandboxId } from '../src/util/sandbox-id.js';
-import { providers } from './providers.js';
+import { lithosboxImage, providers } from './providers.js';
 import type { ProviderConfig } from './types.js';
 import { templateNotProvisionedReason } from './size-templates.js';
 import { getSandboxOptionsWithResources, MARKET_SIZES, MARKET_SIZE_NAMES, PROVIDER_SIZE_OPTIONS, type MarketSize } from './sizes.js';
@@ -199,7 +199,7 @@ export const config = defineBenchmarkConfig({
   phases: MARKET_SIZE_NAMES.map((name) => ({ name, iterations: 3 })),
   concurrency: 1,
   groupBy: 'round',
-  participants: providers,
+  participants: providers.map(lithosboxImage('lithos/docker-2', 'vm')),
   scoring: continuousScoring({
     // One composite per size tier per provider (records carry data.phase).
     groupBy: 'phase',
