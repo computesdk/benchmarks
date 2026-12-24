@@ -221,8 +221,8 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0
       '@computesdk/offstage':
-        specifier: ^1.0.16
-        version: 1.0.16
+        specifier: ^1.0.17
+        version: 1.0.17
       '@computesdk/opencomputer':
         specifier: ^1.0.47
         version: 1.0.47
@@ -1118,8 +1118,8 @@ packages:
     resolution: {integrity: sha512-NhHdnfTqfBAkyQyHsebyF2tVwXVm6/BT+dvACBnhsqruw/r1Tkgqp9z9lW802JsPh1QKcPziOTGys7A1+IXAPw==}
     engines: {node: '>=20'}
 
-  '@computesdk/offstage@1.0.16':
-    resolution: {integrity: sha512-qaO+Jx/e+r5yYir3P8nY+Y7OsSBcMQgcdZ0JgRiIw6FlvYNptD/JYplawUbN7hAjF16J0iAFuqcm3Sheh7AhDA==}
+  '@computesdk/offstage@1.0.17':
+    resolution: {integrity: sha512-GZX4SQk0dl874AhW80UsMW11FOixPST3DCykeGzac5sShqg42LGNT1XaubIUxtmMhn5HqofOXoidUr+YcxFR2Q==}
 
   '@computesdk/opencomputer@1.0.47':
     resolution: {integrity: sha512-5RxA+5q0mTe0z3j+dj3c7jgj/QCUJsEk6TAB1iTdZUeg5AB0AJfiL2djeEVT/Ptfq2gdeQzAWboDlgwZmtbNhQ==}
@@ -7461,7 +7461,7 @@ snapshots:
       '@computesdk/provider': 2.1.47
       computesdk: 4.2.0
 
-  '@computesdk/offstage@1.0.16':
+  '@computesdk/offstage@1.0.17':
     dependencies:
       '@computesdk/provider': 2.1.47
       computesdk: 4.2.0
