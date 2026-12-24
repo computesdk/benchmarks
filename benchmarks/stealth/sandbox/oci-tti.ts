@@ -149,6 +149,7 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   // buddy maps image → its `os` field; only the two Ubuntu refs are valid,
   // which is all REFERENCE_IMAGE needs.
   buddy: { mechanism: 'image', resolve: image() },
+  briq: { mechanism: 'image', resolve: image() },
   isorun: { mechanism: 'image', resolve: image() },
   // lithosbox's create() boots an OCI `image` ref directly.
   lithosbox: { mechanism: 'image', resolve: image() },
