@@ -19,6 +19,7 @@ import { PROVIDER_SIZE_OPTIONS } from './sizes.js';
 const SUPERSERVE_CI_TEMPLATE_ID = '96d65ab3-926a-45f5-9060-2fd3632d364c';
 
 export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
+  runtime:      { vcpus: 8, memMiB: 16384 },
   'run-cloud': { cpu: 8, memory: 16384 },
   // archil maps vcpus -> vcpuCount, memoryMiB -> memSizeMiB on the VM create
   // (persistent mode only; ignored on the shared-disk exec path).
@@ -27,6 +28,8 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   modal:        { ...PROVIDER_SIZE_OPTIONS.modal.xlarge },  // 8 vCPU / 16 GiB, reserved
   luxor:        { cpuCores: 8, memoryMb: 16384, diskSizeGb: 20 }, // default disk cannot hold the OpenCode install
   tensorlake:   { cpus: 8, memoryMb: 16000 },               // per-sandbox RAM cap is 16000 MB
+  // Tuist Linux xl is 8 vCPU guaranteed / 16 GiB (16 burst vCPUs available).
+  tuist:        { ...PROVIDER_SIZE_OPTIONS.tuist.xlarge },
   isorun:       { vcpus: 8, memMiB: 16384 },
   runloop:      { launch_parameters: { resource_size_request: 'CUSTOM_SIZE', custom_cpu_cores: 8, custom_gb_memory: 16 } },
   upstash:      { size: 'large' },                          // large = 8 cores, 16 GB
@@ -87,6 +90,8 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   kubi:         { timeout: 900_000 },
   // LithosBox sizeClass xl is exactly 8 vCPU / 16 GiB. It sets no lifetime unless asked.
   lithosbox:    { sizeClass: 'xl' },
+  // Offbox sizeClass xl is exactly 8 vCPU / 16 GiB; 15-minute TTL backstop.
+  offbox:       { sizeClass: 'xl', timeout: 900_000 },
   // Offstage has one fixed shape (a macOS user account on an Apple silicon Mac;
   // POST /v1/sandboxes takes no CPU/memory/disk fields). 15-minute default
   // lifetime is set explicitly as the build backstop.
@@ -126,6 +131,21 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // deadline still comes from getCiSandboxOptions' explicit timeout.
   // Sprites S2 sizes via config.max_cpus / max_ram_gb (default 8 vCPU / 8 GiB).
   sprites:      { config: { max_cpus: 8, max_ram_gb: 16 } },
+  // Cubicle sizeClass xl is its `large` Box: 8 vCPU / 16 GiB / 80 GiB disk
+  // (requires the team plan; payg allows md/lg). Paid Boxes have no fixed
+  // lifetime, so no TTL backstop is needed.
+  cubicle:      { ...PROVIDER_SIZE_OPTIONS.cubicle.xlarge },
+  // Corevelos standard sizeClass is unverified for 8/16, so xlarge uses native
+  // cpu (whole vCPUs) + memory (MiB); 15-minute TTL backstop (default is 10m).
+  corevelos:    { ...PROVIDER_SIZE_OPTIONS.corevelos.xlarge, timeout: 900_000 },
+  // PC Place has no 8 vCPU / 16 GiB shape; xl is 8 vCPU / 32 GB (closest
+  // ladder tier; 8 vCPUs match). It has no lifetime/timeout field to set.
+  pcplace:      { ...PROVIDER_SIZE_OPTIONS.pcplace.xlarge },
+  // floo's fixed sizes are 1/512, 2/2048, 4/4096 and 8/16384 (vCPU/MiB): only
+  // market xlarge is met, using native cpu + memoryMiB. A persistent sandbox
+  // lives floo's full 24h regardless of `timeout`, so opt out of persistence;
+  // non-persistent makes the 15-minute timeout a real TTL backstop.
+  floo:         { ...PROVIDER_SIZE_OPTIONS.floo.xlarge, timeout: 900_000, experimentalPersistent: false },
 };
 
 export function getSandboxOptionsWithResources(providerName: string, baseOptions?: Record<string, any>): Record<string, any> {
