@@ -5,8 +5,9 @@ name: AI Gateway Benchmark
 # Keys an organization running this from its own vault may hold (node benchmarks/scripts/workflow-secret-names.mjs):
 # computesdk:secrets=ANTHROPIC_API_KEY, BENCHMARKS_PLATFORM_API_KEY, BLAZERAIL_API_KEY, CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID
 # computesdk:secrets=CLOUDFLARE_AI_GATEWAY_GATEWAY_ID, CLOUDFLARE_AI_GATEWAY_TOKEN, CONCENTRATE_AI_GATEWAY_API_KEY
-# computesdk:secrets=GEMINI_API_KEY, KIMI_API_KEY, LLMAPI_API_KEY, LLM_GATEWAY_API_KEY, NEON_AI_GATEWAY_BASE_URL
-# computesdk:secrets=NEON_AI_GATEWAY_TOKEN, NGROK_AI_GATEWAY_API_KEY, NOVITA_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY
+# computesdk:secrets=EVERSTACK_AI_GATEWAY_API_KEY, EVERSTACK_AI_GATEWAY_BASE_URL, GEMINI_API_KEY, KIMI_API_KEY
+# computesdk:secrets=LLMAPI_API_KEY, LLM_GATEWAY_API_KEY, NEON_AI_GATEWAY_BASE_URL, NEON_AI_GATEWAY_TOKEN
+# computesdk:secrets=NGROK_AI_GATEWAY_API_KEY, NOVITA_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY
 # computesdk:secrets=PYDANTIC_AI_GATEWAY_API_KEY, VERCEL_AI_GATEWAY_API_KEY
 
 on:
@@ -60,6 +61,7 @@ on:
           - neon
           - ngrok
           - llmapi
+          - everstack
           - anthropic-direct
           - openai-direct
           - gemini-direct
@@ -144,6 +146,15 @@ jobs:
         with:
           # Full history so the rebase-on-push retry below has a merge base.
           fetch-depth: 0
+      # The `# computesdk:secrets=` declaration exports every declared key into
+      # a fork-mode job's env before any step runs. Everstack's credentials are
+      # only for the OpenAI family, so blank them on the other legs, and on an
+      # OpenAI run scoped to another gateway, before install/build.
+      - name: Clear EVERSTACK credentials on non-everstack legs
+        if: matrix.family.slug != 'openai' || ((github.event.inputs.provider || '') != '' && github.event.inputs.provider != 'everstack')
+        run: |
+          echo "EVERSTACK_AI_GATEWAY_API_KEY=" >> "$GITHUB_ENV"
+          echo "EVERSTACK_AI_GATEWAY_BASE_URL=" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -202,7 +213,13 @@ jobs:
           INPUT_ITERATIONS: ${{ github.event.inputs.iterations }}
           FAMILY_ITERATIONS: ${{ matrix.family.iterations }}
         run: |
-          . benchmarks/scripts/load-vault-secrets.sh '^(ANTHROPIC_API_KEY|OPENAI_API_KEY|GEMINI_API_KEY|KIMI_API_KEY|GITHUB_COPILOT_API_KEY|NOVITA_API_KEY|NEON_AI_GATEWAY_BASE_URL|NEON_AI_GATEWAY_TOKEN|NGROK_AI_GATEWAY_API_KEY|LLMAPI_API_KEY|CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID|CLOUDFLARE_AI_GATEWAY_GATEWAY_ID|CLOUDFLARE_AI_GATEWAY_TOKEN|LLM_GATEWAY_API_KEY|OPENROUTER_API_KEY|PYDANTIC_AI_GATEWAY_API_KEY|VERCEL_AI_GATEWAY_API_KEY|CONCENTRATE_AI_GATEWAY_API_KEY|BLAZERAIL_API_KEY|BENCHMARKS_PLATFORM_API_KEY)'
+          . benchmarks/scripts/load-vault-secrets.sh '^(ANTHROPIC_API_KEY|OPENAI_API_KEY|GEMINI_API_KEY|KIMI_API_KEY|GITHUB_COPILOT_API_KEY|NOVITA_API_KEY|NEON_AI_GATEWAY_BASE_URL|NEON_AI_GATEWAY_TOKEN|NGROK_AI_GATEWAY_API_KEY|LLMAPI_API_KEY|CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID|CLOUDFLARE_AI_GATEWAY_GATEWAY_ID|CLOUDFLARE_AI_GATEWAY_TOKEN|LLM_GATEWAY_API_KEY|OPENROUTER_API_KEY|PYDANTIC_AI_GATEWAY_API_KEY|VERCEL_AI_GATEWAY_API_KEY|CONCENTRATE_AI_GATEWAY_API_KEY|BLAZERAIL_API_KEY|EVERSTACK_AI_GATEWAY_BASE_URL|EVERSTACK_AI_GATEWAY_API_KEY|BENCHMARKS_PLATFORM_API_KEY)'
+
+          # The shared pattern above loads Everstack's credentials on every
+          # leg; keep them only where the everstack participant can run.
+          if [ "${{ matrix.family.slug }}" != "openai" ] || { [ -n "$PROVIDER" ] && [ "$PROVIDER" != "everstack" ]; }; then
+            unset EVERSTACK_AI_GATEWAY_API_KEY EVERSTACK_AI_GATEWAY_BASE_URL
+          fi
 
           # GitHub Copilot is excluded from the weekly run for the Anthropic
           # and Gemini families; it is part of the scheduled roster for OpenAI
