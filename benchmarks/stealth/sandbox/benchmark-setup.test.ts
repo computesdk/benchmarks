@@ -83,17 +83,22 @@ for (const registry of [publicProviders, stealthProviders, reliabilityProviders]
 
 const daytonaOptions = stealthProviders.find((p) => p.name === 'daytona')!.sandboxOptions!;
 const sourceOptions: Record<string, any> = { ...daytonaOptions, envs: { TOKEN: 'captured' }, env: { NATIVE: 'captured' }, volumes: [], persistent: true };
-const restored = buildRestoreOptions(sourceOptions, 'snap-v2', 'daytona');
+const restored = buildRestoreOptions(sourceOptions, 'snap-v2', 'daytona', 120_000);
 assert.deepEqual(restored, { timeout: lease, lifecyclePolicy: daytonaOptions.lifecyclePolicy, snapshotId: 'snap-v2' });
 assert.equal('cpuType' in restored, false, 'snapshot restore must not resend cpuType');
 assert.ok(sourceOptions.resources, 'restoring must not mutate the source options');
 assert.equal(sourceOptions.cpuType, 'zen3', 'restoring must not mutate the source cpuType');
 assert.deepEqual(
-  buildRestoreOptions({ ...daytonaOptions, metadata: { run: 'snap-v2' } }, 'snap-v2', 'daytona').metadata,
+  buildRestoreOptions({ ...daytonaOptions, metadata: { run: 'snap-v2' } }, 'snap-v2', 'daytona', 120_000).metadata,
   { run: 'snap-v2' },
   'snapshot restore must keep adapter-consumed metadata',
 );
-assert.deepEqual(buildRestoreOptions({ resources: { cpu: 2 } }, 'snap-other', 'other'), { resources: { cpu: 2 }, snapshotId: 'snap-other' });
+assert.deepEqual(buildRestoreOptions({ resources: { cpu: 2 } }, 'snap-other', 'other', 120_000), { resources: { cpu: 2 }, snapshotId: 'snap-other' });
+
+assert.deepEqual(
+  buildRestoreOptions({ timeout: lease }, 'snap-mac', 'offstage', 900_000),
+  { timeout: lease, snapshotId: 'snap-mac', restoreTimeoutMs: 900_000 },
+);
 
 const soakDaytona = daytonaSoakSandboxOptions(daytonaOptions);
 assert.equal(soakDaytona.cpuType, 'zen3');
