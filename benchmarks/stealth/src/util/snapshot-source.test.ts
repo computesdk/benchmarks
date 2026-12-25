@@ -118,6 +118,10 @@ async function main() {
 
   const root = box(['/']);
   assert.deepEqual(await resolveSnapshotDir(root, kept, 1_000, '/workspace/'), { dir: '/workspace', source: 'configured' });
+  const relative = { snapshot: { capabilities: { scope: 'volume', path: '.' } } };
+  assert.deepEqual(await resolveSnapshotDir(box([]), relative), { dir: '.', source: 'capability' });
+  const excluded = { snapshot: { capabilities: { scope: 'volume', path: '.', excludes: ['.'] } } };
+  assert.deepEqual(await resolveSnapshotDir(box(['/home/user']), excluded), { dir: '/home/user', source: 'workdir' });
   const volume = { snapshot: { capabilities: { scope: 'volume', path: '/cache', excludes: ['/tmp'] } } };
   assert.deepEqual(await resolveSnapshotDir(root, volume, 1_000, '/workspace'), { dir: '/cache', source: 'capability' });
   await assert.rejects(resolveSnapshotDir(root, kept, 1_000, 'workspace'), /snapshot workdir/);

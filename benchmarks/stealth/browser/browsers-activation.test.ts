@@ -19,6 +19,15 @@ import { writeFileTransferResults } from './file-transfer-legacy-results.js';
 import { computeConcurrentCompositeScores, computeSweepScore } from './concurrent-scoring.js';
 import { summarizeRounds, writeConcurrentResultsJson } from './concurrent-benchmark.js';
 import { ACTION_TYPES, ACTIONS_PER_LOOP, CONCURRENCY_LEVELS, type ConcurrentBenchmarkResult, type RoundResult } from './concurrent-types.js';
+import { browserProviders } from '../../browser/providers.js';
+import { throughputProviders } from '../../browser/throughput-providers.js';
+import { concurrentProviders } from './concurrent-providers.js';
+import { fileTransferProviders } from './file-transfer-providers.js';
+import { idleResumeProviders } from './idle-resume-providers.js';
+import { protectedSitesProviders } from './protected-sites-providers.js';
+import { sessionPersistenceProviders } from './session-persistence-providers.js';
+import { playwrightProviders } from './playwright-providers.js';
+import { providers as compositeProviders } from '../composite/providers.js';
 
 // Actual runtime manifests/exporters, sparse capability phases, cap ties,
 // verification gates, pre-stat transforms, raw precision and status failures.
@@ -168,4 +177,32 @@ test('concurrency serializable score reproduces actual sweep weights, subsets an
   const partial = [...records.slice(0, 4), record({ c50Score: 99 }, 'error')];
   near(points(concurrency.scoring!, partial), computeSweepScore(new Map(CONCURRENCY_LEVELS.slice(0, 4).map((level, index) => [level, values[index]]))) * 4 / 5);
   assert.equal(points(concurrency.scoring!, [record({}, 'error')]), 0);
+});
+
+test('browserwasp is enrolled in all seven CDP browser registries and excluded from playwright-native', () => {
+  const cdpRegistries = [
+    ['browser-lifecycle', browserProviders],
+    ['browser-throughput', throughputProviders],
+    ['browser-concurrency', concurrentProviders],
+    ['browser-file-transfer', fileTransferProviders],
+    ['browser-idle-resume', idleResumeProviders],
+    ['browser-protected-sites', protectedSitesProviders],
+    ['browser-session-persistence', sessionPersistenceProviders],
+  ] as const;
+  for (const [name, registry] of cdpRegistries) {
+    assert.ok(registry.some((provider) => provider.name === 'browserwasp'), `${name} must include browserwasp`);
+    const entry = registry.find((provider) => provider.name === 'browserwasp')!;
+    assert.deepEqual(entry.requiredEnvVars, ['BROWSERWASP_API_KEY']);
+  }
+  assert.equal(playwrightProviders.some((provider) => provider.name === 'browserwasp'), false);
+  const composite = compositeProviders.find((provider) => provider.name === 'browserwasp');
+  assert.ok(composite, 'composite providers must include browserwasp');
+  assert.deepEqual(composite.categories, ['browser']);
+});
+
+// Without a composite entry a provider's daily scores never reach a weekly leaderboard.
+test('anchorbrowser reports in the browser leg of the weekly composite', () => {
+  const composite = compositeProviders.find((provider) => provider.name === 'anchorbrowser');
+  assert.ok(composite, 'composite providers must include anchorbrowser');
+  assert.deepEqual(composite.categories, ['browser']);
 });

@@ -78,6 +78,7 @@ jobs:
           - anchorbrowser
           - browserbase
           - browseruse
+          - browserwasp
           - codewire-browser
           - cloudbrowser
           - platinum-browser
@@ -151,6 +152,7 @@ jobs:
             anchorbrowser) PROVIDER_KEYS='ANCHORBROWSER_API_KEY' ;;
             browserbase) PROVIDER_KEYS='BROWSERBASE_API_KEY|BROWSERBASE_PROJECT_ID' ;;
             browseruse) PROVIDER_KEYS='BROWSER_USE_API_KEY' ;;
+            browserwasp) PROVIDER_KEYS='BROWSERWASP_API_KEY' ;;
             codewire-browser) PROVIDER_KEYS='CODEWIRE_API_KEY|CODEWIRE_ORGANIZATION_ID|CODEWIRE_ORG_ID|CODEWIRE_API_URL|CODEWIRE_SERVER_URL' ;;
             cloudbrowser) PROVIDER_KEYS='CLOUDBROWSER_API_KEY' ;;
             platinum-browser) PROVIDER_KEYS='PLATINUM_API_KEY|PLATINUM_API_URL' ;;

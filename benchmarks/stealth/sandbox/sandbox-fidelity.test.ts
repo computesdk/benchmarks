@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { TaskContext } from '@benchsdk/runner';
+import { fidelitySetupCommand } from './sandbox-fidelity.js';
 import { task } from './sandbox-fidelity.bench.js';
 import type { ProviderConfig } from './types.js';
 
@@ -35,6 +40,23 @@ function fixture(writeDelayMs: number, timeout: number) {
     log: () => {},
   };
   return { ctx, destroys: () => destroys };
+}
+
+for (const relative of [true, false]) {
+  const root = await mkdtemp(join(tmpdir(), "fidelity link's-"));
+  try {
+    const dir = relative ? './payload' : join(root, 'payload');
+    const source = join(root, 'payload');
+    await mkdir(source);
+    await writeFile(join(source, 'run.sh'), '#!/bin/sh\n');
+    await writeFile(join(source, 'payload.txt'), 'original');
+    execFileSync('sh', ['-c', fidelitySetupCommand(dir)], { cwd: root });
+    assert.equal(await readFile(join(source, 'link.txt'), 'utf8'), 'original');
+    await rename(source, join(root, 'restored'));
+    assert.equal(await readFile(join(root, 'restored/link.txt'), 'utf8'), 'original');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 }
 
 const withinBudget = fixture(1_100, 5_000);

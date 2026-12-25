@@ -75,6 +75,11 @@ interface TtiSandbox extends SandboxInterface {}
 export const task = defineTask<ProviderConfig>(async (ctx) => {
   const { participant, step, measure, log } = ctx;
   const compute = participant.createCompute();
+  // Superserve first pauses the sandbox, then starts the deletion timer.
+  // These timers also run if the benchmark process dies before cleanup.
+  const sandboxOptions = participant.name === 'superserve'
+    ? { ...participant.sandboxOptions, timeoutSeconds: 300, autoDeleteSeconds: 3600 }
+    : participant.sandboxOptions;
 
   const createStart = performance.now();
   let sandbox: TtiSandbox | undefined;
@@ -84,7 +89,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
   try {
     sandbox = await step('create', async () => {
       const s = await withTimeout<TtiSandbox>(
-        compute.sandbox.create(participant.sandboxOptions),
+        compute.sandbox.create(sandboxOptions),
         participant.timeout ?? CREATE_TIMEOUT_MS,
         'Sandbox creation timed out',
         (s) => s.destroy(),

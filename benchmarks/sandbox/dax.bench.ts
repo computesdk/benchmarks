@@ -131,6 +131,7 @@ export const config = defineBenchmarkConfig({
 // Note: lightning is sized via LIGHTNING_INSTANCE_TYPE=cpu-8 (8 vCPU / 16 GiB), applied on
 // the provider factory in providers.ts — the SDK ignores an instanceType passed to create().
 const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
+  runtime:      { vcpus: 8, memoryGB: (16384 * 1024 * 1024) / 1e9, cpu: 'max' }, // 8 vCPU / 16 GiB, on Max
   'run-cloud': { cpu: 8, memory: 16384, timeout: 900_000 },
   // archil maps vcpus -> vcpuCount, memoryMiB -> memSizeMiB on the VM create
   // (persistent mode only; ignored on the shared-disk exec path).
@@ -233,6 +234,8 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   kubi:         { timeout: 900_000 },
   // LithosBox sizeClass xl is exactly 8 vCPU / 16 GiB. It sets no lifetime unless asked.
   lithosbox:    { sizeClass: 'xl', image: 'lithos/base-exact' },
+  // Offbox sizeClass xl is exactly 8 vCPU / 16 GiB; 15-minute TTL backstop.
+  offbox:       { sizeClass: 'xl', timeout: 900_000 },
   // Offstage has one fixed shape (a macOS user account on an Apple silicon Mac;
   // POST /v1/sandboxes takes no CPU/memory/disk fields). 15-minute default
   // lifetime is set explicitly as the build backstop.
@@ -283,6 +286,27 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // template, built on the provider side, so no pre-step build is needed. Keep the lifetime
   // raised above the default 5-minute TTL so the DAX build can finish.
   getrollouts:  { templateId: 'computesdk-8c16g', timeout: 900_000 },
+  // Cubicle sizeClass xl is its `large` Box: 8 vCPU / 16 GiB / 80 GiB disk
+  // (requires the team plan; payg allows md/lg). Paid Boxes have no fixed
+  // lifetime, so no TTL backstop is needed.
+  cubicle:      { sizeClass: 'xl' },
+  // Tuist Linux xl is 8 vCPU guaranteed / 16 GiB (the sandbox boots with 16
+  // burstable vCPUs). The adapter's default 2h lifetime is lowered to the
+  // 15-minute build-deadline backstop (900s, above its 5-minute minimum).
+  tuist:        { sizeClass: 'xl', timeout: 900_000 },
+  // Corevelos standard sizeClass is only verified through lg (4 vCPU / 8 GiB),
+  // so ask for native cpu + memory (whole vCPUs / MiB); 15-minute TTL backstop
+  // over the adapter's 10-minute default.
+  corevelos:    { cpu: 8, memory: 16384, timeout: 900_000 },
+  // PC Place has no 8 vCPU / 16 GiB shape; xl is 8 vCPU / 32 GB (closest
+  // ladder tier; 8 vCPUs match). Every PC has no lifetime and create has no
+  // timeout field, so there is no TTL backstop to set.
+  pcplace:      { sizeClass: 'xl' },
+  // floo's fixed sizes are 1/512, 2/2048, 4/4096 and 8/16384 (vCPU/MiB), so
+  // only market xlarge is met (native cpu + memoryMiB). A persistent sandbox
+  // lives floo's full 24h regardless of `timeout`, so opt out of persistence;
+  // non-persistent makes the 15-minute timeout a real TTL backstop.
+  floo:         { cpu: 8, memoryMiB: 16384, timeout: 900_000, experimentalPersistent: false },
 };
 
 // Provider-factory overrides for settings the SDK reads only from provider

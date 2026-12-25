@@ -79,6 +79,7 @@ jobs:
       fail-fast: false
       matrix:
         provider:
+          - bead
           - blaxel
           - codesandbox
           - digitalocean
@@ -86,10 +87,14 @@ jobs:
           - sfcompute
           - gravixlayer
           - lumicage
+          - luxor
           - mosaic
           - novita
           - superserve
           - vercel
+          - inis
+          - maritime
+          - corevelos
     steps:
       - uses: actions/checkout@v4
         if: env.SHOULD_RUN == 'true'
@@ -123,6 +128,11 @@ jobs:
       - name: Build workspace packages
         if: env.SHOULD_RUN == 'true'
         run: pnpm -r --filter './packages/**' run build
+      - name: Install bead CLI
+        if: env.SHOULD_RUN == 'true' && matrix.provider == 'bead'
+        run: |
+          curl -fsSL https://bead.run/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Materialize OCI artifact
         if: env.SHOULD_RUN == 'true'
         env:
@@ -131,6 +141,7 @@ jobs:
           OCI_TTI_VERCEL_IMAGE: ${{ github.event.inputs.vercel_image_ref || '' }}
         run: |
           case "$PROVIDER" in
+            bead) PROVIDER_KEYS='BEAD_API_KEY|BEAD_DOMAIN' ;;
             blaxel) PROVIDER_KEYS='BL_API_KEY|BL_WORKSPACE' ;;
             codesandbox) PROVIDER_KEYS='CSB_API_KEY' ;;
             digitalocean) PROVIDER_KEYS='DIGITALOCEAN_ACCESS_TOKEN' ;;
@@ -139,7 +150,11 @@ jobs:
             gravixlayer) PROVIDER_KEYS='GRAVIXLAYER_API_KEY' ;;
             inis) PROVIDER_KEYS='INIS_API_KEY' ;;
             lumicage) PROVIDER_KEYS='LUMICAGE_API_KEY' ;;
+            luxor) PROVIDER_KEYS='TENKI_API_KEY' ;;
             maritime) PROVIDER_KEYS='MARITIME_API_KEY' ;;
+            corevelos) PROVIDER_KEYS='COREVELOS_API_KEY|COREVELOS_API_URL' ;;
+            pcplace) PROVIDER_KEYS='PCPLACE_API_KEY|PCPLACE_API_URL' ;;
+            floo) PROVIDER_KEYS='FLOO_API_KEY|FLOO_API_URL|FLOO_ORG_ID' ;;
             mosaic) PROVIDER_KEYS='MOSAIC_API_URL|MOSAIC_API_TOKEN' ;;
             novita) PROVIDER_KEYS='NOVITA_API_KEY' ;;
             superserve) PROVIDER_KEYS='SUPERSERVE_API_KEY' ;;
@@ -290,6 +305,7 @@ jobs:
           - heaven
           - kubi
           - lithosbox
+          - offbox
           - offstage
           - boxlite
           - amber
@@ -300,9 +316,23 @@ jobs:
           - superserve
           - luxor
           - tensorlake
+          - tuist
           - uno
           - upstash
           - vercel
+          - bead
+          - buildpulse
+          - getrollouts
+          - inis
+          - kedge
+          - lizard
+          - maritime
+          - platinum
+          - cubicle
+          - runtime
+          - corevelos
+          - pcplace
+          - floo
     steps:
       - uses: actions/checkout@v4
         if: env.SHOULD_RUN == 'true'
@@ -410,6 +440,7 @@ jobs:
             heaven) PROVIDER_KEYS='HEAVEN_API_KEY' ;;
             kubi) PROVIDER_KEYS='KUBI_API_KEY' ;;
             lithosbox) PROVIDER_KEYS='LITHOSBOX_API_KEY' ;;
+            offbox) PROVIDER_KEYS='OFFBOX_API_KEY|OFFBOX_API_URL|OFFBOX_IMAGE|OFFBOX_PROJECT|OFFBOX_TOKEN' ;;
             offstage) PROVIDER_KEYS='OFFSTAGE_API_KEY' ;;
             boxlite) PROVIDER_KEYS='BOXLITE_API_KEY' ;;
             amber) PROVIDER_KEYS='AMBER_API_KEY' ;;
@@ -420,9 +451,15 @@ jobs:
             superserve) PROVIDER_KEYS='SUPERSERVE_API_KEY' ;;
             luxor) PROVIDER_KEYS='TENKI_API_KEY' ;;
             tensorlake) PROVIDER_KEYS='TENSORLAKE_API_KEY' ;;
+            tuist) PROVIDER_KEYS='TUIST_TOKEN|TUIST_ACCOUNT_HANDLE|TUIST_URL' ;;
             uno) PROVIDER_KEYS='UNO_API_KEY' ;;
             upstash) PROVIDER_KEYS='UPSTASH_BOX_API_KEY' ;;
             vercel) PROVIDER_KEYS='VERCEL_TOKEN|VERCEL_TEAM_ID|VERCEL_PROJECT_ID' ;;
+            cubicle) PROVIDER_KEYS='CUBICLE_API_KEY|CUBICLE_API_URL' ;;
+            runtime) PROVIDER_KEYS='RUNTIME_API_KEY' ;;
+            corevelos) PROVIDER_KEYS='COREVELOS_API_KEY|COREVELOS_API_URL' ;;
+            pcplace) PROVIDER_KEYS='PCPLACE_API_KEY|PCPLACE_API_URL' ;;
+            floo) PROVIDER_KEYS='FLOO_API_KEY|FLOO_API_URL|FLOO_ORG_ID' ;;
             *) PROVIDER_KEYS='' ;;
           esac
           if [ -n "$PROVIDER_KEYS" ]; then
