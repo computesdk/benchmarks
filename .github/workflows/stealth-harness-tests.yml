@@ -51,6 +51,7 @@ jobs:
           pnpm stealth:test:snapshot-source
           pnpm stealth:test:fidelity
           pnpm stealth:test:cloud-computer
+          pnpm stealth:test:cpu-real-workloads
           pnpm stealth:test:scoring
           pnpm stealth:test:composite
           pnpm typecheck
