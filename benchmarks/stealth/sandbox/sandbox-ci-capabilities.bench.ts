@@ -32,6 +32,7 @@ import type { CommandResult, CreateSandboxOptions, SandboxInterface } from 'comp
 import { drainLateCleanups, withTimeout } from '../src/util/timeout.js';
 import { formatError } from '../src/util/error.js';
 import { sandboxId } from '../src/util/sandbox-id.js';
+import { beadRootCompute } from './bead-root.js';
 import { providers } from './providers.js';
 import type { ProviderConfig, ProviderCapabilityMatrix } from './types.js';
 import { getCiSandboxOptions } from './resource-options.js';
@@ -82,7 +83,7 @@ export const config = defineBenchmarkConfig({
   benchmarkName: process.env.BENCHMARK_NAME ?? 'Sandbox CI Capabilities',
   iterations: 1,
   concurrency: 1,
-  participants: providers,
+  participants: providers.map((p) => p.name === 'bead' ? { ...p, createCompute: beadRootCompute } : p),
   // Composite = share of the battery's checks that passed. A provider whose
   // sandbox never comes up fails its task (successRate 0) and scores 0.
   scoring: {
