@@ -41,8 +41,8 @@ importers:
         specifier: workspace:*
         version: link:packages/benchsdk-runner
       '@blaxel/core':
-        specifier: ^0.3.49
-        version: 0.3.49(@hey-api/openapi-ts@0.99.0(magicast@0.3.5)(typescript@5.9.3))(bare-buffer@3.7.2)(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+        specifier: ^0.3.50
+        version: 0.3.50(@hey-api/openapi-ts@0.99.0(magicast@0.3.5)(typescript@5.9.3))(bare-buffer@3.7.2)(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@codesandbox/sdk':
         specifier: ^2.4.2
         version: 2.4.2(@hey-api/openapi-ts@0.99.0(magicast@0.3.5)(typescript@5.9.3))(@xterm/xterm@5.5.0)(ink@7.1.1(bufferutil@4.2.0)(react@19.2.8)(utf-8-validate@6.0.6))
@@ -802,8 +802,8 @@ packages:
     resolution: {integrity: sha512-8k9dNtKmyb/AAnlUx47TKerwvJJb5mtpw+jywO3PsjgwZZdDJZ77thi2aLi8tbyoHSbmara/B2xidzDjNjco/w==}
     engines: {node: '>=18.0.0'}
 
-  '@blaxel/core@0.3.49':
-    resolution: {integrity: sha512-XLDXd8wGwPSbtR3DWP/mcO+pyq9zQdMQqIjzeF5yRl1tJdyicwUEZDPfzr7DXpabIqhjaEX2IDoao3hkYlAa/w==}
+  '@blaxel/core@0.3.50':
+    resolution: {integrity: sha512-UhMCun+eV3rTy2ypHv5S/ZJzWT1pyRT6oUFMnH479kfFtHqqsdpvIe4ffrFermI8wET1rioJRV2ewyL0vBlK9Q==}
     engines: {node: '>=18'}
 
   '@boatdev/sdk@1.17.0':
@@ -6813,7 +6813,7 @@ snapshots:
     dependencies:
       '@benchsdk/api': 0.11.3
 
-  '@blaxel/core@0.3.49(@hey-api/openapi-ts@0.99.0(magicast@0.3.5)(typescript@5.9.3))(bare-buffer@3.7.2)(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
+  '@blaxel/core@0.3.50(@hey-api/openapi-ts@0.99.0(magicast@0.3.5)(typescript@5.9.3))(bare-buffer@3.7.2)(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
       '@hey-api/client-fetch': 0.10.2(@hey-api/openapi-ts@0.99.0(magicast@0.3.5)(typescript@5.9.3))
       '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
@@ -7137,7 +7137,7 @@ snapshots:
 
   '@computesdk/blaxel@1.6.74(@hey-api/openapi-ts@0.99.0(magicast@0.3.5)(typescript@5.9.3))(bare-buffer@3.7.2)(bufferutil@4.2.0)(utf-8-validate@6.0.6)':
     dependencies:
-      '@blaxel/core': 0.3.49(@hey-api/openapi-ts@0.99.0(magicast@0.3.5)(typescript@5.9.3))(bare-buffer@3.7.2)(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+      '@blaxel/core': 0.3.50(@hey-api/openapi-ts@0.99.0(magicast@0.3.5)(typescript@5.9.3))(bare-buffer@3.7.2)(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       '@computesdk/provider': 2.1.48
       computesdk: 4.2.1
     transitivePeerDependencies:
