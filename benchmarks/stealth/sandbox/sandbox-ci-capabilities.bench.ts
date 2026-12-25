@@ -32,8 +32,7 @@ import type { CommandResult, CreateSandboxOptions, SandboxInterface } from 'comp
 import { drainLateCleanups, withTimeout } from '../src/util/timeout.js';
 import { formatError } from '../src/util/error.js';
 import { sandboxId } from '../src/util/sandbox-id.js';
-import { beadRootCompute } from './bead-root.js';
-import { providers } from './providers.js';
+import { beadCompute, providers } from './providers.js';
 import type { ProviderConfig, ProviderCapabilityMatrix } from './types.js';
 import { getCiSandboxOptions } from './resource-options.js';
 import {
@@ -83,7 +82,8 @@ export const config = defineBenchmarkConfig({
   benchmarkName: process.env.BENCHMARK_NAME ?? 'Sandbox CI Capabilities',
   iterations: 1,
   concurrency: 1,
-  participants: providers.map((p) => p.name === 'bead' ? { ...p, createCompute: beadRootCompute } : p),
+  // bead's guest user cannot start Docker. Request root for this CI workload.
+  participants: providers.map((p) => p.name === 'bead' ? { ...p, createCompute: () => beadCompute({ user: 'root' }) } : p),
   // Composite = share of the battery's checks that passed. A provider whose
   // sandbox never comes up fails its task (successRate 0) and scores 0.
   scoring: {
@@ -599,6 +599,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
   const checksPassedPct = checksTotal === 0 ? 0 : Math.round((checksPassed / checksTotal) * 100);
   measure({ checksPassed, checksTotal, checksPassedPct });
   const data = { features: matrix, checksPassed, checksTotal, checksPassedPct } as unknown as JsonObject;
+  if (provider === 'bead') data.runAsUser = 'root';
   // No sandbox = the provider couldn't run the battery at all: fail the task
   // so it scores 0 instead of passing with an empty grid. The in-sandbox
   // checks stay unprobed (dashes); only `create` shows ✗.
