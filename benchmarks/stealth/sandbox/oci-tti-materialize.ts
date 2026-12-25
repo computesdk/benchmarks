@@ -241,7 +241,7 @@ const MATERIALIZERS: Record<string, () => Promise<{ ref: string; note?: string }
     const result = spawnSync(
       cli,
       ['template', 'create', ARTIFACT_NAME, '--from-image', REFERENCE_IMAGE],
-      { encoding: 'utf8', env: { ...process.env, BEAD_CONTROL_URL: controlUrl } },
+      { encoding: 'utf8', env: { ...process.env, BEAD_CONTROL_URL: process.env.BEAD_CONTROL_URL || controlUrl } },
     );
     if (result.error) {
       throw new Error(`could not run the bead CLI (${(result.error as NodeJS.ErrnoException).code ?? 'spawn failed'})`);
