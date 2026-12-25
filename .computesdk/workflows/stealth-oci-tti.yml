@@ -79,6 +79,7 @@ jobs:
       fail-fast: false
       matrix:
         provider:
+          - bead
           - blaxel
           - codesandbox
           - digitalocean
@@ -127,6 +128,20 @@ jobs:
       - name: Build workspace packages
         if: env.SHOULD_RUN == 'true'
         run: pnpm -r --filter './packages/**' run build
+      - name: Install bead CLI
+        if: env.SHOULD_RUN == 'true' && matrix.provider == 'bead'
+        run: |
+          version=2f4cb6766f4d30b5045b8a8561a71b2bec205048
+          arch=$(uname -m)
+          case "$arch" in
+            x86_64) sha=14871e1726cbcf0db7532dc92a01a34d9bd1afeece241d632e86a4db84d60a96 ;;
+            aarch64) sha=1146c5240727d0ad6531f5900eaf5a3c99bcefa37d918579334ad725416255e2 ;;
+            *) exit 1 ;;
+          esac
+          curl -fsSLo "$RUNNER_TEMP/bead" "https://dl.bead.run/production/$version/bead-$arch-unknown-linux-musl"
+          echo "$sha  $RUNNER_TEMP/bead" | sha256sum -c -
+          install -Dm755 "$RUNNER_TEMP/bead" "$HOME/.local/bin/bead"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Materialize OCI artifact
         if: env.SHOULD_RUN == 'true'
         env:
@@ -135,6 +150,7 @@ jobs:
           OCI_TTI_VERCEL_IMAGE: ${{ github.event.inputs.vercel_image_ref || '' }}
         run: |
           case "$PROVIDER" in
+            bead) PROVIDER_KEYS='BEAD_API_KEY|BEAD_DOMAIN' ;;
             blaxel) PROVIDER_KEYS='BL_API_KEY|BL_WORKSPACE' ;;
             codesandbox) PROVIDER_KEYS='CSB_API_KEY' ;;
             digitalocean) PROVIDER_KEYS='DIGITALOCEAN_ACCESS_TOKEN' ;;

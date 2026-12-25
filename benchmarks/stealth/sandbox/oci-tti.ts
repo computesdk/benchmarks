@@ -198,6 +198,7 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   mosaic: { mechanism: 'template', resolve: artifact('mosaic', (ref) => ({ image: ref })) },
   codesandbox: { mechanism: 'template', resolve: artifact('codesandbox', (ref) => ({ templateId: ref })) },
   e2b: { mechanism: 'template', resolve: artifact('e2b', (ref) => ({ templateId: ref, timeout: 600_000 })) },
+  bead: { mechanism: 'template', resolve: artifact('bead', (ref) => ({ templateId: ref })) },
   gravixlayer: { mechanism: 'template', resolve: artifact('gravixlayer', (ref) => ({ templateId: ref })) },
   lumicage: { mechanism: 'template', resolve: artifact('lumicage', (ref) => ({ templateId: ref })) },
   luxor: { mechanism: 'template', resolve: artifact('luxor', (ref) => ({ templateId: ref })) },
