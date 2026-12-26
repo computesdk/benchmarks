@@ -65,6 +65,7 @@ const SANDBOX_PROVIDERS = [
   'heaven',
   'kubi',
   'lithosbox',
+  'offbox',
   'offstage',
   'boxlite',
   'amber',
@@ -75,14 +76,20 @@ const SANDBOX_PROVIDERS = [
   'superserve',
   'luxor',
   'tensorlake',
+  'tuist',
   'uno',
   'upstash',
   'vercel',
+  'cubicle',
+  'runtime',
+  'corevelos',
+  'pcplace',
+  'floo',
 ] as const;
 
 // Browser-only providers — benchmarks/stealth/browser/concurrent-providers.ts (and the
 // upstream computesdk/benchmarks browser registry).
-const BROWSER_PROVIDERS = ['browserbase', 'browseruse', 'browserwasp', 'cloudbrowser', 'codewire-browser', 'hyperbrowser', 'kernel', 'notte', 'outcrawl', 'platinum-browser', 'steel', 'tilion'] as const;
+const BROWSER_PROVIDERS = ['anchorbrowser', 'browserbase', 'browseruse', 'browserwasp', 'cloudbrowser', 'codewire-browser', 'hyperbrowser', 'kernel', 'notte', 'outcrawl', 'platinum-browser', 'steel', 'tilion'] as const;
 
 // Storage-only providers — benchmarks/stealth/storage/providers.ts (tensorlake/archil
 // already appear in the sandbox list).

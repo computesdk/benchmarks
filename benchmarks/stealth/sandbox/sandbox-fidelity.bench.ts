@@ -35,7 +35,7 @@ import { defineBenchmarkConfig, defineTask, TaskError } from '@benchsdk/runner';
 import { reciprocalScoring } from '../src/util/scoring.js';
 import { providers } from './providers.js';
 import type { ProviderConfig } from './types.js';
-import { FIDELITY_CEILINGS_MS, SUITE_CONFIG, SCORED_CHECKS, writeFidelityLegacyResults } from './sandbox-fidelity.js';
+import { FIDELITY_CEILINGS_MS, SUITE_CONFIG, SCORED_CHECKS, fidelitySetupCommand, writeFidelityLegacyResults } from './sandbox-fidelity.js';
 import { formatError } from '../src/util/error.js';
 import { drainLateCleanups, retryCleanup, withTimeout } from '../src/util/timeout.js';
 import {
@@ -244,12 +244,13 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           }
           // One runCommand per operation: some providers
           // reject large multi-line command frames.
-          await op('chmod-link', 30_000, () =>
+          const setup = await op('chmod-link', 30_000, () =>
             sandbox!.runCommand(
-              `chmod +x ${runSh} && ln -sf ${payloadFile} ${linkFile}`,
+              fidelitySetupCommand(baseDir),
               { timeout: budget(30_000) },
             ),
           );
+          if (setup.exitCode !== 0) throw new Error('Failed to prepare executable and symlink before capture');
           try {
             const pkgRes = await op('pkg-install', 120_000, () =>
               sandbox!.runCommand(
@@ -379,7 +380,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           );
         }
 
-        const restoreOptions = buildRestoreOptions(p.sandboxOptions, snapshot.id, p.name);
+        const restoreOptions = buildRestoreOptions(p.sandboxOptions, snapshot.id, p.name, createTimeout);
 
         const restoreStart = performance.now();
         restoredSandbox = await step('snapshot-restore', () =>

@@ -113,3 +113,14 @@ export async function writeHeavySnapshotLegacyResults(
 }
 
 export type HeavySnapshotWorkloadResult = WorkloadResult;
+
+/** BSD wc pads counts on the left. Require every count, including the one saved at capture. */
+export function verifyManifest(check: { exitCode: number; stdout?: string }) {
+  const line = check.stdout?.trim().split('\n').pop() ?? '';
+  const match = /^exit=(\d+) ok=\s*(\d+) total=\s*(\d+) actual=\s*(\d+) expected=\s*(\d+)$/.exec(line);
+  if (!match) return { allMatched: false, fileCount: 0, filesVerified: 0 };
+  const [, exit, filesVerified, fileCount, present, expected] = match.map(Number);
+  const allMatched = check.exitCode === 0 && exit === 0 && fileCount > 0 &&
+    filesVerified === fileCount && present === fileCount && expected === fileCount;
+  return { allMatched, fileCount, filesVerified };
+}

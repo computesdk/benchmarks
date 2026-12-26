@@ -17,7 +17,7 @@
  *                 "node_modules" analog: many small files)
  *   - `blobs/`  — ~75% as 64MB blobs (large binaries: browsers, toolchains)
  *   - `manifest.txt` — sha256 of every payload file, verified with
- *                 `sha256sum -c` on the restored box
+ *                 the system SHA-256 tool on the restored box
  *   - a detached interpreter process (python3 > node > none) that allocates
  *     and dirties BENCH_HEAVY_MEM_MB of RAM and ticks a heartbeat file each
  *     second. After restore the beat is sampled twice; a still-advancing
@@ -47,6 +47,7 @@ import { providers } from './providers.js';
 import type { ProviderConfig } from './types.js';
 import {
   HEAVY_SNAPSHOT_CEILINGS_MS,
+  verifyManifest,
   SUITE_CONFIG,
   resolveHeavyDiskMb,
   resolveHeavyMemMb,
@@ -118,6 +119,9 @@ setInterval(() => fs.writeFileSync(beat, String(i++) + ':' + buf.length), 1000);
   },
 };
 
+// Select the native tool once per guest command. Preserve arguments through xargs.
+const SHA256 = 'case "$(uname -s)" in Darwin) set -- shasum -a 256 ;; *) set -- sha256sum ;; esac';
+
 interface HeavyPopulateResult {
   /** Interpreter backing the memory process; null when none was found. */
   memInterp: 'python3' | 'node' | null;
@@ -149,7 +153,7 @@ async function populateHeavy(
     `SMALL_MB=$(( ${diskMb} / 4 )); [ "$SMALL_MB" -lt 1 ] && SMALL_MB=1`,
     'i=0',
     'while [ $((i * 128)) -lt $((SMALL_MB * 1024)) ]; do',
-    '  dd if=/dev/urandom of="$D/deps/file-$i.dat" bs=128k count=1 2>/dev/null',
+    '  dd if=/dev/urandom of="$D/deps/file-$i.dat" bs=131072 count=1 2>/dev/null',
     '  i=$((i + 1))',
     'done',
     // Large binaries: the rest, in <=64MB blobs.
@@ -157,10 +161,11 @@ async function populateHeavy(
     'i=0; n=$(( (BLOB_MB + 63) / 64 ))',
     'while [ $i -lt $n ]; do',
     '  c=64; [ $((BLOB_MB - i * 64)) -lt 64 ] && c=$((BLOB_MB - i * 64))',
-    '  dd if=/dev/urandom of="$D/blobs/blob-$i.dat" bs=1M count=$c 2>/dev/null',
+    '  dd if=/dev/urandom of="$D/blobs/blob-$i.dat" bs=1048576 count=$c 2>/dev/null',
     '  i=$((i + 1))',
     'done',
-    'cd "$D" && find deps blobs -type f | sort | xargs sha256sum > manifest.txt',
+    SHA256,
+    'cd "$D" && find deps blobs -type f | sort | xargs "$@" > manifest.txt',
     // The expected file count outlives the manifest: a restore that drops
     // files AND their manifest entries together would otherwise pass verify.
     'wc -l < manifest.txt > manifest.count',
@@ -240,7 +245,7 @@ async function verifyHeavy(
   timeoutMs: number,
 ): Promise<HeavyVerifyResult> {
   const check = await sandbox.runCommand(
-    `cd '${baseDir}' && out=$(sha256sum -c manifest.txt 2>/dev/null); ec=$?; ` +
+    `${SHA256}; cd '${baseDir}' || exit 1; out=$("$@" -c manifest.txt 2>/dev/null); ec=$?; ` +
       `ok=$(echo "$out" | grep -c ': OK$'); total=$(wc -l < manifest.txt 2>/dev/null || echo 0); ` +
       // Files present on disk the manifest no longer lists (truncated
       // manifest), and files + entries lost together (count written at
@@ -250,20 +255,7 @@ async function verifyHeavy(
       `echo "exit=$ec ok=$ok total=$total actual=$actual expected=$expected"`,
     { timeout: timeoutMs },
   );
-  const kv = Object.fromEntries(
-    ((check.stdout ?? '').trim().split('\n').pop() ?? '').split(' ').map((p) => p.split('=')),
-  );
-  const fileCount = Number(kv.total) || 0;
-  const filesVerified = Number(kv.ok) || 0;
-  const filesPresent = Number(kv.actual) || 0;
-  const expectedFiles = Number(kv.expected) || 0;
-  const allMatched =
-    check.exitCode === 0 &&
-    kv.exit === '0' &&
-    filesVerified === fileCount &&
-    fileCount === filesPresent &&
-    fileCount === expectedFiles &&
-    fileCount > 0;
+  const { allMatched, fileCount, filesVerified } = verifyManifest(check);
 
   let memoryPersisted: boolean | null = null;
   if (memInterp) {
@@ -526,7 +518,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           );
         }
 
-        const restoreOptions = buildRestoreOptions(p.sandboxOptions, snapshot.id, p.name);
+        const restoreOptions = buildRestoreOptions(p.sandboxOptions, snapshot.id, p.name, restoreTimeout);
 
         const restoreStart = performance.now();
         restoredSandbox = await step('snapshot-restore', () =>

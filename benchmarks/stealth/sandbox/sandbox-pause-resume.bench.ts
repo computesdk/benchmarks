@@ -58,18 +58,16 @@ import {
   type SnapshotSandbox,
 } from '../src/util/snapshot.js';
 
-
 /**
  * providers.ts runs vercel with `persistent: false` to disable
  * auto-snapshot-on-stop (cheaper teardown for suites that never resume).
  * Pause + resume needs the stopped box to keep its snapshot, so this bench
- * forces persistence back on for vercel — the only per-provider override.
- */
-/**
+ * forces persistence back on for vercel.
  * Other pause-only overrides put each provider in its pausable mode:
  * - upstash `ephemeral: true` boxes cannot pause.
  * - tensorlake only suspends NAMED sandboxes.
  * - miosa's default SOMA runtime has no pause; firecracker does.
+ * - modal needs a persistent Sandbox to pause and resume.
  */
 function pauseParticipant(p: ProviderConfig): ProviderConfig {
   const opts: Record<string, any> = { ...p.sandboxOptions };
@@ -77,6 +75,7 @@ function pauseParticipant(p: ProviderConfig): ProviderConfig {
   if (p.name === 'upstash' || p.name === 'microsandbox') opts.ephemeral = false;
   if (p.name === 'tensorlake') opts.name ??= `bench-pause-${newRunId()}`;
   if (p.name === 'miosa') opts.runtime = 'firecracker';
+  if (p.name === 'modal') opts.experimentalPersistent = true;
   return { ...p, sandboxOptions: opts };
 }
 
@@ -85,13 +84,14 @@ const participants: ProviderConfig[] = providers.map(pauseParticipant);
 // Probe order for the native handle behind `sandbox.getInstance()`.
 // `stop` doubles as pause on persistent models (vercel auto-snapshots).
 const PAUSE_VERBS = ['pause', 'hibernate', 'suspend', 'stop'] as const;
-const RESUME_VERBS = ['resume', 'start'] as const;
+const RESUME_VERBS = ['resume', 'start', 'experimentalResume'] as const;
 // `connect` is a resume verb only as a last resort (e2b auto-resumes on
 // connect); on other SDK objects it just opens a client session.
 const CONNECT_VERB = 'connect';
 // Lifecycle-committing variants (sandbox0): the call returns once the box is
 // actually paused/running, so the timed step measures the real transition.
-const PAUSE_AND_WAIT_VERB = 'pauseAndWait';
+const PAUSE_AND_WAIT_VERBS = ['pauseAndWait', 'experimentalPause'] as const;
+const PAUSE_AND_WAIT_VERB = PAUSE_AND_WAIT_VERBS[0];
 const RESUME_AND_WAIT_VERB = 'resumeAndWait';
 const PAUSED_WAIT_VERBS = ['waitUntilPaused', 'waitForPaused'] as const;
 // Async pause APIs (sandbox0, createos) return while the box is still
@@ -118,7 +118,7 @@ function nativeHandle(sandbox: unknown): Record<string, unknown> {
 }
 
 function hasLifecycleVerb(target: unknown): boolean {
-  return [...PAUSE_VERBS, PAUSE_AND_WAIT_VERB].some((n) => verb(target, n) !== undefined);
+  return [...PAUSE_VERBS, ...PAUSE_AND_WAIT_VERBS].some((n) => verb(target, n) !== undefined);
 }
 
 /**
@@ -278,7 +278,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         compute.sandbox.create(withSnapshotCreateOptions(compute, p.sandboxOptions)),
         createTimeout,
         'Sandbox creation timed out',
-        (s) => s.destroy(),
+        (box) => box.destroy(),
       ),
     );
     createMs = performance.now() - createStart;
@@ -315,11 +315,11 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
       const pauseCandidates: Array<{ name: string; via: 'shared' | 'native' | 'manager'; call: () => Promise<unknown> }> = [];
       const shared = verb(sandbox, 'pause');
       if (shared && verb(sandbox, 'resume')) pauseCandidates.push({ name: 'pause', via: 'shared', call: () => shared() });
-      for (const name of [PAUSE_AND_WAIT_VERB, ...PAUSE_VERBS]) {
+      for (const name of [...PAUSE_AND_WAIT_VERBS, ...PAUSE_VERBS]) {
         const fn = verb(native, name);
         if (fn) pauseCandidates.push({ name, via: 'native', call: () => fn() });
       }
-      for (const name of [PAUSE_AND_WAIT_VERB, ...PAUSE_VERBS]) {
+      for (const name of [...PAUSE_AND_WAIT_VERBS, ...PAUSE_VERBS]) {
         const fn = verb(manager, name);
         if (fn && id) pauseCandidates.push({ name, via: 'manager', call: () => fn(id) });
       }
@@ -333,8 +333,8 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           withTimeout(
             (async () => {
               await pauseVerb.call();
-              // pauseAndWait already committed; everything else may be async.
-              if (pauseVerb.name !== PAUSE_AND_WAIT_VERB) {
+              // Settled pause calls return after the session stops.
+              if (!PAUSE_AND_WAIT_VERBS.some((name) => name === pauseVerb.name)) {
                 pausedStatus = await waitForPaused(sandbox!, native, createTimeout);
               }
             })(),
@@ -455,7 +455,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
                 }
                 if (!resumed && prePauseSandboxId) {
                   resumed = await compute.sandbox.create(
-                    buildRestoreOptions(p.sandboxOptions, prePauseSandboxId, p.name),
+                    buildRestoreOptions(p.sandboxOptions, prePauseSandboxId, p.name, createTimeout),
                   );
                 }
               }

@@ -190,12 +190,16 @@ const DAYTONA_RESTORE_KEYS = new Set([
 export function buildRestoreOptions(
   sandboxOptions: Record<string, any> | undefined,
   snapshotId: string,
-  providerName?: string,
+  providerName: string,
+  restoreTimeoutMs: number,
 ): Record<string, any> {
   const restoreOptions: Record<string, any> = { ...sandboxOptions, snapshotId };
   delete restoreOptions.templateId;
   delete restoreOptions.image;
   delete restoreOptions.architecture;
+  // A caller AbortSignal lets the SDK reject before cleanup completes. Offstage's
+  // own deadline keeps the restore tracked by drainLateCleanups until deletion.
+  if (providerName === 'offstage') restoreOptions.restoreTimeoutMs = restoreTimeoutMs;
   if (providerName === 'daytona') {
     // v2 restores the captured resources, environment, CPU family and mounts.
     // Passing the source's create-only options causes SNAPSHOT_CREATE_KEYS to reject.
@@ -308,7 +312,13 @@ export async function resolveSnapshotDir(
 ): Promise<{ dir: string; source: SnapshotDirSource }> {
   const excludes = snapshotExcludes(compute);
   const ok = (dir: string | undefined): dir is string => !!dir && dir.startsWith('/') && !isExcludedDir(dir, excludes);
-  const declared = snapshotCapabilities(compute)?.path;
+  const caps = snapshotCapabilities(compute);
+  const declared = caps?.path;
+  // A volume rooted at the command working directory can move on restore
+  // (Offstage assigns a new sandbox ID). Keep file API paths relative.
+  if (caps?.scope === 'volume' && declared === '.' && !isExcludedDir('.', excludes)) {
+    return { dir: '.', source: 'capability' };
+  }
   if (declared && ok(declared)) return { dir: stripSlash(declared), source: 'capability' };
   if (snapshotWorkdir !== undefined) {
     const dir = posix.normalize(snapshotWorkdir);

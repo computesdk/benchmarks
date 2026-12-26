@@ -2,7 +2,7 @@
 // our workflows from its own organization vault.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -72,4 +72,22 @@ test('a workflow reading one provider-vars.json kind declares only that kind', (
   assert.deepEqual(loaderNames(literal, all, kinds), ['BENCHMARKS_PLATFORM_API_KEY', 'OPENAI_API_KEY']);
   const dynamic = `run: jq -r --arg kind "$k" '.[$kind][]' benchmarks/scripts/provider-vars.json > /tmp/k; . benchmarks/scripts/load-vault-secrets.sh "$K"`;
   assert.deepEqual(loaderNames(dynamic, all, kinds), ['AWS_SECRET_ACCESS_KEY', 'OPENAI_API_KEY']);
+});
+
+test('RUNTIME_API_KEY is blank in every other leg before any setup, install or template step', () => {
+  for (const [workflow, job] of [
+    ['sandbox-dax-benchmarks.yml', 'dax'],
+    ['sandbox-tti-benchmarks.yml', 'bench'],
+  ]) {
+    const text = readFileSync(path.join(ROOT, '.github/workflows', workflow), 'utf8');
+    const body = text.slice(text.indexOf(`\n  ${job}:\n`));
+    const steps = body.slice(body.indexOf('    steps:')).split(/^ {6}- /m).slice(1);
+    const clear = steps.findIndex((step) => step.startsWith('name: Clear RUNTIME_API_KEY'));
+    assert.ok(clear > 0, `${workflow} clears RUNTIME_API_KEY`);
+    assert.match(steps[clear], /if: matrix\.provider != 'runtime'/);
+    assert.match(steps[clear], /echo "RUNTIME_API_KEY=" >> "\$GITHUB_ENV"/);
+    for (const step of steps.slice(0, clear)) {
+      assert.match(step, /^(uses: actions\/checkout@|name: Clear )/, `${workflow}: only the checkout and other clears run first`);
+    }
+  }
 });
