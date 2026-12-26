@@ -150,7 +150,7 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   isorun:       { vcpus: 8, memMiB: 16384 },
   runloop:      { launch_parameters: { resource_size_request: 'CUSTOM_SIZE', custom_cpu_cores: 8, custom_gb_memory: 16 } },
   upstash:      { size: 'large' },                          // large = 8 cores, 16 GB
-  vercel:       { resources: { vcpus: 8 } },               // no memory control
+  vercel:       { image: 'vercel-labs/sandbox/dax:latest', resources: { vcpus: 8 } }, // no memory control
   blaxel:       {
     memory: 16384,                                          // CPU derived: cores = memory_MB / 2048 = 8
     timeout: 900_000,                                       // Server-side TTL backstop if client cleanup cannot run
