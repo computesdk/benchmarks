@@ -12,12 +12,14 @@ import { codesandbox } from '@computesdk/codesandbox';
 import { cloudRun } from '@computesdk/gcp/cloud-run';
 // import { collimate } from '@computesdk/collimate';
 import { cloudflare } from '@computesdk/cloudflare';
+import { corevelos } from '@computesdk/corevelos';
 import { createosSandbox } from '@computesdk/createos-sandbox';
 import { cubicle } from '@computesdk/cubicle';
 import { daytona } from '@computesdk/daytona';
 import { daytonaSandboxOptions } from './daytona-options.js';
 import { e2b } from '@computesdk/e2b';
 import { freestyle } from '@computesdk/freestyle';
+import { floo } from '@computesdk/floo';
 import { getrollouts } from '@computesdk/getrollouts';
 import { givemeanode } from '@computesdk/givemeanode';
 import { gravixlayer } from '@computesdk/gravixlayer';
@@ -48,6 +50,7 @@ import { sprites } from '@computesdk/sprites';
 import { styne } from '@computesdk/styne';
 import { groundbox } from '@computesdk/groundbox';
 import { orble } from '@computesdk/orble';
+import { pcplace } from '@computesdk/pcplace';
 import { pethost } from '@computesdk/pethost';
 import { heaven } from '@computesdk/heaven';
 import { kubi } from '@computesdk/kubi';
@@ -68,6 +71,7 @@ import { uno } from '@computesdk/uno';
 import { upstash } from '@computesdk/upstash';
 import { vercel } from '@computesdk/vercel';
 import { ARCHIL_BASE_IMAGE } from './archil-image.js';
+import { runtime } from '@computesdk/runtime';
 import type { ProviderConfig } from './types.js';
 
 /**
@@ -77,6 +81,11 @@ import type { ProviderConfig } from './types.js';
  * Automatic mode providers route through the ComputeSDK gateway.
  */
 export const providers: ProviderConfig[] = [
+  {
+    name: 'runtime',
+    requiredEnvVars: ['RUNTIME_API_KEY'],
+    createCompute: () => runtime({ apiKey: process.env.RUNTIME_API_KEY! }),
+  },
   // --- Direct mode (provider SDK packages) ---
   {
     name: 'agent37',
@@ -540,6 +549,41 @@ export const providers: ProviderConfig[] = [
     createCompute: () => cubicle({
       apiKey: process.env.CUBICLE_API_KEY!,
       apiUrl: process.env.CUBICLE_API_URL,
+    }),
+  },
+  {
+    // Hardware-isolated Linux MicroVMs with memory-preserving pause/resume,
+    // snapshots, templates, and persistent volumes. COREVELOS_API_URL points
+    // at a self-hosted control plane (defaults to https://api.corevelos.com).
+    name: 'corevelos',
+    requiredEnvVars: ['COREVELOS_API_KEY'],
+    createCompute: () => corevelos({
+      apiKey: process.env.COREVELOS_API_KEY!,
+      apiBaseUrl: process.env.COREVELOS_API_URL,
+    }),
+  },
+  {
+    // Always-on Linux VMs (Ubuntu 24.04) with memory-preserving pause/resume.
+    // No templates, snapshots on create, volumes, or lifetime/timeout.
+    // PCPLACE_API_URL optionally overrides https://api.pc.place.
+    name: 'pcplace',
+    requiredEnvVars: ['PCPLACE_API_KEY'],
+    createCompute: () => pcplace({
+      apiKey: process.env.PCPLACE_API_KEY!,
+      apiUrl: process.env.PCPLACE_API_URL,
+    }),
+  },
+  {
+    // Persistent Firecracker microVMs (24h lifetime on Pro/Team/Enterprise)
+    // with memory-preserving pause/resume, memory snapshots, and volumes.
+    // FLOO_API_URL optionally overrides https://api.getfloo.com; FLOO_ORG_ID
+    // selects the org for a key that can reach more than one.
+    name: 'floo',
+    requiredEnvVars: ['FLOO_API_KEY'],
+    createCompute: () => floo({
+      apiKey: process.env.FLOO_API_KEY!,
+      apiUrl: process.env.FLOO_API_URL,
+      orgId: process.env.FLOO_ORG_ID,
     }),
   },
 ];

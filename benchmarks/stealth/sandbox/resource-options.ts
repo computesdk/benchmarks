@@ -25,6 +25,7 @@ export const DOCKER_OPTIONS: Record<string, Record<string, any>> = {
 };
 
 export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
+  runtime:      { vcpus: 8, memMiB: 16384 },
   'run-cloud': { cpu: 8, memory: 16384 },
   // archil maps vcpus -> vcpuCount, memoryMiB -> memSizeMiB on the VM create
   // (persistent mode only; ignored on the shared-disk exec path).
@@ -140,6 +141,17 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // (requires the team plan; payg allows md/lg). Paid Boxes have no fixed
   // lifetime, so no TTL backstop is needed.
   cubicle:      { ...PROVIDER_SIZE_OPTIONS.cubicle.xlarge },
+  // Corevelos standard sizeClass is unverified for 8/16, so xlarge uses native
+  // cpu (whole vCPUs) + memory (MiB); 15-minute TTL backstop (default is 10m).
+  corevelos:    { ...PROVIDER_SIZE_OPTIONS.corevelos.xlarge, timeout: 900_000 },
+  // PC Place has no 8 vCPU / 16 GiB shape; xl is 8 vCPU / 32 GB (closest
+  // ladder tier; 8 vCPUs match). It has no lifetime/timeout field to set.
+  pcplace:      { ...PROVIDER_SIZE_OPTIONS.pcplace.xlarge },
+  // floo's fixed sizes are 1/512, 2/2048, 4/4096 and 8/16384 (vCPU/MiB): only
+  // market xlarge is met, using native cpu + memoryMiB. A persistent sandbox
+  // lives floo's full 24h regardless of `timeout`, so opt out of persistence;
+  // non-persistent makes the 15-minute timeout a real TTL backstop.
+  floo:         { ...PROVIDER_SIZE_OPTIONS.floo.xlarge, timeout: 900_000, experimentalPersistent: false },
 };
 
 export function getSandboxOptionsWithResources(providerName: string, baseOptions?: Record<string, any>): Record<string, any> {

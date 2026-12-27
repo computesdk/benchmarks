@@ -86,12 +86,14 @@ jobs:
           - sfcompute
           - gravixlayer
           - lumicage
+          - luxor
           - mosaic
           - novita
           - superserve
           - vercel
           - inis
           - maritime
+          - corevelos
     steps:
       - uses: actions/checkout@v4
         if: env.SHOULD_RUN == 'true'
@@ -141,7 +143,11 @@ jobs:
             gravixlayer) PROVIDER_KEYS='GRAVIXLAYER_API_KEY' ;;
             inis) PROVIDER_KEYS='INIS_API_KEY' ;;
             lumicage) PROVIDER_KEYS='LUMICAGE_API_KEY' ;;
+            luxor) PROVIDER_KEYS='TENKI_API_KEY' ;;
             maritime) PROVIDER_KEYS='MARITIME_API_KEY' ;;
+            corevelos) PROVIDER_KEYS='COREVELOS_API_KEY|COREVELOS_API_URL' ;;
+            pcplace) PROVIDER_KEYS='PCPLACE_API_KEY|PCPLACE_API_URL' ;;
+            floo) PROVIDER_KEYS='FLOO_API_KEY|FLOO_API_URL|FLOO_ORG_ID' ;;
             mosaic) PROVIDER_KEYS='MOSAIC_API_URL|MOSAIC_API_TOKEN' ;;
             novita) PROVIDER_KEYS='NOVITA_API_KEY' ;;
             superserve) PROVIDER_KEYS='SUPERSERVE_API_KEY' ;;
@@ -316,6 +322,10 @@ jobs:
           - maritime
           - platinum
           - cubicle
+          - runtime
+          - corevelos
+          - pcplace
+          - floo
     steps:
       - uses: actions/checkout@v4
         if: env.SHOULD_RUN == 'true'
@@ -439,6 +449,10 @@ jobs:
             upstash) PROVIDER_KEYS='UPSTASH_BOX_API_KEY' ;;
             vercel) PROVIDER_KEYS='VERCEL_TOKEN|VERCEL_TEAM_ID|VERCEL_PROJECT_ID' ;;
             cubicle) PROVIDER_KEYS='CUBICLE_API_KEY|CUBICLE_API_URL' ;;
+            runtime) PROVIDER_KEYS='RUNTIME_API_KEY' ;;
+            corevelos) PROVIDER_KEYS='COREVELOS_API_KEY|COREVELOS_API_URL' ;;
+            pcplace) PROVIDER_KEYS='PCPLACE_API_KEY|PCPLACE_API_URL' ;;
+            floo) PROVIDER_KEYS='FLOO_API_KEY|FLOO_API_URL|FLOO_ORG_ID' ;;
             *) PROVIDER_KEYS='' ;;
           esac
           if [ -n "$PROVIDER_KEYS" ]; then

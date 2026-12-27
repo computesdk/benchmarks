@@ -194,6 +194,27 @@ async function notteFetchSessionDownloads(sessionId: string): Promise<RetrievedF
   return out;
 }
 
+// ── anchorbrowser: session downloads API (provider-api mechanism) ───────────
+async function anchorbrowserFetchSessionDownloads(sessionId: string): Promise<RetrievedFile[]> {
+  const base = 'https://api.anchorbrowser.io';
+  const headers = { 'anchor-api-key': process.env.ANCHORBROWSER_API_KEY! };
+  const json = await httpJson(`${base}/v1/sessions/${sessionId}/downloads`, headers);
+  const items = (json?.data?.items ?? []) as { file_link?: string; suggested_file_name?: string; original_file_name?: string }[];
+  const out: RetrievedFile[] = [];
+  for (const item of items) {
+    // The API key is sent to the Anchor API only, never to another host.
+    if (!item.file_link?.startsWith(`${base}/`)) continue;
+    try {
+      // file_link answers with a short-lived signed URL, not with the file itself.
+      const link = await httpJson(item.file_link, headers);
+      const url = link?.data?.SignedUrl as string | undefined;
+      if (!url) continue;
+      out.push({ name: item.suggested_file_name ?? item.original_file_name ?? 'download', bytes: await httpBytes(url, {}) });
+    } catch { /* skip unreadable entries */ }
+  }
+  return out;
+}
+
 // ── tilion: session download folder via the Tilion REST API ────────────────
 // Tilion keeps Chrome's download folder (/tmp/home/Downloads inside the session
 // VM) reachable over REST for the life of the session, with the same bearer key
@@ -257,7 +278,9 @@ export const fileTransferProviders: FileTransferProviderConfig[] = [
       proxies: false,
       headless: true,
       viewport: VIEWPORT,
+      recording: false,
     },
+    fetchSessionDownloads: anchorbrowserFetchSessionDownloads,
   },
   {
     name: 'browserbase',

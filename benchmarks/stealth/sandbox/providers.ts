@@ -12,12 +12,14 @@ import { codesandbox } from '@computesdk/codesandbox';
 import { cloudRun } from '@computesdk/gcp/cloud-run';
 // import { collimate } from '@computesdk/collimate';
 import { cloudflare } from '@computesdk/cloudflare';
+import { corevelos } from '@computesdk/corevelos';
 import { createosSandbox } from '@computesdk/createos-sandbox';
 import { cubicle } from '@computesdk/cubicle';
 import { daytona } from '@computesdk/daytona';
 import { daytonaSandboxOptions } from '../../sandbox/daytona-options.js';
 import { e2b } from '@computesdk/e2b';
 import { freestyle } from '@computesdk/freestyle';
+import { floo } from '@computesdk/floo';
 import { getrollouts } from '@computesdk/getrollouts';
 import { givemeanode } from '@computesdk/givemeanode';
 import { gravixlayer } from '@computesdk/gravixlayer';
@@ -48,6 +50,7 @@ import { sprites } from '@computesdk/sprites';
 import { styne } from '@computesdk/styne';
 import { groundbox } from '@computesdk/groundbox';
 import { orble } from '@computesdk/orble';
+import { pcplace } from '@computesdk/pcplace';
 import { pethost } from '@computesdk/pethost';
 import { heaven } from '@computesdk/heaven';
 import { kubi } from '@computesdk/kubi';
@@ -67,6 +70,7 @@ import { tuist } from '@computesdk/tuist';
 import { uno } from '@computesdk/uno';
 import { upstash } from '@computesdk/upstash';
 import { vercel } from '@computesdk/vercel';
+import { runtime } from '@computesdk/runtime';
 import type { ProviderConfig } from './types.js';
 
 /**
@@ -100,7 +104,20 @@ export function spritesCompute(options: { user?: string } = {}) {
   return sprites({ apiKey: process.env.SPRITES_TOKEN!, ...options });
 }
 
+/**
+ * Runtime's compute config, shared so a suite can add create options (such as
+ * `user`) without copying the rest of it.
+ */
+export function runtimeCompute(create: { user?: string } = {}) {
+  return runtime({ apiKey: process.env.RUNTIME_API_KEY!, create });
+}
+
 export const providers: ProviderConfig[] = [
+  {
+    name: 'runtime',
+    requiredEnvVars: ['RUNTIME_API_KEY'],
+    createCompute: () => runtimeCompute(),
+  },
   // --- Direct mode (provider SDK packages) ---
   {
     name: 'agent37',
@@ -320,22 +337,7 @@ export const providers: ProviderConfig[] = [
   {
     name: 'microsandbox',
     requiredEnvVars: ['MSB_API_KEY'],
-    createCompute: () => {
-      const compute = microsandbox({ apiKey: process.env.MSB_API_KEY! });
-      const snapshot = compute.snapshot;
-      if (snapshot) {
-        const create = snapshot.create.bind(snapshot);
-        // Stealth snapshot benchmarks pass scope: 'full', which Microsandbox
-        // Cloud rejects (disk-only live snapshots). Map it to 'disk' here so
-        // shared benchmark code stays untouched and no extra round trip runs.
-        snapshot.create = (sandboxId, options) =>
-          create(
-            sandboxId,
-            options?.scope === 'full' ? { ...options, scope: 'disk' } : options,
-          );
-      }
-      return compute;
-    },
+    createCompute: () => microsandbox({ apiKey: process.env.MSB_API_KEY! }),
     sandboxOptions: { image: 'node:22' },
   },
   {
@@ -598,6 +600,43 @@ export const providers: ProviderConfig[] = [
     }),
     supportsCreateNameOption: true,
   },
+  {
+    // Hardware-isolated Linux MicroVMs with memory-preserving pause/resume,
+    // snapshots, templates, and persistent volumes. COREVELOS_API_URL points
+    // at a self-hosted control plane (defaults to https://api.corevelos.com).
+    name: 'corevelos',
+    requiredEnvVars: ['COREVELOS_API_KEY'],
+    createCompute: () => corevelos({
+      apiKey: process.env.COREVELOS_API_KEY!,
+      apiBaseUrl: process.env.COREVELOS_API_URL,
+    }),
+  },
+  {
+    // Always-on Linux VMs (Ubuntu 24.04) with memory-preserving pause/resume.
+    // No templates, snapshots on create, volumes, or lifetime/timeout.
+    // PCPLACE_API_URL optionally overrides https://api.pc.place.
+    name: 'pcplace',
+    requiredEnvVars: ['PCPLACE_API_KEY'],
+    createCompute: () => pcplace({
+      apiKey: process.env.PCPLACE_API_KEY!,
+      apiUrl: process.env.PCPLACE_API_URL,
+    }),
+    supportsCreateNameOption: true,
+  },
+  {
+    // Persistent Firecracker microVMs (24h lifetime on Pro/Team/Enterprise)
+    // with memory-preserving pause/resume, memory snapshots, and volumes.
+    // FLOO_API_URL optionally overrides https://api.getfloo.com; FLOO_ORG_ID
+    // selects the org for a key that can reach more than one.
+    name: 'floo',
+    requiredEnvVars: ['FLOO_API_KEY'],
+    createCompute: () => floo({
+      apiKey: process.env.FLOO_API_KEY!,
+      apiUrl: process.env.FLOO_API_URL,
+      orgId: process.env.FLOO_ORG_ID,
+    }),
+    supportsCreateNameOption: true,
+  },
 ];
 
 /**
@@ -607,4 +646,21 @@ export const providers: ProviderConfig[] = [
  */
 export function lithosboxDefaultSandbox(p: ProviderConfig): ProviderConfig {
   return p.name === 'lithosbox' ? { ...p, sandboxOptions: undefined } : p;
+}
+
+/** Selects the LithosBox image for a benchmark. Other providers are unchanged. */
+export function lithosboxImage(image: string, runtime?: 'vm'): (p: ProviderConfig) => ProviderConfig {
+  return (p) => (p.name === 'lithosbox' ? { ...p, sandboxOptions: runtime ? { runtime, image } : { image } } : p);
+}
+
+/**
+ * Runtime's Max sandbox for the filesystem benches (fs-io, rootfs, volumes):
+ * the default box's 2 vCPUs in Runtime's `max` cpu class, its fastest vCPUs
+ * (AMD Zen 5), a paid class any customer can pick, with the 4 GB (10^9 bytes)
+ * of memory each Max vCPU comes with. Every other provider is unchanged.
+ */
+export function runtimeMaxSandbox(p: ProviderConfig): ProviderConfig {
+  return p.name === 'runtime'
+    ? { ...p, sandboxOptions: { ...p.sandboxOptions, cpu: 'max', vcpus: 2, memoryGB: 8 } }
+    : p;
 }

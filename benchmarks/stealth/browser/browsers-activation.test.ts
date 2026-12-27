@@ -199,3 +199,10 @@ test('browserwasp is enrolled in all seven CDP browser registries and excluded f
   assert.ok(composite, 'composite providers must include browserwasp');
   assert.deepEqual(composite.categories, ['browser']);
 });
+
+// Without a composite entry a provider's daily scores never reach a weekly leaderboard.
+test('anchorbrowser reports in the browser leg of the weekly composite', () => {
+  const composite = compositeProviders.find((provider) => provider.name === 'anchorbrowser');
+  assert.ok(composite, 'composite providers must include anchorbrowser');
+  assert.deepEqual(composite.categories, ['browser']);
+});

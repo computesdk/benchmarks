@@ -11,7 +11,14 @@ import {
   type SuiteSpec,
   type WorkloadResult,
 } from '../src/util/suite.js';
+import { shellQuote } from './ci-runtime.js';
 import { DEFAULT_DOWNTIME_MS } from '../src/util/snapshot.js';
+
+// Both files are siblings. A relative target resolves from the link's parent
+// and still works when the workspace moves to another sandbox.
+export function fidelitySetupCommand(baseDir: string): string {
+  return `cd ${shellQuote(baseDir)} && chmod +x run.sh && ln -sf payload.txt link.txt && test -r link.txt`;
+}
 
 export const SUITE_CONFIG = {
   id: 'fidelity' as const,
