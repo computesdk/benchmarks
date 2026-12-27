@@ -68,7 +68,7 @@ export const SANDBOX_BENCH_GROUPS: Readonly<Record<string, SandboxGroup>> = {
   'sandbox-tti-daily': 'startup',
   'oci-tti-stealth': 'startup',
   'sandbox-burst-tti-1k': 'startup',
-  'sandbox-cpu-stealth': 'compute',
+  'sandbox-cpu-composite-stealth': 'compute',
   'sandbox-cpu-burst-stealth': 'compute',
   'sandbox-dax-daily': 'compute',
   'sandbox-ci-capabilities-stealth': 'compute',

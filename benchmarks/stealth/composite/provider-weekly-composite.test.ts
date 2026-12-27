@@ -23,9 +23,9 @@ for (const [slug, group] of Object.entries(SANDBOX_BENCH_GROUPS)) {
 }
 assert.deepEqual(new Set(Object.values(SANDBOX_BENCH_GROUPS)), new Set(SANDBOX_GROUPS));
 
-// Every sandbox bench categorized on the platform as of 2026-11-06.
+// Every sandbox bench categorized on the platform as of 2026-11-06, with sandbox-cpu-stealth replaced by sandbox-cpu-composite-stealth.
 for (const slug of [
-  'sandbox-tti-daily', 'oci-tti-stealth', 'sandbox-cpu-stealth', 'sandbox-cpu-burst-stealth', 'sandbox-dax-daily',
+  'sandbox-tti-daily', 'oci-tti-stealth', 'sandbox-cpu-composite-stealth', 'sandbox-cpu-burst-stealth', 'sandbox-dax-daily',
   'sandbox-fs-api-stealth', 'sandbox-fs-io-stealth', 'sandbox-rootfs-stealth', 'sandbox-volumes-stealth',
   'sandbox-tmp-filesystem-daily', 'sandbox-ci-capabilities-stealth',
   'sandbox-snapshot-stealth', 'sandbox-snapshot-fanout-stealth', 'filesystem-snapshot-stealth',
@@ -89,8 +89,8 @@ assert.throws(() => aggregateWeek([day(['sandbox-new-thing', 50])], sandbox), /s
 {
   const week = aggregateWeek(
     [
-      day(['sandbox-tti-daily', 90], ['sandbox-cpu-stealth', 30]),
-      day(['sandbox-tti-daily', 70], ['sandbox-cpu-stealth', null, false]),
+      day(['sandbox-tti-daily', 90], ['sandbox-cpu-composite-stealth', 30]),
+      day(['sandbox-tti-daily', 70], ['sandbox-cpu-composite-stealth', null, false]),
     ],
     sandbox,
   );
@@ -103,7 +103,7 @@ assert.throws(() => aggregateWeek([day(['sandbox-new-thing', 50])], sandbox), /s
 // A day where the provider has no real score anywhere doesn't count (no zeroed day); no data at all → null.
 {
   const week = aggregateWeek(
-    [day(['sandbox-tti-daily', 90]), day(['sandbox-tti-daily', null, true], ['sandbox-cpu-stealth', null, true])],
+    [day(['sandbox-tti-daily', 90]), day(['sandbox-tti-daily', null, true], ['sandbox-cpu-composite-stealth', null, true])],
     sandbox,
   );
   assert.equal(week.daysWithData, 1);
@@ -117,14 +117,14 @@ assert.throws(() => aggregateWeek([day(['sandbox-new-thing', 50])], sandbox), /s
 {
   const cut = { cut: true, scores: new Map([['vercel', 70]]) };
   const full = { cut: false, scores: new Map([['vercel', 50]]) };
-  assert.deepEqual(resolveBenchDay('sandbox-cpu-stealth', [cut], 'e2b'), { slug: 'sandbox-cpu-stealth', ran: false, score: null });
-  assert.deepEqual(resolveBenchDay('sandbox-cpu-stealth', [cut], 'vercel'), { slug: 'sandbox-cpu-stealth', ran: true, score: 70 });
-  assert.deepEqual(resolveBenchDay('sandbox-cpu-stealth', [cut, full], 'e2b'), { slug: 'sandbox-cpu-stealth', ran: true, score: null });
-  assert.deepEqual(resolveBenchDay('sandbox-cpu-stealth', [cut, full], 'vercel'), { slug: 'sandbox-cpu-stealth', ran: true, score: 60 });
+  assert.deepEqual(resolveBenchDay('sandbox-cpu-composite-stealth', [cut], 'e2b'), { slug: 'sandbox-cpu-composite-stealth', ran: false, score: null });
+  assert.deepEqual(resolveBenchDay('sandbox-cpu-composite-stealth', [cut], 'vercel'), { slug: 'sandbox-cpu-composite-stealth', ran: true, score: 70 });
+  assert.deepEqual(resolveBenchDay('sandbox-cpu-composite-stealth', [cut, full], 'e2b'), { slug: 'sandbox-cpu-composite-stealth', ran: true, score: null });
+  assert.deepEqual(resolveBenchDay('sandbox-cpu-composite-stealth', [cut, full], 'vercel'), { slug: 'sandbox-cpu-composite-stealth', ran: true, score: 60 });
   const empty = { cut: false, scores: new Map<string, number>() };
-  assert.equal(resolveBenchDay('sandbox-cpu-stealth', [empty], 'e2b').ran, false);
+  assert.equal(resolveBenchDay('sandbox-cpu-composite-stealth', [empty], 'e2b').ran, false);
   const week = aggregateWeek(
-    [[{ slug: 'sandbox-tti-daily', ran: true, score: 80 }, resolveBenchDay('sandbox-cpu-stealth', [cut], 'e2b')]],
+    [[{ slug: 'sandbox-tti-daily', ran: true, score: 80 }, resolveBenchDay('sandbox-cpu-composite-stealth', [cut], 'e2b')]],
     sandbox,
   );
   close(week.weeklyComposite, 80, 'cut run excluded, not 0-filled');
@@ -208,9 +208,9 @@ assert.throws(() => aggregateWeek([day(['sandbox-new-thing', 50])], sandbox), /s
   assert.deepEqual(dataset.participants.map((p) => p.key), ['excluded']);
   assert.ok(dataset.cards.excluded.facts.some((f) => f.label === 'Days excluded' && f.value === '1'));
   const run = { cut: false, scores: new Map([['e2b', 70]]), incomplete: new Set(['vercel']), excluded: new Set(['vercel']) };
-  assert.deepEqual(resolveBenchDay('sandbox-cpu-stealth', [run], 'vercel'), { slug: 'sandbox-cpu-stealth', ran: false, score: null, excluded: true });
+  assert.deepEqual(resolveBenchDay('sandbox-cpu-composite-stealth', [run], 'vercel'), { slug: 'sandbox-cpu-composite-stealth', ran: false, score: null, excluded: true });
   const retry = { cut: false, scores: new Map([['vercel', 64]]) };
-  assert.deepEqual(resolveBenchDay('sandbox-cpu-stealth', [run, retry], 'vercel'), { slug: 'sandbox-cpu-stealth', ran: true, score: 64 }, 'real score wins over exclusion');
+  assert.deepEqual(resolveBenchDay('sandbox-cpu-composite-stealth', [run, retry], 'vercel'), { slug: 'sandbox-cpu-composite-stealth', ran: true, score: 64 }, 'real score wins over exclusion');
 }
 
 // Exercise the real weekly reader without network access or platform writes.
