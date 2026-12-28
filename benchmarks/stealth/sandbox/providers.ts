@@ -169,6 +169,9 @@ export const providers: ProviderConfig[] = [
       token: process.env.BEAM_TOKEN!,
       workspaceId: process.env.BEAM_WORKSPACE_ID!,
       gatewayUrl: process.env.BEAM_GATEWAY_URL,
+      // The login user's home, on the sandbox's own disk. Beam's default,
+      // /mnt/code, is a mount shared with the host.
+      workdir: '/root',
     }),
     sandboxOptions: { name: 'computesdk-benchmarks', runtime: 'node' },
   },
