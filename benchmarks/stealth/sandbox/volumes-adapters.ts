@@ -288,6 +288,9 @@ export async function createDaytonaBucketVolume(
   name: string,
 ): Promise<VolumeHandle> {
   const v = await volumes.create({ name, type: 'bucket' });
+  if (v.status !== 'ready') {
+    throw new Error(`Daytona volume ${name} is not mountable (status: ${v.rawStatus})`);
+  }
   return { id: v.id, name: v.name, native: v };
 }
 

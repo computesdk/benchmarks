@@ -56,7 +56,7 @@ test('Superserve mounts the same bounded volume on replacement guests', async (t
 
 test('Daytona creates a bucket volume', async () => {
   const volumeCreates: unknown[] = [];
-  const created = { id: 'volume-id', name: 'fixture-volume' };
+  let created = { id: 'volume-id', name: 'fixture-volume', status: 'ready', rawStatus: 'ready' };
   const volumes = {
     create: async (options: unknown) => {
       volumeCreates.push(options);
@@ -67,6 +67,9 @@ test('Daytona creates a bucket volume', async () => {
   assert.deepEqual(volumeCreates, [{ name: 'fixture-volume', type: 'bucket' }]);
   assert.deepEqual(volume, { id: 'volume-id', name: 'fixture-volume', native: created });
   assert.equal(getVolumeAdapter('daytona')?.storageClass, 'object');
+
+  created = { ...created, status: 'error', rawStatus: 'error' };
+  await assert.rejects(createDaytonaBucketVolume(volumes, 'fixture-volume'), /not mountable \(status: error\)/);
 });
 
 test('Amber mounts a block volume at create, with the handle the SDK returned', async () => {
