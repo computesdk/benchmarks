@@ -527,4 +527,17 @@ assert.ok(flooVolumes, 'floo exposes create-time volumes from the unified surfac
 assert.equal(flooVolumes.mountStyle, 'create');
 assert.equal(flooVolumes.storageClass, 'unknown');
 
+// mosaic: create() boots a registry OCI image ref directly, and its
+// object-storage volumes mount at create on the unified surface.
+assert.equal(OCI_PARTICIPANTS.mosaic.mechanism, 'image');
+assert.deepEqual(OCI_PARTICIPANTS.mosaic.resolve({ artifacts: {} }), {
+  sandboxOptions: { image: REFERENCE_IMAGE },
+  imageRef: REFERENCE_IMAGE,
+});
+assert.equal(ociUnsupportedReason('mosaic', {}), undefined);
+const mosaicVolumes = getVolumeAdapter('mosaic');
+assert.ok(mosaicVolumes, 'mosaic exposes create-time volumes from the unified surface');
+assert.equal(mosaicVolumes.mountStyle, 'create');
+assert.equal(mosaicVolumes.storageClass, 'object');
+
 console.log('shared benchmark setup tests passed');

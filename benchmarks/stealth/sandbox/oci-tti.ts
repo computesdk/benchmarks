@@ -158,6 +158,10 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   // floo's create() boots an OCI registry `image` ref directly (image id and
   // templateId are accepted too; the default image is node:22).
   floo: { mechanism: 'image', resolve: image() },
+  // Mosaic's create() boots a registry image ref directly — the adapter maps an
+  // `image` containing `:` / `/` / `@` to `{ image }` on POST /v1/sandboxes
+  // (bare names still map to snapshot_id), with a 210s create wait.
+  mosaic: { mechanism: 'image', resolve: image() },
   microsandbox: { mechanism: 'image', resolve: image() },
   miosa: { mechanism: 'image', resolve: image() },
   // platinum's create() maps `image` to image.base_image (built in the org on
@@ -193,9 +197,6 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   // blaxel cannot boot a library image; the materializer builds it into a
   // workspace image with Blaxel's sandbox API as entrypoint.
   blaxel: { mechanism: 'template', resolve: artifact('blaxel', (ref) => ({ image: ref })) },
-  // mosaic create() maps image → snapshot_id (a named environment), never an
-  // OCI ref; template.create({image}) builds that environment first.
-  mosaic: { mechanism: 'template', resolve: artifact('mosaic', (ref) => ({ image: ref })) },
   codesandbox: { mechanism: 'template', resolve: artifact('codesandbox', (ref) => ({ templateId: ref })) },
   e2b: { mechanism: 'template', resolve: artifact('e2b', (ref) => ({ templateId: ref, timeout: 600_000 })) },
   gravixlayer: { mechanism: 'template', resolve: artifact('gravixlayer', (ref) => ({ templateId: ref })) },
