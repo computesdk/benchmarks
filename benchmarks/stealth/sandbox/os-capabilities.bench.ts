@@ -32,7 +32,7 @@ import {
   type BenchmarkRunOutcome,
   type BenchmarkScoringConfig,
 } from '@benchsdk/runner';
-import { amberCompute, luxorCompute, providers, runtimeCompute, spritesCompute } from './providers.js';
+import { amberCompute, luxorCompute, providers, runtimeCompute, spritesCompute, unoCompute } from './providers.js';
 import type { ProviderConfig, ProviderCapabilityMatrix } from './types.js';
 import {
   CAPABILITY_CHECKS,
@@ -122,19 +122,21 @@ const scoringMetrics: BenchmarkScoringConfig['metrics'] = [
 /**
  * Luxor runs commands as the image's non-root user (`tenki`) by default,
  * Amber as its sandbox's non-root person (`amber`), and Sprites as the image's
- * `sprite` user. docker-preflight.sh does not use sudo, so the probe would
+ * `sprite` user, Uno as the machine's `uno` user (with passwordless sudo).
+ * docker-preflight.sh does not use sudo, so the probe would
  * report the user's privileges rather than the VM's. For this suite only,
- * Luxor, Amber and Sprites run as root through the provider's `user` option;
+ * Luxor, Amber, Sprites and Uno run as root through the provider's `user` option;
  * other suites keep the default user (HOME, file ownership). The task fails a
  * probe that did not run as root and records the user in the run's meta.
  */
-const RUN_AS_ROOT = new Set(['luxor', 'amber', 'sprites', 'runtime']);
+const RUN_AS_ROOT = new Set(['luxor', 'amber', 'sprites', 'runtime', 'uno']);
 
 const rootCompute: Record<string, () => unknown> = {
   luxor: () => luxorCompute({ user: 'root' }),
   amber: () => amberCompute({ user: 'root' }),
   sprites: () => spritesCompute({ user: 'root' }),
   runtime: () => runtimeCompute({ user: 'root' }),
+  uno: () => unoCompute({ user: 'root' }),
 };
 
 const participants: ProviderConfig[] = providers.map((p) =>

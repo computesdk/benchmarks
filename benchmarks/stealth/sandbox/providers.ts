@@ -112,6 +112,14 @@ export function runtimeCompute(create: { user?: string } = {}) {
   return runtime({ apiKey: process.env.RUNTIME_API_KEY!, create });
 }
 
+/**
+ * Uno's compute config, shared so a suite can add options (such as `user`)
+ * without copying the rest of it.
+ */
+export function unoCompute(options: { user?: 'root' } = {}) {
+  return uno({ apiKey: process.env.UNO_API_KEY!, region: process.env.UNO_REGION || 'us', ...options });
+}
+
 export const providers: ProviderConfig[] = [
   {
     name: 'runtime',
@@ -572,7 +580,7 @@ export const providers: ProviderConfig[] = [
     // UNO_REGION=nl switches to the EU region.
     name: 'uno',
     requiredEnvVars: ['UNO_API_KEY'],
-    createCompute: () => uno({ apiKey: process.env.UNO_API_KEY!, region: process.env.UNO_REGION || 'us' }),
+    createCompute: () => unoCompute(),
   },
   {
     name: 'upstash',
