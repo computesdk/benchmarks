@@ -14,9 +14,13 @@
  * - namespace destroy tolerates the 403 our API key's RBAC produces.
  * - tenki attach retries through the SYNC_PENDING window (SDK attachVolume
  *   is the raw call; a hardening follow-up belongs SDK-side).
+ * - daytona creates a bucket volume through its own SDK: `compute.volume.create`
+ *   has no volume type option.
  * - archil's "volume" is the shared bench disk referenced by
  *   ARCHIL_DISK_ID — no CRUD, mounted via the diskId create option.
  */
+import { Daytona } from '@daytona/sdk';
+import type { VolumesService } from '@daytona/sdk/v2';
 import { superserveVolumeTemplateId } from './superserve-volume-template.js';
 
 export const MOUNT_PATH = '/mnt/bench-volume';
@@ -274,6 +278,32 @@ adapters.set('luxor', {
 adapters.set('createos', {
   ...adapters.get('createos')!,
   requiredEnv: ['CREATEOS_S3_BUCKET', 'CREATEOS_S3_ENDPOINT', 'CREATEOS_S3_ACCESS_KEY', 'CREATEOS_S3_SECRET_KEY'],
+});
+
+// daytona: bucket volumes are live object storage, so a file is visible to the
+// next sandbox once it is closed. Disk volumes (the default type) publish their
+// final commit after the sandbox is deleted, and the bench reattaches at once.
+export async function createDaytonaBucketVolume(
+  volumes: Pick<VolumesService, 'create'>,
+  name: string,
+): Promise<VolumeHandle> {
+  const v = await volumes.create({ name, type: 'bucket' });
+  if (v.status !== 'ready') {
+    throw new Error(`Daytona volume ${name} is not mountable (status: ${v.rawStatus})`);
+  }
+  return { id: v.id, name: v.name, native: v };
+}
+
+adapters.set('daytona', {
+  ...adapters.get('daytona')!,
+  createVolume: async (name) => {
+    const daytona = new Daytona({ apiKey: env('DAYTONA_API_KEY') }).v2;
+    try {
+      return await createDaytonaBucketVolume(daytona.volumes, name);
+    } finally {
+      await daytona.close();
+    }
+  },
 });
 
 /* ------------------------------ archil ------------------------------ */
