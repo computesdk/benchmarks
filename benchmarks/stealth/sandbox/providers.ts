@@ -79,6 +79,10 @@ import type { ProviderConfig } from './types.js';
  * Direct mode providers use ComputeSDK's open source package directly.
  * Automatic mode providers route through the ComputeSDK gateway.
  */
+export function beadCompute(options: { user?: 'root' | 'user' } = {}) {
+  return bead({ apiKey: process.env.BEAD_API_KEY!, domain: process.env.BEAD_DOMAIN, ...options });
+}
+
 /**
  * Luxor's compute config, shared so a suite can add options (such as `user`)
  * without copying the rest of it.
@@ -178,7 +182,7 @@ export const providers: ProviderConfig[] = [
     // workflows unset E2B_SANDBOX_URL in the bead leg.
     name: 'bead',
     requiredEnvVars: ['BEAD_API_KEY'],
-    createCompute: () => bead({ apiKey: process.env.BEAD_API_KEY! }),
+    createCompute: beadCompute,
   },
   {
     name: 'blaxel',
