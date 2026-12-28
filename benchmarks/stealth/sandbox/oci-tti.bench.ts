@@ -28,6 +28,7 @@ import {
   loadArtifacts,
   markerVerified,
   MARKER_COMMAND,
+  OCI_PARTICIPANTS,
   recordContext,
   REFERENCE_IMAGE,
   ociUnsupportedReason,
@@ -122,7 +123,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
   }
 
   const compute = p.createCompute() as Compute;
-  const createTimeout = p.timeout ?? createTimeoutMs;
+  const createTimeout = OCI_PARTICIPANTS[p.name]?.createTimeoutMs ?? p.timeout ?? createTimeoutMs;
   const cleanupTimeout = p.destroyTimeoutMs ?? destroyTimeoutMs;
 
   const context = recordContext(p.name, artifacts);

@@ -535,6 +535,8 @@ assert.deepEqual(OCI_PARTICIPANTS.mosaic.resolve({ artifacts: {} }), {
   imageRef: REFERENCE_IMAGE,
 });
 assert.equal(ociUnsupportedReason('mosaic', {}), undefined);
+assert.equal(OCI_PARTICIPANTS.mosaic.createTimeoutMs, 240_000);
+assert.equal(OCI_PARTICIPANTS.offbox.createTimeoutMs, undefined);
 const mosaicVolumes = getVolumeAdapter('mosaic');
 assert.ok(mosaicVolumes, 'mosaic exposes create-time volumes from the unified surface');
 assert.equal(mosaicVolumes.mountStyle, 'create');

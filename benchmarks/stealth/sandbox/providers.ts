@@ -374,9 +374,6 @@ export const providers: ProviderConfig[] = [
     // host-side) so npm install cannot reach a registry; the bench's
     // install step falls back to the preinstalled binary.
     sandboxOptions: { templateId: 'node-22-agents' },
-    // Cold OCI image boots take up to 210s (the adapter's own wait); raise the
-    // default 120s iteration timeout so it does not cut the create off.
-    timeout: 240_000,
   },
   {
     name: 'namespace',
