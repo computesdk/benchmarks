@@ -87,7 +87,6 @@ jobs:
           - gravixlayer
           - lumicage
           - luxor
-          - mosaic
           - novita
           - superserve
           - vercel
@@ -148,7 +147,6 @@ jobs:
             corevelos) PROVIDER_KEYS='COREVELOS_API_KEY|COREVELOS_API_URL' ;;
             pcplace) PROVIDER_KEYS='PCPLACE_API_KEY|PCPLACE_API_URL' ;;
             floo) PROVIDER_KEYS='FLOO_API_KEY|FLOO_API_URL|FLOO_ORG_ID' ;;
-            mosaic) PROVIDER_KEYS='MOSAIC_API_URL|MOSAIC_API_TOKEN' ;;
             novita) PROVIDER_KEYS='NOVITA_API_KEY' ;;
             superserve) PROVIDER_KEYS='SUPERSERVE_API_KEY' ;;
             vercel) PROVIDER_KEYS='' ;;

@@ -39,7 +39,6 @@ import { gravixlayer } from '@computesdk/gravixlayer';
 import { inis } from '@computesdk/inis';
 import { lumicage } from '@computesdk/lumicage';
 import { maritime } from '@computesdk/maritime';
-import { mosaic } from '@computesdk/mosaic';
 import { novita } from '@computesdk/novita';
 import { runloop } from '@computesdk/runloop';
 import { luxor } from '@computesdk/tenki';
@@ -232,17 +231,6 @@ const MATERIALIZERS: Record<string, () => Promise<{ ref: string; note?: string }
   async e2b() {
     needEnv('E2B_API_KEY');
     return { ref: await buildE2bStyle({ apiKey: process.env.E2B_API_KEY! }) };
-  },
-  async mosaic() {
-    needEnv('MOSAIC_API_URL', 'MOSAIC_API_TOKEN');
-    const t = (await mosaic({
-      baseUrl: process.env.MOSAIC_API_URL!,
-      apiKey: process.env.MOSAIC_API_TOKEN!,
-    }).template!.create({ name: ARTIFACT_NAME, image: REFERENCE_IMAGE } as any)) as {
-      id?: string;
-    };
-    if (!t?.id) throw new Error('mosaic template create returned no environment id');
-    return { ref: t.id };
   },
   async novita() {
     needEnv('NOVITA_API_KEY');
