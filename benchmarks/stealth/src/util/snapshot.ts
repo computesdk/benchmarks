@@ -196,6 +196,7 @@ export function buildRestoreOptions(
   const restoreOptions: Record<string, any> = { ...sandboxOptions, snapshotId };
   delete restoreOptions.templateId;
   delete restoreOptions.image;
+  delete restoreOptions.architecture;
   // A caller AbortSignal lets the SDK reject before cleanup completes. Offstage's
   // own deadline keeps the restore tracked by drainLateCleanups until deletion.
   if (providerName === 'offstage') restoreOptions.restoreTimeoutMs = restoreTimeoutMs;
