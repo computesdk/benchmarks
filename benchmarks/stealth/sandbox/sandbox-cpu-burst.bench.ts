@@ -180,6 +180,9 @@ const CPU_BURST_RESOURCE_OPTIONS: Record<string, CpuBurstResourceSpec> = {
     { expectedCpu: CPU_BURST_RESOURCE_PROFILE.cpu, expectedMemoryMb: CPU_BURST_RESOURCE_PROFILE.memoryMb },
     { memory: 2048 },
   ),
+  // Sprites' default is 8 vCPU / 8 GiB, so without a size its ordinary
+  // allocation would be scored as burst over the profile's 1 vCPU.
+  sprites: standard({ config: { max_cpus: 1, max_ram_gb: 2 } }),
   // Superserve sizes at the template. This one starts at 1 vCPU / 2 GiB and
   // grows to 4 vCPU under load (live CPU resizing); built by
   // benchmarks/stealth/scripts/build-superserve-burst-template.ts.

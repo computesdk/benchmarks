@@ -137,6 +137,13 @@ assert.deepEqual(burstOptions!.resources, { cpu: 0.5, memory: 2, disk: 20 });
 assert.equal(burstOptions!.templateId, DAYTONA_IMAGE_NAME);
 assert.equal('image' in burstOptions!, false);
 
+const spritesParticipant = stealthProviders.find((p) => p.name === 'sprites')!;
+await assert.rejects(Promise.resolve(cpuBurstTask({
+  ...burstContext,
+  participant: { ...spritesParticipant, createCompute: burstContext.participant.createCompute },
+})), /daytona create fixture/);
+assert.deepEqual(burstOptions!.config, { max_cpus: 1, max_ram_gb: 2 });
+
 async function pauseFixture(snapshotWorkdir?: string, capabilityPath?: string, mode: 'shared' | 'modal' = 'shared') {
   const files = new Map<string, string>();
   const directories: string[] = [];
