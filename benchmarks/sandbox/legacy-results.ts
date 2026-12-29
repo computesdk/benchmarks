@@ -64,7 +64,7 @@ export function recordsToSandboxResults(
     const summary = {
       ttiMs:
         successful.length > 0
-          ? computeStats(successful.map((i) => i.ttiMs))
+          ? computeStats(successful.map((i) => i.ttiMs), 0)
           : { median: 0, p95: 0, p99: 0 },
     };
     const base = { provider: participant.participant, iterations, summary };
