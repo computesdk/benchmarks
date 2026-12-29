@@ -40,6 +40,7 @@ function recordToDaxTiming(r: TaskResultRecord): DaxTimingResult {
 
   (
     [
+      'wallMs',
       'phasesCompleted',
       'phasesTotal',
       'prepareMs',

@@ -30,7 +30,7 @@ import { sandboxId } from '../src/util/sandbox-id.js';
 import { providers as allProviders } from './providers.js';
 import { selectProviders } from '../scripts/provider-selection.js';
 import type { ProviderConfig } from './types.js';
-import { BENCH_SCRIPT_PATH } from './dax.js';
+import { BENCH_SCRIPT_PATH, DAX_PHASES, phaseTotalMs } from './dax.js';
 import type { DaxTimingResult } from './dax.js';
 import { writeDaxLegacyResults } from './dax-legacy-results.js';
 
@@ -90,6 +90,7 @@ export const config = defineBenchmarkConfig({
   display: {
     metrics: [
       { key: 'totalMs', label: 'Total build time', unit: 'ms', direction: 'lower-better', decimals: 0 },
+      { key: 'wallMs', label: 'Wall clock (with harness overhead)', unit: 'ms', direction: 'lower-better', decimals: 0 },
       { key: 'prepareMs', label: 'Prepare', unit: 'ms', direction: 'lower-better', decimals: 0 },
       { key: 'cacheClearMs', label: 'Cache clear', unit: 'ms', direction: 'lower-better', decimals: 0 },
       { key: 'bunDownloadMs', label: 'Bun download', unit: 'ms', direction: 'lower-better', decimals: 0 },
@@ -364,7 +365,7 @@ async function runDaxBuild(
     const elapsedMs = Date.now() - totalStart;
     throw new Error(`runCommand failed after ${elapsedMs}ms: ${formatError(err)}`, { cause: err });
   }
-  const totalMs = Date.now() - totalStart;
+  const wallMs = Date.now() - totalStart;
 
   const stdout = result.stdout || '';
   const stderr = result.stderr || '';
@@ -407,8 +408,7 @@ async function runDaxBuild(
   }
 
   // Count completed phases
-  const phaseKeys = ['prepare', 'cache_clear', 'bun_download', 'bun_unpack', 'clone', 'install', 'typecheck'];
-  const rawPhasesCompleted = phaseKeys.filter(k => phases[k] !== undefined).length;
+  const rawPhasesCompleted = DAX_PHASES.filter(k => phases[k] !== undefined).length;
   const failed = exitCode !== 0 || benchError !== null || doneCommit === null;
   // phase() prints BENCH_PHASE (timing) before BENCH_FAIL, so the failed phase's
   // timing must be dropped and not counted as completed.
@@ -421,17 +421,18 @@ async function runDaxBuild(
       ? `${failedPhase} phase failed`
       : rawPhasesCompleted === 0
         ? 'no benchmark phases ran (script did not start)'
-        : `script failed after ${phaseKeys[rawPhasesCompleted - 1]}`;
-    benchError = `${where} (exit code ${exitCode}, ${phasesCompleted}/${phaseKeys.length} phases completed)` +
+        : `script failed after ${DAX_PHASES[rawPhasesCompleted - 1]}`;
+    benchError = `${where} (exit code ${exitCode}, ${phasesCompleted}/${DAX_PHASES.length} phases completed)` +
       (benchError ? `: ${benchError}` : '') + (detail ? `: ${detail}` : '');
   }
 
   const output: DaxBuildOutput = { exitCode, stdout, stderr, ...(failedPhase ? { failedPhase } : {}) };
 
   const timing: DaxTimingResult = {
-    totalMs,
+    totalMs: failed ? wallMs : phaseTotalMs(phases),
+    wallMs,
     phasesCompleted,
-    phasesTotal: phaseKeys.length,
+    phasesTotal: DAX_PHASES.length,
     prepareMs: failedPhaseKey === 'prepare' ? undefined : phases.prepare,
     cacheClearMs: failedPhaseKey === 'cache_clear' ? undefined : phases.cache_clear,
     bunDownloadMs: failedPhaseKey === 'bun_download' ? undefined : phases.bun_download,
@@ -507,6 +508,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
       output = build.output;
       const t = build.timing;
       const buildMetrics: JsonObject = { totalMs: t.totalMs };
+      if (t.wallMs !== undefined) buildMetrics.wallMs = t.wallMs;
       if (t.phasesCompleted !== undefined) buildMetrics.phasesCompleted = t.phasesCompleted;
       if (t.phasesTotal !== undefined) buildMetrics.phasesTotal = t.phasesTotal;
       if (t.diskAfterClone !== undefined) buildMetrics.diskAfterClone = t.diskAfterClone;

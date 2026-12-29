@@ -12,8 +12,23 @@ import { computeStats } from '../src/util/stats.js';
 /** The build script the dax task uploads into each sandbox. */
 export const BENCH_SCRIPT_PATH = path.resolve(import.meta.dirname, '../scripts/dax-benchmark.sh');
 
+/** The measured `BENCH_PHASE` names, in run order. */
+export const DAX_PHASES = ['prepare', 'cache_clear', 'bun_download', 'bun_unpack', 'clone', 'install', 'typecheck'];
+
+/**
+ * Build time of a completed run: the sum of its phases. The wall clock around
+ * runCommand also covers the harness's own work (three `du` scans, deleting
+ * the workspace on exit, command transport), which is not the build.
+ */
+export function phaseTotalMs(phases: Record<string, number>): number {
+  return DAX_PHASES.reduce((sum, name) => sum + (phases[name] ?? 0), 0);
+}
+
 export interface DaxTimingResult {
+  /** Sum of the phases for a completed run; wall clock for a failed one. */
   totalMs: number;
+  /** Wall clock around the whole command, harness overhead included. */
+  wallMs?: number;
   phasesCompleted?: number;
   phasesTotal?: number;
   prepareMs?: number;
@@ -87,6 +102,7 @@ export async function writeDaxResultsJson(results: DaxBenchmarkResult[], outPath
     mode: r.mode,
     iterations: r.iterations.map(i => ({
       totalMs: round(i.totalMs),
+      ...(i.wallMs !== undefined ? { wallMs: round(i.wallMs) } : {}),
       ...(i.phasesCompleted !== undefined ? { phasesCompleted: i.phasesCompleted } : {}),
       ...(i.phasesTotal !== undefined ? { phasesTotal: i.phasesTotal } : {}),
       ...(i.prepareMs !== undefined ? { prepareMs: round(i.prepareMs) } : {}),
