@@ -1,6 +1,7 @@
 import { BENCHSDK_RUNNER_VERSION } from '@benchsdk/runner';
 import type { AIGatewayProviderConfig } from './types.js';
 import { resolveNeonHost } from './neon-host.js';
+import { resolveEverstackHost } from './everstack-host.js';
 
 /**
  * AI gateway benchmark configurations — OpenAI family.
@@ -239,6 +240,23 @@ export const providers: AIGatewayProviderConfig[] = [
       buf.match(/"resolvedProvider"\s*:\s*"([^"]+)"/)?.[1] ??
       buf.match(/"provider"\s*:\s*"([^"]+)"/)?.[1] ??
       buf.match(/"model"\s*:\s*"([^"/]+)\/[^"]*"/)?.[1],
+  },
+  {
+    // Everstack serves the OpenAI Responses API at `/openai/v1/responses` on
+    // each organization's instance host (EVERSTACK_AI_GATEWAY_BASE_URL, e.g.
+    // `https://<instance>.eu-gra-1.everstack.ai`). `gpt-5.4-mini` is the
+    // catalog id and routes to OpenAI only, so there is no fallback to pin.
+    // Confirmed against a real streamed response: `response.output_text.delta`
+    // events, then `response.completed` carrying `usage.output_tokens`.
+    name: 'everstack',
+    requiredEnvVars: ['EVERSTACK_AI_GATEWAY_BASE_URL', 'EVERSTACK_AI_GATEWAY_API_KEY'],
+    wireFormat: 'responses',
+    model: 'gpt-5.4-mini',
+    host: resolveEverstackHost().host,
+    path: `${resolveEverstackHost().basePath}/openai/v1/responses`,
+    buildHeaders: () => ({
+      Authorization: `Bearer ${process.env.EVERSTACK_AI_GATEWAY_API_KEY}`,
+    }),
   },
   {
     name: 'github-copilot',
