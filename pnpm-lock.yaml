@@ -29,8 +29,8 @@ importers:
         specifier: ^12.34.0
         version: 12.34.0
       '@beamcloud/beam-js':
-        specifier: ^1.1.6
-        version: 1.1.6(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.0.6)
+        specifier: ^1.1.7
+        version: 1.1.7(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.0.6)
       '@benchsdk/api':
         specifier: workspace:*
         version: link:packages/benchsdk-api
@@ -65,8 +65,8 @@ importers:
         specifier: ^0.2.3
         version: 0.2.3
       '@computesdk/beam':
-        specifier: ^0.3.53
-        version: 0.3.53(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.0.6)
+        specifier: ^0.3.56
+        version: 0.3.56(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.0.6)
       '@computesdk/blaxel':
         specifier: ^1.6.74
         version: 1.6.74(@hey-api/openapi-ts@0.99.0(magicast@0.3.5)(typescript@5.9.3))(bare-buffer@3.7.2)(bufferutil@4.2.0)(utf-8-validate@6.0.6)
@@ -789,8 +789,8 @@ packages:
     resolution: {integrity: sha512-vCws5Z3VIgOJfR/GiIzIqNzlw3QXyKcKFQdOm5QKv/FiolcnIWeSZLZ1LpJZPdP70ymzhMl6hg8gcysdm3mVXw==}
     engines: {node: '>=22.19.0'}
 
-  '@beamcloud/beam-js@1.1.6':
-    resolution: {integrity: sha512-Cy+0hd9hztfH647yDYD/5f0rA3TdVe0DHRZhniMYn3K+THZkzhESz8HCY6CW2HsMuZH3DMce/JGVv7uhs5yOmQ==}
+  '@beamcloud/beam-js@1.1.7':
+    resolution: {integrity: sha512-avM81TiMJW87wHuxiqrnStVgGC7372oF6dV6TlHOE9Ad1baN2KTYIOj1YcWzzJx19VfTcCpwC1hKvaHoDyVYvQ==}
     peerDependencies:
       typescript: ^5.0.0
 
@@ -951,8 +951,8 @@ packages:
   '@computesdk/bead@0.2.3':
     resolution: {integrity: sha512-VCSv1Qh4kJfEsseSpsM0fN6bZe84hKRkChXYEtg4jaoajuhm94NtdpRxu/TQzxD2PN7nWLBRGUo4sFZ4r6LoVQ==}
 
-  '@computesdk/beam@0.3.53':
-    resolution: {integrity: sha512-2JbrABdYNqt3yh2oiXxXvRN1kvV3aPIzkY7XpN6JGmoN/BgihXqljbcaWhT5NtZftWwqoXkJ3+gUvXKtHDoSHA==}
+  '@computesdk/beam@0.3.56':
+    resolution: {integrity: sha512-jU8vwETcyXKsGfkybW6jnSE0nVD4yHpcnRRiggFIWNSOybI+Wm1Gq7TXG3s11wz2hlq+rsDolzPQGZPyYC+msQ==}
 
   '@computesdk/blaxel@1.6.74':
     resolution: {integrity: sha512-nmECnwI2jyJCrVwkXc+ArlApIfPEI91S/dpaAoq9D7oNPaUZqh/Ws76IvVZfk9OdqSuvGXVVdbO9FRGWTHLkUg==}
@@ -1171,6 +1171,9 @@ packages:
 
   '@computesdk/provider@2.1.48':
     resolution: {integrity: sha512-i21fFVWDOj3pw3zuEYQkdcJeGMU0iB/C/1wiE4ggVZ8tqXh/Lbk4qC/XDTN0GcBt23R5q6ZSvr+wKHLGPj8NeA==}
+
+  '@computesdk/provider@2.1.49':
+    resolution: {integrity: sha512-DfV5kpz/Br8txO4cSdY8r+vUWCCkqvcY2y5VjMeWi38r7vBuL/J/Q7NgYVpbHy1WOC/LxUEU4QCHao/YtCI9EA==}
 
   '@computesdk/quilt@1.0.45':
     resolution: {integrity: sha512-bxqHYSixf1CpUlbJW4qAWp5zr4wjphxu1MI3GBoX5SdoBPWw0ib5mSE5/0Mptf/iCdmjY4ssysdMOH7ZHPyoXA==}
@@ -3624,6 +3627,9 @@ packages:
 
   computesdk@4.2.1:
     resolution: {integrity: sha512-mNDeAT91JOpOHbL1zM4jJVOsQTElVn2SagzcH2WwVGXAZdJvccw8ggshTVWWyIqsfZcU8iI6BxvHKhmANKGQtg==}
+
+  computesdk@4.2.2:
+    resolution: {integrity: sha512-/JEt8GhWJJQn84jGBndjAKLY3MnNsGknoOmFrUlSSCRkAxerptm4Gv0CtpX/kcX9+y+0zcVnsNlN1yPfXG7Ykw==}
 
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
@@ -6808,14 +6814,14 @@ snapshots:
     dependencies:
       e2b: 2.68.0
 
-  '@beamcloud/beam-js@1.1.6(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.0.6)':
+  '@beamcloud/beam-js@1.1.7(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.0.6)':
     dependencies:
       axios: 1.21.1
       commander: 12.1.0
       ignore: 7.0.14
       strip-ansi: 7.2.0
       typescript: 5.9.3
-      ws: 8.23.0(bufferutil@4.2.0)(utf-8-validate@6.0.6)
+      ws: 8.23.4(bufferutil@4.2.0)(utf-8-validate@6.0.6)
       yazl: 3.3.1
     transitivePeerDependencies:
       - bufferutil
@@ -7165,11 +7171,11 @@ snapshots:
       computesdk: 4.2.1
       undici: 8.14.1
 
-  '@computesdk/beam@0.3.53(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.0.6)':
+  '@computesdk/beam@0.3.56(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.0.6)':
     dependencies:
-      '@beamcloud/beam-js': 1.1.6(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.0.6)
-      '@computesdk/provider': 2.1.48
-      computesdk: 4.2.1
+      '@beamcloud/beam-js': 1.1.7(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.0.6)
+      '@computesdk/provider': 2.1.49
+      computesdk: 4.2.2
     transitivePeerDependencies:
       - bufferutil
       - debug
@@ -7609,6 +7615,12 @@ snapshots:
     dependencies:
       '@computesdk/cmd': 0.4.3
       computesdk: 4.2.1
+      daemond: 0.1.12
+
+  '@computesdk/provider@2.1.49':
+    dependencies:
+      '@computesdk/cmd': 0.4.3
+      computesdk: 4.2.2
       daemond: 0.1.12
 
   '@computesdk/quilt@1.0.45':
@@ -10224,6 +10236,13 @@ snapshots:
       undici: 7.30.5
 
   computesdk@4.2.1:
+    dependencies:
+      '@benchsdk/cli': 0.9.5
+      '@computesdk/cmd': 0.4.3
+      daemond: 0.1.12
+      undici: 7.30.5
+
+  computesdk@4.2.2:
     dependencies:
       '@benchsdk/cli': 0.9.5
       '@computesdk/cmd': 0.4.3
