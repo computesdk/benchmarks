@@ -342,9 +342,17 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
     large: null,
     xlarge: { cpu: 8, memoryMiB: 16384 },
   },
-  // getrollouts is intentionally absent: it sizes only through per-account
-  // `sizeTemplates` (one template built per sizeClass); none are configured, so
-  // like kosa8 it has no tier mapping and runs its `base` template.
+  // getrollouts fixes CPU and memory per template (E2B-style). One prebuilt
+  // template per market tier lives in the benchmark account, built on the
+  // provider side: computesdk-1c2g, -2c4g, -4c8g, -8c16g (vCPU / GiB). The
+  // xlarge one is the same template DAX already pins (#837). Raise the default
+  // 5-minute lifetime like the other template-sized providers.
+  getrollouts: {
+    small: { templateId: 'computesdk-1c2g', timeout: 900_000 },
+    medium: { templateId: 'computesdk-2c4g', timeout: 900_000 },
+    large: { templateId: 'computesdk-4c8g', timeout: 900_000 },
+    xlarge: { templateId: 'computesdk-8c16g', timeout: 900_000 },
+  },
 };
 
 /**

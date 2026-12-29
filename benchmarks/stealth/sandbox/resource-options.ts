@@ -132,9 +132,9 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   buildpulse:   { sizeClass: 'xl' },
   // bead sizeClass xl is its `large` machine (8 vCPU / 16 GiB).
   bead:         { sizeClass: 'xl' },
-  // getrollouts is intentionally absent: it sizes only through per-account
-  // `sizeTemplates`, so (like kosa8) it runs its `base` template; the CI
-  // deadline still comes from getCiSandboxOptions' explicit timeout.
+  // getrollouts sizes at the template: computesdk-8c16g is its prebuilt
+  // 8 vCPU / 16 GiB template in the benchmark account (same as DAX, #837).
+  getrollouts:  { templateId: 'computesdk-8c16g' },
   // Sprites S2 sizes via config.max_cpus / max_ram_gb (default 8 vCPU / 8 GiB).
   sprites:      { config: { max_cpus: 8, max_ram_gb: 16 } },
   // Cubicle sizeClass xl is its `large` Box: 8 vCPU / 16 GiB / 80 GiB disk
