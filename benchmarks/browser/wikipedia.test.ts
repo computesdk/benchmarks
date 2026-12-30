@@ -3,7 +3,14 @@ import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
 import { chromium, type Browser, type BrowserContext } from 'playwright-core';
 import type { TaskContext } from '@benchsdk/runner';
-import { isArticleLink, seedWikipediaCookie } from './wikipedia.js';
+import {
+  clickFirstWikipediaArticleLink,
+  findVisibleArticleLinkInPage,
+  firstWikipediaArticleLink,
+  isArticleLink,
+  seedWikipediaCookie,
+  WIKIPEDIA_ARTICLE_LINK_SELECTOR,
+} from './wikipedia.js';
 import { firstArticleLink, runActionLoop as runNativeActionLoop } from '../stealth/browser/playwright-workload.js';
 import type { ConcurrentProviderConfig } from '../stealth/browser/concurrent-types.js';
 
@@ -22,57 +29,286 @@ test('public concurrency uses the shared task and a nonempty default slug', () =
   assert.equal(publicEntry.config.benchmarkSlug, 'browser-concurrency');
 });
 
+const VALID_ARTICLE_HREFS = [
+  '/wiki/Poland',
+  '/wiki/Poland#History',
+  '//en.wikipedia.org/wiki/Poland',
+  'https://en.wikipedia.org/wiki/Poland',
+  'http://en.wikipedia.org/wiki/Poland',
+  'https://en.wikipedia.org/wiki/Foo/Bar',
+];
+
+const INVALID_ARTICLE_HREFS: Array<string | null> = [
+  null,
+  '',
+  '#section',
+  '/wiki/',
+  '/wiki/#section',
+  '/wiki/File:Wiki_letter_w.svg',
+  '/wiki/File%3AWiki_letter_w.svg',
+  '/wiki/Help:Contents',
+  '/wiki/Special:Random',
+  '/wiki/Poland?action=edit',
+  'https://foundation.wikimedia.org/wiki/Maps_Terms_of_Use',
+  '//foundation.wikimedia.org/wiki/Maps_Terms_of_Use',
+  'https://en.wiktionary.org/wiki/torren',
+  'https://commons.wikimedia.org/wiki/Main_Page',
+  'https://fr.wikipedia.org/wiki/Paris',
+  'https://example.com/wiki/Article',
+  'https://en.wikipedia.org:8443/wiki/Poland',
+  'https://user:pass@en.wikipedia.org/wiki/Poland',
+  'javascript:void("/wiki/Poland")',
+  '/wiki/%E0%A4%A',
+  '/wiki/../w/index.php',
+];
+
 test('isArticleLink only accepts English Wikipedia article URLs without namespaces', () => {
-  for (const valid of [
-    '/wiki/Poland',
-    '/wiki/Poland#History',
-    '//en.wikipedia.org/wiki/Poland',
-    'https://en.wikipedia.org/wiki/Poland',
-    'http://en.wikipedia.org/wiki/Poland',
-    'https://en.wikipedia.org/wiki/Foo/Bar',
-  ]) {
+  for (const valid of VALID_ARTICLE_HREFS) {
     assert.equal(isArticleLink(valid), true, `expected valid article link: ${valid}`);
   }
-
-  for (const invalid of [
-    null,
-    '',
-    '#section',
-    '/wiki/',
-    '/wiki/#section',
-    '/wiki/File:Wiki_letter_w.svg',
-    '/wiki/File%3AWiki_letter_w.svg',
-    '/wiki/Help:Contents',
-    '/wiki/Special:Random',
-    '/wiki/Poland?action=edit',
-    'https://foundation.wikimedia.org/wiki/Maps_Terms_of_Use',
-    '//foundation.wikimedia.org/wiki/Maps_Terms_of_Use',
-    'https://en.wiktionary.org/wiki/torren',
-    'https://commons.wikimedia.org/wiki/Main_Page',
-    'https://fr.wikipedia.org/wiki/Paris',
-    'https://example.com/wiki/Article',
-    'https://en.wikipedia.org:8443/wiki/Poland',
-    'https://user:pass@en.wikipedia.org/wiki/Poland',
-    'javascript:void("/wiki/Poland")',
-    '/wiki/%E0%A4%A',
-    '/wiki/../w/index.php',
-  ]) {
+  for (const invalid of INVALID_ARTICLE_HREFS) {
     assert.equal(isArticleLink(invalid), false, `expected rejected link: ${String(invalid)}`);
   }
 });
 
-test('firstArticleLink skips cross-host Wikimedia links such as Maps_Terms_of_Use', async () => {
-  const mapCredit = { getAttribute: async () => 'https://foundation.wikimedia.org/wiki/Maps_Terms_of_Use' };
-  const wiktionary = { getAttribute: async () => 'https://en.wiktionary.org/wiki/torren' };
-  const fileLink = { getAttribute: async () => '/wiki/File:Map.svg' };
-  const article = { getAttribute: async () => '/wiki/Poland' };
+interface FakeAnchor {
+  href: string | null;
+  visible?: boolean;
+  display?: string;
+  visibility?: string;
+  width?: number;
+  height?: number;
+  checkVisibilityResult?: boolean;
+  getAttribute(name: string): string | null;
+  getBoundingClientRect(): { width: number; height: number };
+  checkVisibility(): boolean;
+}
+
+function fakeAnchor(href: string | null, opts: Partial<FakeAnchor> = {}): FakeAnchor {
+  const visible = opts.visible ?? true;
+  return {
+    href,
+    display: opts.display ?? (visible ? 'inline' : 'none'),
+    visibility: opts.visibility ?? 'visible',
+    width: opts.width ?? (visible ? 40 : 0),
+    height: opts.height ?? (visible ? 16 : 0),
+    checkVisibilityResult: opts.checkVisibilityResult ?? visible,
+    getAttribute(name: string) {
+      return name === 'href' ? href : null;
+    },
+    getBoundingClientRect() {
+      return { width: this.width!, height: this.height! };
+    },
+    checkVisibility() {
+      return this.checkVisibilityResult!;
+    },
+  };
+}
+
+function evalInFakeDom<T>(
+  anchors: FakeAnchor[],
+  fn: (selector: string) => T,
+  selector: string,
+): T {
+  const prevDocument = globalThis.document;
+  const prevWindow = globalThis.window;
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: {
+      querySelectorAll: (sel: string) => {
+        assert.equal(sel, WIKIPEDIA_ARTICLE_LINK_SELECTOR);
+        return anchors;
+      },
+      createRange: () => ({
+        selectNodeContents: () => {},
+        getBoundingClientRect: () => ({ width: 40, height: 16 }),
+      }),
+    },
+  });
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      getComputedStyle: (el: FakeAnchor) => ({
+        display: el.display ?? 'inline',
+        visibility: el.visibility ?? 'visible',
+      }),
+    },
+  });
+  try {
+    return fn(selector);
+  } finally {
+    if (prevDocument === undefined) delete (globalThis as Record<string, unknown>).document;
+    else Object.defineProperty(globalThis, 'document', { configurable: true, value: prevDocument });
+    if (prevWindow === undefined) delete (globalThis as Record<string, unknown>).window;
+    else Object.defineProperty(globalThis, 'window', { configurable: true, value: prevWindow });
+  }
+}
+
+test('in-page link filter accepts exactly the hrefs isArticleLink accepts', () => {
+  for (const href of [...VALID_ARTICLE_HREFS, ...INVALID_ARTICLE_HREFS]) {
+    const anchor = fakeAnchor(href);
+    const result = evalInFakeDom(
+      [anchor],
+      findVisibleArticleLinkInPage as unknown as (selector: string) => FakeAnchor | null,
+      WIKIPEDIA_ARTICLE_LINK_SELECTOR,
+    );
+    assert.equal(result !== null, isArticleLink(href), `in-page filter and isArticleLink disagree on ${String(href)}`);
+  }
+});
+
+test('firstArticleLink selects the first visible English Wikipedia article in a single evaluateHandle', async () => {
+  const mapCredit = fakeAnchor('https://foundation.wikimedia.org/wiki/Maps_Terms_of_Use');
+  const wiktionary = fakeAnchor('https://en.wiktionary.org/wiki/torren');
+  const fileLink = fakeAnchor('/wiki/File:Map.svg');
+  const encodedNamespace = fakeAnchor('/wiki/File%3AMap.svg');
+  const hiddenInfobox = fakeAnchor('/wiki/Denmark', {
+    display: 'inline',
+    width: 0,
+    height: 0,
+    checkVisibilityResult: false,
+  });
+  const visibilityHidden = fakeAnchor('/wiki/Hidden', { visibility: 'hidden' });
+  const queryLink = fakeAnchor('/wiki/Poland?action=edit');
+  const malformedEscape = fakeAnchor('/wiki/%E0%A4%A');
+  const firstVisibleArticle = fakeAnchor('/wiki/Poland');
+  const secondVisibleArticle = fakeAnchor('/wiki/Germany');
+
+  let evaluateCalls = 0;
+  let waitCalls = 0;
   const page = {
-    waitForSelector: async () => ({}),
-    $$: async () => [mapCredit, wiktionary, fileLink, article],
+    waitForSelector: async () => {
+      waitCalls++;
+      return {};
+    },
+    evaluateHandle: async <Arg>(fn: (arg: Arg) => HTMLAnchorElement | null, arg: Arg) => {
+      evaluateCalls++;
+      const matched = evalInFakeDom(
+        [
+          mapCredit,
+          wiktionary,
+          fileLink,
+          encodedNamespace,
+          hiddenInfobox,
+          visibilityHidden,
+          queryLink,
+          malformedEscape,
+          firstVisibleArticle,
+          secondVisibleArticle,
+        ],
+        fn as unknown as (selector: string) => FakeAnchor | null,
+        arg as unknown as string,
+      );
+      return {
+        asElement: () => matched,
+        dispose: async () => {},
+      };
+    },
+    $$: async () => {
+      throw new Error('page.$$ must not be called');
+    },
   } as unknown as Parameters<typeof firstArticleLink>[0];
 
   const picked = await firstArticleLink(page);
-  assert.equal(picked, article);
+  assert.equal(picked, firstVisibleArticle);
+  assert.equal(evaluateCalls, 1, 'finds link in a single evaluateHandle round trip');
+  assert.equal(waitCalls, 0, 'skips waitForSelector when an eligible link is already present');
+});
+
+test('firstWikipediaArticleLink waits for a visible /wiki/ link before retrying and fails fast if none is eligible', async () => {
+  const visibleArticle = fakeAnchor('/wiki/Poland');
+  let evaluateCalls = 0;
+  let disposedNullHandles = 0;
+  let waitedSelector = '';
+  let waitedHandleDisposed = false;
+
+  const delayedPage = {
+    evaluateHandle: async <Arg>(fn: (arg: Arg) => HTMLAnchorElement | null, arg: Arg) => {
+      evaluateCalls++;
+      const anchors = evaluateCalls === 1 ? [] : [fakeAnchor('/wiki/File:Map.svg'), visibleArticle];
+      const matched = evalInFakeDom(
+        anchors,
+        fn as unknown as (selector: string) => FakeAnchor | null,
+        arg as unknown as string,
+      );
+      return {
+        asElement: () => matched,
+        dispose: async () => {
+          if (!matched) disposedNullHandles++;
+        },
+      };
+    },
+    waitForSelector: async (selector: string) => {
+      waitedSelector = selector;
+      return {
+        dispose: async () => {
+          waitedHandleDisposed = true;
+        },
+      };
+    },
+  };
+
+  const picked = await firstWikipediaArticleLink(delayedPage);
+  assert.equal(picked, visibleArticle);
+  assert.equal(evaluateCalls, 2);
+  assert.equal(disposedNullHandles, 1);
+  assert.equal(waitedSelector, `${WIKIPEDIA_ARTICLE_LINK_SELECTOR}:visible`);
+  assert.equal(waitedHandleDisposed, true);
+
+  let missingEvaluateCalls = 0;
+  const missingPage = {
+    evaluateHandle: async <Arg>(fn: (arg: Arg) => HTMLAnchorElement | null, arg: Arg) => {
+      missingEvaluateCalls++;
+      const matched = evalInFakeDom(
+        [fakeAnchor('/wiki/File:Map.svg'), fakeAnchor('/wiki/Hidden', { visible: false })],
+        fn as unknown as (selector: string) => FakeAnchor | null,
+        arg as unknown as string,
+      );
+      return {
+        asElement: () => matched,
+        dispose: async () => {},
+      };
+    },
+    waitForSelector: async () => ({}),
+  };
+
+  await assert.rejects(
+    firstWikipediaArticleLink(missingPage),
+    /No visible same-origin article body link found on page/,
+  );
+  assert.equal(missingEvaluateCalls, 2);
+});
+
+test('clickFirstWikipediaArticleLink disposes its handle only if clicking fails', async () => {
+  let disposedOnSuccess = 0;
+  let clicked = 0;
+  await clickFirstWikipediaArticleLink({
+    evaluateHandle: async () => ({
+      asElement: () => ({
+        click: async () => { clicked++; },
+        dispose: async () => { disposedOnSuccess++; },
+      }),
+      dispose: async () => {},
+    }),
+    waitForSelector: async () => ({}),
+  });
+  assert.equal(clicked, 1);
+  assert.equal(disposedOnSuccess, 0);
+
+  let disposedOnFailure = 0;
+  await assert.rejects(
+    clickFirstWikipediaArticleLink({
+      evaluateHandle: async () => ({
+        asElement: () => ({
+          click: async () => { throw new Error('click failed'); },
+          dispose: async () => { disposedOnFailure++; },
+        }),
+        dispose: async () => {},
+      }),
+      waitForSelector: async () => ({}),
+    }),
+    /click failed/,
+  );
+  assert.equal(disposedOnFailure, 1);
 });
 
 test('native action loop skips remaining actions when clicked-page waitForSelector fails', async () => {
@@ -99,7 +335,11 @@ test('native action loop skips remaining actions when clicked-page waitForSelect
       if (selector === '#firstHeading') headingReads++;
       return 'Fixture';
     },
-    $$: async () => [{ getAttribute: async () => '/wiki/Next', click: async () => {} }],
+    evaluateHandle: async () => ({
+      asElement: () => ({ click: async () => {} }),
+      dispose: async () => {},
+    }),
+    $$: async () => { throw new Error('page.$$ must not be called'); },
     goBack: async () => { goBacks++; },
   } as unknown as Parameters<typeof runNativeActionLoop>[0];
 
@@ -167,7 +407,11 @@ for (const failSetup of [false, true]) {
         waitForSelector: async () => ({}),
         screenshot: async () => Buffer.alloc(0),
         textContent: async () => 'Fixture',
-        $$: async () => [{ getAttribute: async () => '/wiki/Next', click: async () => {} }],
+        evaluateHandle: async () => ({
+          asElement: () => ({ click: async () => {} }),
+          dispose: async () => {},
+        }),
+        $$: async () => { throw new Error('page.$$ must not be called'); },
         goBack: async () => {},
       };
       return { contexts: () => [context], close: async () => { closed++; } } as unknown as Browser;
@@ -246,7 +490,11 @@ for (const failSetup of [false, true]) {
       goto: async () => { assert.ok(prepared); navigations++; return { status: () => 200 }; },
       waitForSelector: async () => ({}), screenshot: async () => Buffer.alloc(0),
       textContent: async () => 'Fixture', goBack: async () => {},
-      $$: async () => [{ getAttribute: async () => '/wiki/Next', click: async () => {} }],
+      evaluateHandle: async () => ({
+        asElement: () => ({ click: async () => {} }),
+        dispose: async () => {},
+      }),
+      $$: async () => { throw new Error('page.$$ must not be called'); },
     };
     t.mock.method(native, 'connect', async () => ({
       version: () => 'fixture', newContext: async () => context,
