@@ -454,8 +454,9 @@ export const providers: ProviderConfig[] = [
     name: 'boxlite',
     requiredEnvVars: ['BOXLITE_API_KEY'],
     createCompute: () => boxlite({ apiKey: process.env.BOXLITE_API_KEY! }),
-    // TTI runs the adapter default image (node:22-alpine) on 1 vCPU / 128 MiB
-    // (overriding the adapter's 512 MiB default). DAX overrides memory to 16 GiB.
+    // TTI runs the adapter default image (ghcr.io/boxlite-ai/boxlite-agent-node,
+    // v0.1.0 pinned by digest inside @computesdk/boxlite)
+    // on 1 vCPU / 128 MiB (overriding the adapter's 512 MiB default). DAX overrides memory to 16 GiB.
     sandboxOptions: { memoryMiB: 128 },
   },
   {

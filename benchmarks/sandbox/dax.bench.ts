@@ -240,11 +240,12 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // POST /v1/sandboxes takes no CPU/memory/disk fields). 15-minute default
   // lifetime is set explicitly as the build backstop.
   offstage:     { timeout: 900_000 },
-  // BoxLite defaults to node:22-alpine (no bash); pass Debian node:22 so
-  // bash/build workloads run. Explicit vcpus/memoryMiB (8 vCPU / 16 GiB)
-  // overrides the 128 MiB TTI shape in providers.ts without combining
-  // sizeClass and memoryMiB.
-  boxlite:      { image: 'node:22', vcpus: 8, memoryMiB: 16384 },
+  // BoxLite boots its agent image (ghcr.io/boxlite-ai/boxlite-agent-node, v0.1.0
+  // pinned by digest; Debian-based with bash, node and the agent preinstalled —
+  // the former node:22-alpine default had no bash). Explicit vcpus/memoryMiB
+  // (8 vCPU / 16 GiB) overrides the 128 MiB TTI shape in providers.ts without
+  // combining sizeClass and memoryMiB.
+  boxlite:      { image: 'ghcr.io/boxlite-ai/boxlite-agent-node@sha256:ce1a08fae99992a985507ca7f8407aea02129c5b75374aa0c7458ce58866b30d', vcpus: 8, memoryMiB: 16384 },
   // Amber sizeClass xl is its l shape: 8 vCPU / 16 GiB.
   amber:        { sizeClass: 'xl' },
   // Codewire sizeClass xs-2xl (up to 16 vCPU / 32 GiB); xl is 8 vCPU / 16 GiB.
