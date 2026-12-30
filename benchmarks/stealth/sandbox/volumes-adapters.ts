@@ -174,10 +174,11 @@ const CREATE_MOUNT_PROVIDERS: Array<Pick<VolumeAdapter, 'provider' | 'storageCla
   { provider: 'corevelos', storageClass: 'unknown' },   // persistent volume; driver not documented, mounted at create
   { provider: 'floo', storageClass: 'unknown' },        // persistent org volume; backing not documented, mounted at create
   { provider: 'mosaic', storageClass: 'object' },       // object-storage volume, FUSE-mounted at the requested mount path on create
+  { provider: 'getrollouts', storageClass: 'block' },  // disk on the volume host, mounted over NFS at create
   // instabox is intentionally absent: it exposes no `volume` surface (no
   // create-time volume/disk option and no compute.volume), only a per-machine
   // /data disk, so the bench reports volumes_not_supported.
-  // maritime, lizard and getrollouts are absent for the same reason: no
+  // maritime and lizard are absent for the same reason: no
   // `compute.volume` CRUD and no unified create-time mount.
   // bead is absent too: it passes a native E2B `volumeMounts` field straight
   // through but exposes no `compute.volume`, so the unified adapter cannot

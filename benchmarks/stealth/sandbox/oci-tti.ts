@@ -202,6 +202,9 @@ export const OCI_PARTICIPANTS: Record<string, OciParticipantSpec> = {
   codesandbox: { mechanism: 'template', resolve: artifact('codesandbox', (ref) => ({ templateId: ref })) },
   e2b: { mechanism: 'template', resolve: artifact('e2b', (ref) => ({ templateId: ref, timeout: 600_000 })) },
   gravixlayer: { mechanism: 'template', resolve: artifact('gravixlayer', (ref) => ({ templateId: ref })) },
+  // getrollouts serves the E2B API: the materializer builds an E2B-style template FROM the image
+  // on getrollouts.dev, and create() boots it by templateId.
+  getrollouts: { mechanism: 'template', resolve: artifact('getrollouts', (ref) => ({ templateId: ref })) },
   lumicage: { mechanism: 'template', resolve: artifact('lumicage', (ref) => ({ templateId: ref })) },
   luxor: { mechanism: 'template', resolve: artifact('luxor', (ref) => ({ templateId: ref })) },
   novita: { mechanism: 'template', resolve: artifact('novita', (ref) => ({ templateId: ref })) },
