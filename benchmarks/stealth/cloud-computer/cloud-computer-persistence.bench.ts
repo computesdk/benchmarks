@@ -43,6 +43,7 @@ import {
   cloudComputerNeededMs,
   expectedWorkDigest,
   fingerprintRoot,
+  formatInstallFailure,
   idleMs,
   inProjectDirCmd,
   installCmd,
@@ -277,7 +278,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
           'npm install timed out',
         );
         installOk = res.exitCode === 0 ? 1 : 0;
-        if (installOk === 0) errorText = `npm install exited ${res.exitCode}`;
+        if (installOk === 0) errorText = formatInstallFailure(res.exitCode, res.stderr);
       } catch (err) {
         installOk = 0;
         errorText = formatError(err);

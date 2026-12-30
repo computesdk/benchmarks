@@ -25,6 +25,7 @@ const {
   cloudComputerLifetime,
   expectedWorkDigest,
   fingerprintRoot,
+  formatInstallFailure,
   parseFingerprint,
   TOOLCHAIN_PROBE_CMD,
   WORK_SCRIPT,
@@ -104,6 +105,34 @@ function runWorkScript(): string {
 }
 
 assert.match(runWorkScript(), new RegExp(`CC_WORK_OK ${expectedWorkDigest()}`));
+
+// --- install failure formatting ---------------------------------------------
+
+assert.equal(formatInstallFailure(127), 'npm install exited 127');
+assert.equal(formatInstallFailure(1, ''), 'npm install exited 1');
+assert.equal(formatInstallFailure(1, '   \n\t  '), 'npm install exited 1');
+assert.equal(
+  formatInstallFailure(1, undefined),
+  'npm install exited 1',
+  'undefined stderr leaves the message unchanged',
+);
+assert.equal(
+  formatInstallFailure(1, null as unknown as string),
+  'npm install exited 1',
+  'non-string stderr is ignored',
+);
+assert.equal(
+  formatInstallFailure(127, 'sh: 1: npm: not found\n'),
+  'npm install exited 127: sh: 1: npm: not found',
+  'normal stderr is appended after the exit code',
+);
+const noisy = Array.from({ length: 60 }, (_, i) => `line ${i}\twith   spaces`).join('\n');
+const formattedNoisy = formatInstallFailure(1, `  ${noisy}  `);
+assert.ok(formattedNoisy.startsWith('npm install exited 1: line 0 with spaces'));
+assert.ok(formattedNoisy.length <= 'npm install exited 1: '.length + 240, 'detail is capped');
+assert.ok(formattedNoisy.endsWith('…'), 'truncated detail ends with an ellipsis');
+assert.ok(!/\n|\t|\r|\u0000/.test(formatInstallFailure(1, 'bad\u0000\n\tline')), 'control characters are stripped');
+assert.equal(formatInstallFailure(1, 'bad\u0000\n\tline'), 'npm install exited 1: bad line');
 
 // --- cloudComputerLifetime capping ------------------------------------------
 
