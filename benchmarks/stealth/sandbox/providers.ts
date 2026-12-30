@@ -261,7 +261,9 @@ export const providers: ProviderConfig[] = [
   {
     name: 'getrollouts',
     requiredEnvVars: ['GETROLLOUTS_API_KEY'],
-    createCompute: () => getrollouts({ apiKey: process.env.GETROLLOUTS_API_KEY! }),
+    // The adapter's default 5-minute lifetime can end a shared sandbox mid-sweep
+    // (sandbox-fs-api reuses one across file sizes), so raise it.
+    createCompute: () => getrollouts({ apiKey: process.env.GETROLLOUTS_API_KEY!, timeout: 900_000 }),
   },
   {
     name: 'sfcompute',
