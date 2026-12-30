@@ -31,7 +31,6 @@ import type { ProviderConfig } from '../sandbox/types.js';
 import {
   FINGERPRINT_SCRIPT,
   FINGERPRINT_TIMEOUT_MS,
-  PROJECT_PREFIX,
   REATTACH_TIMEOUT_MS,
   SUITE_CONFIG,
   TOOLCHAIN_PROBE_CMD,
@@ -41,12 +40,15 @@ import {
   WORKLOAD_PACKAGE_JSON,
   cloudComputerLifetime,
   cloudComputerNeededMs,
+  ensureProjectDir,
   expectedWorkDigest,
   fingerprintRoot,
   idleMs,
   inProjectDirCmd,
   installCmd,
   parseFingerprint,
+  projectDirFor,
+  writeProjectFile,
   type FingerprintEntry,
 } from './cloud-computer.js';
 import { declaredLifetime } from '../sandbox/sandbox-soak.js';
@@ -251,7 +253,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
       const installStart = performance.now();
       try {
         workdir = await resolveWorkdir(sandbox!, createTimeout);
-        projectDir = `${workdir}/${PROJECT_PREFIX}${runId}`;
+        projectDir = projectDirFor(workdir, runId);
         const probe = await sandbox!.runCommand(TOOLCHAIN_PROBE_CMD, { timeout: createTimeout });
         if (probe.exitCode !== 0) {
           // No node/npm: record the capability result and skip straight to
@@ -267,10 +269,10 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
         installToolAvailable = 1;
         // Not every adapter's writeFile creates parent directories, so make
         // the project dir first (mirrors populateFilesystem in snapshot.ts).
-        await sandbox!.filesystem.mkdir(projectDir);
-        await sandbox!.filesystem.writeFile(`${projectDir}/package.json`, WORKLOAD_PACKAGE_JSON);
-        await sandbox!.filesystem.writeFile(`${projectDir}/fingerprint.mjs`, FINGERPRINT_SCRIPT);
-        await sandbox!.filesystem.writeFile(`${projectDir}/work.mjs`, WORK_SCRIPT);
+        await ensureProjectDir(sandbox!.filesystem, workdir, projectDir);
+        await writeProjectFile(sandbox!.filesystem, workdir, projectDir, 'package.json', WORKLOAD_PACKAGE_JSON);
+        await writeProjectFile(sandbox!.filesystem, workdir, projectDir, 'fingerprint.mjs', FINGERPRINT_SCRIPT);
+        await writeProjectFile(sandbox!.filesystem, workdir, projectDir, 'work.mjs', WORK_SCRIPT);
         const res = await withTimeout(
           sandbox!.runCommand(installCmd(projectDir), { timeout: POPULATE_TIMEOUT_MS }),
           POPULATE_TIMEOUT_MS,

@@ -68,6 +68,76 @@ export const WORK_TIMEOUT_MS = 60_000;
 /** Prefix of the per-run project directory inside the box workdir. */
 export const PROJECT_PREFIX = 'cloud-computer-bench-';
 
+/**
+ * Builds the per-run project directory under a sandbox workdir. Strips
+ * trailing slashes from the workdir (so root `'/'` becomes `''`) before
+ * joining, so a root workdir yields `/cloud-computer-bench-<id>`, never `//`.
+ */
+export function projectDirFor(workdir: string, runId: string): string {
+  const base = workdir.trim().replace(/\/+$/, '');
+  return `${base}/${PROJECT_PREFIX}${runId}`;
+}
+
+/**
+ * Expresses `projectDir` relative to the sandbox root/workdir, for adapters
+ * whose filesystem API only accepts sandbox-root-relative paths.
+ */
+export function relativeToWorkdir(workdir: string, projectDir: string): string {
+  const base = workdir.trim().replace(/\/+$/, '');
+  if (base) {
+    const prefix = `${base}/`;
+    if (projectDir.startsWith(prefix)) return projectDir.slice(prefix.length);
+  }
+  return projectDir.replace(/^\/+/, '');
+}
+
+/** The filesystem subset the install step uses to stage the project dir. */
+export interface ProjectFilesystem {
+  mkdir(path: string): Promise<void>;
+  writeFile(path: string, content: string): Promise<void>;
+}
+
+/**
+ * Creates the project dir, retrying with the workdir-relative path when an
+ * adapter rejects absolute paths. Rethrows if both attempts fail so the
+ * install step's catch records the capability/failure result.
+ */
+export async function ensureProjectDir(
+  filesystem: Pick<ProjectFilesystem, 'mkdir'>,
+  workdir: string,
+  projectDir: string,
+): Promise<void> {
+  try {
+    await filesystem.mkdir(projectDir);
+  } catch (err) {
+    const relative = relativeToWorkdir(workdir, projectDir);
+    if (relative === projectDir) throw err;
+    await filesystem.mkdir(relative);
+  }
+}
+
+/**
+ * Writes a project file at its absolute path, retrying with the
+ * workdir-relative path when an adapter rejects absolute paths. Rethrows if
+ * the retry also fails so the install step's catch records the result.
+ */
+export async function writeProjectFile(
+  filesystem: Pick<ProjectFilesystem, 'writeFile'>,
+  workdir: string,
+  projectDir: string,
+  filename: string,
+  content: string,
+): Promise<void> {
+  const absolute = `${projectDir}/${filename}`;
+  try {
+    await filesystem.writeFile(absolute, content);
+  } catch (err) {
+    const relative = `${relativeToWorkdir(workdir, projectDir)}/${filename}`;
+    if (relative === absolute) throw err;
+    await filesystem.writeFile(relative, content);
+  }
+}
+
 /** The private package the install step writes before `npm install`. */
 export const WORKLOAD_PACKAGE_JSON = JSON.stringify({
   name: 'cloud-computer-workload',

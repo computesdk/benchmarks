@@ -26,6 +26,8 @@ const {
   expectedWorkDigest,
   fingerprintRoot,
   parseFingerprint,
+  projectDirFor,
+  relativeToWorkdir,
   TOOLCHAIN_PROBE_CMD,
   WORK_SCRIPT,
   workCanonical,
@@ -128,6 +130,21 @@ const tableShorter = cloudComputerLifetime('e2b', 25 * 3_600_000);
 assert.equal(tableShorter.lifetimeMs, 24 * 3_600_000);
 assert.equal(tableShorter.covered, false);
 
+// --- project-dir path normalization -----------------------------------------
+
+assert.equal(projectDirFor('/', 'run'), '/cloud-computer-bench-run');
+assert.equal(projectDirFor(' /root/ ', 'run'), '/root/cloud-computer-bench-run');
+assert.equal(
+  projectDirFor('/Users/offstage123/offstage-sandbox/sbx_1', 'run'),
+  '/Users/offstage123/offstage-sandbox/sbx_1/cloud-computer-bench-run',
+);
+assert.equal(relativeToWorkdir('/', '/cloud-computer-bench-run'), 'cloud-computer-bench-run');
+assert.equal(relativeToWorkdir('/root', '/root/cloud-computer-bench-run'), 'cloud-computer-bench-run');
+assert.equal(
+  relativeToWorkdir('/Users/offstage123/offstage-sandbox/sbx_1', '/Users/offstage123/offstage-sandbox/sbx_1/cloud-computer-bench-run'),
+  'cloud-computer-bench-run',
+);
+
 // --- fake-sandbox fixture ---------------------------------------------------
 
 interface FixtureOptions {
@@ -135,6 +152,9 @@ interface FixtureOptions {
   npmAvailable?: boolean;
   installFails?: boolean;
   drift?: boolean;
+  workdir?: string;
+  rejectAbsolutePaths?: boolean;
+  writeAlwaysFails?: boolean;
 }
 
 const PACKAGE_JSON_HEX = '1'.repeat(64);
@@ -153,6 +173,12 @@ async function runFixture(options: FixtureOptions = {}) {
   const stepNames: string[] = [];
   let destroyCount = 0;
   let fingerprintCalls = 0;
+  const workdir = options.workdir ?? '/root';
+  const mkdirPaths: string[] = [];
+  const writePaths: string[] = [];
+  const offstageError = (p: string) =>
+    `Offstage: readFile and writeFile take a path relative to the sandbox root, not the absolute path ${p}. ` +
+    'To reach a file elsewhere on the Mac, write or read it under the root and move or copy it with runCommand.';
 
   const pre: [string, string][] = [
     ['package-lock.json', LOCK_HEX],
@@ -168,7 +194,7 @@ async function runFixture(options: FixtureOptions = {}) {
     : pre;
 
   const runCommand = async (command: string) => {
-    if (command === 'pwd') return { exitCode: 0, stdout: '/root\n', stderr: '' };
+    if (command === 'pwd') return { exitCode: 0, stdout: `${workdir}\n`, stderr: '' };
     if (command === TOOLCHAIN_PROBE_CMD) {
       return { exitCode: options.npmAvailable === false ? 1 : 0, stdout: '', stderr: '' };
     }
@@ -187,15 +213,22 @@ async function runFixture(options: FixtureOptions = {}) {
   // adapters do not create parent directories on write, so a missing mkdir in
   // the bench must fail the install rather than silently pass the fixture.
   const createdDirs = new Set<string>();
+  const resolveAbs = (p: string) =>
+    path.posix.normalize(p.startsWith('/') ? p : path.posix.join(workdir, p));
   const makeSandbox = (id: string) => ({
     sandboxId: id,
     provider: 'fixture',
     filesystem: {
       mkdir: async (dir: string) => {
-        createdDirs.add(dir);
+        mkdirPaths.push(dir);
+        if (options.rejectAbsolutePaths && dir.startsWith('/')) throw new Error(offstageError(dir));
+        createdDirs.add(resolveAbs(dir));
       },
       writeFile: async (filePath: string) => {
-        const parent = path.dirname(filePath);
+        writePaths.push(filePath);
+        if (options.writeAlwaysFails) throw new Error('write always fails');
+        if (options.rejectAbsolutePaths && filePath.startsWith('/')) throw new Error(offstageError(filePath));
+        const parent = path.posix.dirname(resolveAbs(filePath));
         if (!createdDirs.has(parent)) {
           throw new Error(`writeFile before mkdir: ${parent}`);
         }
@@ -246,7 +279,14 @@ async function runFixture(options: FixtureOptions = {}) {
   };
 
   const result = await task(ctx);
-  return { data: (result?.data ?? {}) as Record<string, any>, stepNames, measured, destroyCount: () => destroyCount };
+  return {
+    data: (result?.data ?? {}) as Record<string, any>,
+    stepNames,
+    measured,
+    destroyCount: () => destroyCount,
+    mkdirPaths,
+    writePaths,
+  };
 }
 
 // (a) happy path: survive idle, reattach, byte-identical install, work runs.
@@ -328,6 +368,52 @@ async function runFixture(options: FixtureOptions = {}) {
   assert.deepEqual(stepNames, ['create', 'install', 'destroy']);
   assert.match(String(data.error), /npm install exited 1/, 'the install failure is the recorded error');
   assert.equal(destroyCount(), 1);
+}
+
+// (h) root workdir: no double-slash project dir, mkdir gets the exact path.
+{
+  const { data, mkdirPaths } = await runFixture({ workdir: '/' });
+  assert.ok(!String(data.projectDir).includes('//'), 'root workdir never produces //');
+  assert.ok(
+    String(data.projectDir).startsWith('/cloud-computer-bench-'),
+    `root workdir projectDir starts at root: ${data.projectDir}`,
+  );
+  assert.deepEqual(mkdirPaths, [data.projectDir], 'mkdir called with exactly the normalized projectDir');
+  assert.equal(data.survived, 1, 'root workdir still survives');
+}
+
+// (i) Offstage-style sandbox rejecting absolute filesystem paths: relative retry.
+{
+  const workdir = '/Users/offstage123/offstage-sandbox/sbx_1';
+  const { data, writePaths, destroyCount } = await runFixture({
+    rejectAbsolutePaths: true,
+    workdir,
+  });
+  const relProjectDir = relativeToWorkdir(workdir, String(data.projectDir));
+  assert.ok(
+    relProjectDir.startsWith('cloud-computer-bench-') && !relProjectDir.startsWith('/'),
+    `relative project dir is root-relative: ${relProjectDir}`,
+  );
+  const relativeWrites = writePaths.filter((p) => !p.startsWith('/'));
+  assert.deepEqual(
+    relativeWrites,
+    ['package.json', 'fingerprint.mjs', 'work.mjs'].map((name) => `${relProjectDir}/${name}`),
+    'files are written at sandbox-root-relative paths with no leading slash',
+  );
+  assert.equal(data.installOk, 1);
+  assert.equal(data.survived, 1);
+  assert.equal(destroyCount(), 1, 'destroyed exactly once');
+}
+
+// (j) filesystem writes that always fail: recorded capability result, never throws.
+{
+  const { data, stepNames, destroyCount } = await runFixture({ writeAlwaysFails: true });
+  assert.equal(data.installToolAvailable, 1);
+  assert.equal(data.installOk, 0);
+  assert.equal(data.survived, 0);
+  assert.equal(data.error, 'write always fails', 'the thrown write message is recorded');
+  assert.deepEqual(stepNames, ['create', 'install', 'destroy']);
+  assert.equal(destroyCount(), 1, 'destroyed exactly once');
 }
 
 console.log('cloud-computer persistence tests passed');
