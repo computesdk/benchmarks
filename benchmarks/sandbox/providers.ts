@@ -302,7 +302,7 @@ export const providers: ProviderConfig[] = [
     name: 'microsandbox',
     requiredEnvVars: ['MSB_API_KEY'],
     createCompute: () => microsandbox({ apiKey: process.env.MSB_API_KEY! }),
-    sandboxOptions: { image: 'node:22' },
+    sandboxOptions: { image: 'ghcr.io/superradcompany/debian:12' },
   },
   {
     name: 'miosa',
