@@ -232,6 +232,17 @@ const MATERIALIZERS: Record<string, () => Promise<{ ref: string; note?: string }
     needEnv('E2B_API_KEY');
     return { ref: await buildE2bStyle({ apiKey: process.env.E2B_API_KEY! }) };
   },
+  async getrollouts() {
+    needEnv('GETROLLOUTS_API_KEY');
+    // E2B-compatible build API on getrollouts.dev: same build as e2b, other domain. The domain
+    // follows the adapter (GETROLLOUTS_DOMAIN, else getrollouts.dev), so build and boot hit one host.
+    return {
+      ref: await buildE2bStyle({
+        apiKey: process.env.GETROLLOUTS_API_KEY!,
+        domain: process.env.GETROLLOUTS_DOMAIN?.trim() || 'getrollouts.dev',
+      }),
+    };
+  },
   async novita() {
     needEnv('NOVITA_API_KEY');
     const t = await novita({ apiKey: process.env.NOVITA_API_KEY! }).template!.create({

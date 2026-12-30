@@ -261,7 +261,15 @@ export const providers: ProviderConfig[] = [
   {
     name: 'getrollouts',
     requiredEnvVars: ['GETROLLOUTS_API_KEY'],
-    createCompute: () => getrollouts({ apiKey: process.env.GETROLLOUTS_API_KEY! }),
+    // The adapter's default 5-minute lifetime can end a shared sandbox mid-sweep
+    // (sandbox-fs-api reuses one across file sizes), so raise it.
+    // sizeClass sm/md/lg/xl → the public size templates (1/2, 2/4, 4/8, 8/16 vCPU/GiB);
+    // passed explicitly so the locked adapter version resolves them too.
+    createCompute: () => getrollouts({
+      apiKey: process.env.GETROLLOUTS_API_KEY!,
+      timeout: 900_000,
+      sizeTemplates: { sm: 'size-1c2g', md: 'size-2c4g', lg: 'size-4c8g', xl: 'size-8c16g' },
+    }),
   },
   {
     name: 'sfcompute',

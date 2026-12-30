@@ -342,9 +342,9 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
     large: null,
     xlarge: { cpu: 8, memoryMiB: 16384 },
   },
-  // getrollouts is intentionally absent: it sizes only through per-account
-  // `sizeTemplates` (one template built per sizeClass); none are configured, so
-  // like kosa8 it has no tier mapping and runs its `base` template.
+  // getrollouts sizeClass sm/md/lg/xl boots its public size templates
+  // size-1c2g/2c4g/4c8g/8c16g: exactly 1/2, 2/4, 4/8 and 8/16 (vCPU/GiB).
+  getrollouts: { small: { sizeClass: 'sm' }, medium: { sizeClass: 'md' }, large: { sizeClass: 'lg' }, xlarge: { sizeClass: 'xl' } },
 };
 
 /**

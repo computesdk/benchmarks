@@ -83,6 +83,7 @@ jobs:
           - codesandbox
           - digitalocean
           - e2b
+          - getrollouts
           - sfcompute
           - gravixlayer
           - lumicage
@@ -138,6 +139,7 @@ jobs:
             codesandbox) PROVIDER_KEYS='CSB_API_KEY' ;;
             digitalocean) PROVIDER_KEYS='DIGITALOCEAN_ACCESS_TOKEN' ;;
             e2b) PROVIDER_KEYS='E2B_API_KEY' ;;
+            getrollouts) PROVIDER_KEYS='GETROLLOUTS_API_KEY|GETROLLOUTS_DOMAIN' ;;
             sfcompute) PROVIDER_KEYS='' ;;
             gravixlayer) PROVIDER_KEYS='GRAVIXLAYER_API_KEY' ;;
             inis) PROVIDER_KEYS='INIS_API_KEY' ;;
