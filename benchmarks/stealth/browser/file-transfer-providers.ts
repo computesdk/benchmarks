@@ -2,7 +2,7 @@ import { unzipSync } from 'fflate';
 import { anchorbrowser } from '@computesdk/anchorbrowser';
 import { browserbase } from '@computesdk/browserbase';
 import { browseruse } from '@computesdk/browseruse';
-import { browserwasp } from '@computesdk/browserwasp';
+import { browserwasp, fetchSessionDownloads as browserwaspFetchSessionDownloads } from '@computesdk/browserwasp';
 import { cloudbrowser } from '@computesdk/cloudbrowser';
 import { codewireBrowser } from '@computesdk/codewire-browser';
 import { hyperbrowser } from '@computesdk/hyperbrowser';
@@ -34,7 +34,7 @@ import type { ConcurrentProviderConfig } from './concurrent-types.js';
  *     downloads. Enables the `provider-api` mechanism (poll the provider's
  *     own downloads/files API for the file the page triggered).
  *
- * Providers with no hook (browserwasp, codewire-browser, outcrawl, styne) can
+ * Providers with no hook (codewire-browser, outcrawl, styne) can
  * still pass via the `playwright` mechanism; if that fails the download step
  * records a capability result of unsupported rather than failing the task.
  */
@@ -121,6 +121,21 @@ async function platinumBrowserFetchSessionDownloads(sessionId: string): Promise<
     {
       apiKey: process.env.PLATINUM_API_KEY!,
       // apiUrl falls back to PLATINUM_API_URL inside the adapter.
+    },
+    sessionId,
+  );
+}
+
+// ── browserwasp: the provider keeps every finished download ─────────────────
+// browserWasp saves every download in the remote browser's Downloads folder under the site's name
+// (it re-points Playwright's allowAndName + runner-local downloadPath there) and serves them over
+// its own API (GET /v1/sessions/:id/downloads), so the provider-api mechanism needs no
+// downloadBehavior override. fetchSessionDownloads() reads them all back.
+async function browserWaspFetchSessionDownloads(sessionId: string): Promise<RetrievedFile[]> {
+  return browserwaspFetchSessionDownloads(
+    {
+      apiKey: process.env.BROWSERWASP_API_KEY!,
+      // baseUrl falls back to BROWSERWASP_BASE_URL inside the adapter.
     },
     sessionId,
   );
@@ -502,10 +517,6 @@ export const fileTransferProviders: FileTransferProviderConfig[] = [
     createBrowserProvider: () => browserwasp({ apiKey: process.env.BROWSERWASP_API_KEY! }),
     // Stealth is always on and the browser always has a display: the adapter warns once and
     // ignores stealth: false and headless: true.
-    // The adapter does not support saveDownloads yet (ignored with a warning) and
-    // exposes no provider-side download or remote-fs hook, so only the `playwright`
-    // download mechanism can apply — the download step records downloadSupported = 0
-    // when it does not.
     sessionCreateOptions: {
       region: 'us-east-1',
       stealth: false,
@@ -514,5 +525,8 @@ export const fileTransferProviders: FileTransferProviderConfig[] = [
       viewport: VIEWPORT,
       recording: false,
     },
+    // browserWasp keeps every finished download itself, so only the provider-api
+    // mechanism applies; no CDP downloadBehavior override is needed.
+    fetchSessionDownloads: browserWaspFetchSessionDownloads,
   },
 ];
