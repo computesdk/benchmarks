@@ -152,6 +152,10 @@ export const LARGE_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // lives floo's full 24h regardless of `timeout`, so opt out of persistence;
   // non-persistent makes the 15-minute timeout a real TTL backstop.
   floo:         { ...PROVIDER_SIZE_OPTIONS.floo.xlarge, timeout: 900_000, experimentalPersistent: false },
+  // Munito xlarge is its xl shape (8 vCPU / 16 GiB). 20 GiB disk (disk_gib)
+  // clears the CI 14,000 MiB free-space floor (default is 10 GiB); the 900s
+  // timeout is a real TTL backstop over the adapter's 1h default.
+  munito:       { ...PROVIDER_SIZE_OPTIONS.munito.xlarge, disk_gib: 20, timeout: 900_000 },
 };
 
 export function getSandboxOptionsWithResources(providerName: string, baseOptions?: Record<string, any>): Record<string, any> {

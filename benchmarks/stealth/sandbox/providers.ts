@@ -35,6 +35,7 @@ import { modal } from '@computesdk/modal';
 import { microsandbox } from '@computesdk/microsandbox';
 import { miosa } from '@computesdk/miosa';
 import { mosaic } from '@computesdk/mosaic';
+import { munito } from '@computesdk/munito';
 import { namespace } from '@computesdk/namespace';
 import { northflank } from '@computesdk/northflank';
 import { novita } from '@computesdk/novita';
@@ -639,6 +640,19 @@ export const providers: ProviderConfig[] = [
       orgId: process.env.FLOO_ORG_ID,
     }),
     supportsCreateNameOption: true,
+  },
+  {
+    // EU-hosted Firecracker microVMs (fixed eu-west, France). Sandboxes boot
+    // from templates (base, ubuntu, agent, desktop, ci) rather than images;
+    // memory-preserving pause/resume on persistent sandboxes. No snapshots or
+    // volumes. MUNITO_BASE_URL optionally overrides https://api.munito.ai
+    // (e.g. https://api.eu.munito.ai).
+    name: 'munito',
+    requiredEnvVars: ['MUNITO_API_KEY'],
+    createCompute: () => munito({
+      apiKey: process.env.MUNITO_API_KEY!,
+      baseUrl: process.env.MUNITO_BASE_URL,
+    }),
   },
 ];
 

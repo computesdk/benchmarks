@@ -19,6 +19,7 @@ import { cubicle, CUBICLE_SIZE_SHAPES, cubicleMetadata } from '@computesdk/cubic
 import { corevelos, corevelosMetadata } from '@computesdk/corevelos';
 import { pcplace, PCPLACE_SIZE_TYPES, pcplaceMetadata } from '@computesdk/pcplace';
 import { floo } from '@computesdk/floo';
+import { munito } from '@computesdk/munito';
 
 const lease = 3_600_000;
 const base = { timeout: 600_000, hardTtl: 900, templateId: 'custom' };
@@ -543,5 +544,85 @@ const mosaicVolumes = getVolumeAdapter('mosaic');
 assert.ok(mosaicVolumes, 'mosaic exposes create-time volumes from the unified surface');
 assert.equal(mosaicVolumes.mountStyle, 'create');
 assert.equal(mosaicVolumes.storageClass, 'object');
+
+// munito: EU-hosted Firecracker microVMs booting from templates (no images or
+// snapshots), with memory-preserving pause/resume on persistent sandboxes and
+// no volume surface. Its sm/md/lg/xl shapes map all four market tiers.
+for (const registry of [publicProviders, stealthProviders, reliabilityProviders]) {
+  const munitoProvider = registry.find((p) => p.name === 'munito')!;
+  assert.ok(munitoProvider, 'munito must be registered');
+  assert.deepEqual(munitoProvider.requiredEnvVars, ['MUNITO_API_KEY']);
+  assert.equal(munitoProvider.sandboxOptions, undefined);
+  assert.equal(munitoProvider.manualOnly, undefined);
+}
+for (const registry of [stealthProviders, reliabilityProviders]) {
+  assert.equal(registry.find((p) => p.name === 'munito')!.supportsCreateNameOption, undefined);
+}
+assert.deepEqual(compositeProviders.find((p) => p.name === 'munito')?.categories, ['sandbox']);
+assert.deepEqual(PROVIDER_SIZE_OPTIONS.munito, {
+  small: { vcpus: 1, memory_mib: 2048 },
+  medium: { size: 'default' },
+  large: { size: 'large' },
+  xlarge: { vcpus: 8, memory_mib: 16384 },
+});
+assert.deepEqual(getSandboxOptionsWithResources('munito', undefined, 'small'), { vcpus: 1, memory_mib: 2048 });
+assert.deepEqual(getSandboxOptionsWithResources('munito', { templateId: 'ubuntu' }, 'medium'), {
+  templateId: 'ubuntu',
+  size: 'default',
+});
+assert.deepEqual(getSandboxOptionsWithResources('munito', undefined, 'large'), { size: 'large' });
+assert.deepEqual(getSandboxOptionsWithResources('munito', { templateId: 'ubuntu' }, 'xlarge'), {
+  templateId: 'ubuntu',
+  vcpus: 8,
+  memory_mib: 16384,
+});
+assert.deepEqual(getCiSandboxOptions('munito', {}, lease), {
+  vcpus: 8,
+  memory_mib: 16384,
+  disk_gib: 20,
+  timeout: lease,
+});
+assert.deepEqual(getCiSandboxOptions('munito', { timeout: 600_000 }, 240_000, 'deadline'), { timeout: 240_000 });
+const munitoCompute = munito({ apiKey: 'fixture' });
+assert.deepEqual(munitoCompute.sandbox.pause, {
+  memory: true,
+  createOptions: { persistent: true },
+});
+assert.deepEqual(munitoCompute.sandbox.lifetime, {
+  maxMs: 7_200_000,
+  defaultMs: 3_600_000,
+  maxMsByPlan: {
+    trial: 7_200_000,
+    paid: 2_592_000_000,
+  },
+  extendable: true,
+});
+assert.deepEqual(munitoCompute.sandbox.commandLimit, { maxMs: 1_800_000, defaultMs: 300_000 });
+assert.equal(munitoCompute.snapshot, undefined);
+assert.equal(munitoCompute.volume, undefined);
+assert.equal(typeof munitoCompute.template?.create, 'function');
+const munitoSizeExpectations = {
+  xs: { nativeOptions: { size: 'small' }, resolved: { vcpus: 1, memoryMiB: 1024, diskMiB: 10240 } },
+  sm: { nativeOptions: { vcpus: 1, memory_mib: 2048 }, resolved: { vcpus: 1, memoryMiB: 2048, diskMiB: 10240 } },
+  md: { nativeOptions: { size: 'default' }, resolved: { vcpus: 2, memoryMiB: 4096, diskMiB: 10240 } },
+  lg: { nativeOptions: { size: 'large' }, resolved: { vcpus: 4, memoryMiB: 8192, diskMiB: 10240 } },
+  xl: { nativeOptions: { vcpus: 8, memory_mib: 16384 }, resolved: { vcpus: 8, memoryMiB: 16384, diskMiB: 10240 } },
+  '2xl': { nativeOptions: { vcpus: 16, memory_mib: 32768 }, resolved: { vcpus: 16, memoryMiB: 32768, diskMiB: 10240 } },
+} as const;
+for (const sizeClass of Object.keys(munitoSizeExpectations) as Array<keyof typeof munitoSizeExpectations>) {
+  const expected = munitoSizeExpectations[sizeClass];
+  const resolvedSize = munitoCompute.sizes.resolve(sizeClass);
+  assert.equal(resolvedSize.status, 'supported', `${sizeClass} must be supported`);
+  assert.deepEqual(resolvedSize.resolved, expected.resolved);
+  assert.deepEqual(resolvedSize.nativeOptions, expected.nativeOptions);
+}
+assert.equal(munitoCompute.sizes.resolve('3xl').status, 'unsupported');
+assert.equal(munitoCompute.sizes.resolve('sm', { templateId: 'ci' }).status, 'unsupported');
+assert.equal(munitoCompute.sizes.resolve('md', { templateId: 'ci' }).status, 'supported');
+assert.equal(OCI_PARTICIPANTS.munito, undefined);
+const munitoOciReason = ociUnsupportedReason('munito', {});
+assert.equal(typeof munitoOciReason, 'string');
+assert.ok(munitoOciReason!.startsWith('unsupported'));
+assert.equal(getVolumeAdapter('munito'), undefined);
 
 console.log('shared benchmark setup tests passed');

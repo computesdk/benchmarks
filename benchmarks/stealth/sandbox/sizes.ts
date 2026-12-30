@@ -342,6 +342,15 @@ export const PROVIDER_SIZE_OPTIONS: Record<string, Partial<Record<MarketSize, Re
     large: null,
     xlarge: { cpu: 8, memoryMiB: 16384 },
   },
+  // Munito's sm/md/lg/xl shapes are exactly 1/2048, 2/4096, 4/8192 and 8/16384
+  // (vCPU/MiB): md and lg use the pre-baked default/large snapshot presets,
+  // while sm and xl use custom vcpus/memory_mib. All four market tiers are met.
+  munito: {
+    small: { vcpus: 1, memory_mib: 2048 },
+    medium: { size: 'default' },
+    large: { size: 'large' },
+    xlarge: { vcpus: 8, memory_mib: 16384 },
+  },
   // getrollouts is intentionally absent: it sizes only through per-account
   // `sizeTemplates` (one template built per sizeClass); none are configured, so
   // like kosa8 it has no tier mapping and runs its `base` template.
