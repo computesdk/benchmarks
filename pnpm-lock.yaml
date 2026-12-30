@@ -208,6 +208,9 @@ importers:
       '@computesdk/mosaic':
         specifier: ^0.1.54
         version: 0.1.54
+      '@computesdk/munito':
+        specifier: ^1.0.4
+        version: 1.0.4
       '@computesdk/namespace':
         specifier: ^1.6.68
         version: 1.6.68
@@ -1120,6 +1123,9 @@ packages:
   '@computesdk/mosaic@0.1.54':
     resolution: {integrity: sha512-J0X+6H2eoB7NMKlQLgXETFLD5YwfnMfXGpWGSVv9qur3/2+HAs4JPjOz3Q3SffkBpS2ECVvwZnvDZxtAIgUETA==}
 
+  '@computesdk/munito@1.0.4':
+    resolution: {integrity: sha512-QTHFLwXspvK4CRXPEHrr1ymXdg7A73+gJBO/cBNqSfIhh+xPTDQchjjok6tsJNMof6X9fnguLeDENWsxk9RYBg==}
+
   '@computesdk/namespace@1.6.68':
     resolution: {integrity: sha512-08N1C1MTy4D9OjVEJOLCQVo+zf/PIqiZ0d0dZKJVBDPQsGERae6rX00FY/TfKZgUDAxj/xg/eWpqSrArRGatsQ==}
 
@@ -1174,6 +1180,9 @@ packages:
 
   '@computesdk/provider@2.1.49':
     resolution: {integrity: sha512-DfV5kpz/Br8txO4cSdY8r+vUWCCkqvcY2y5VjMeWi38r7vBuL/J/Q7NgYVpbHy1WOC/LxUEU4QCHao/YtCI9EA==}
+
+  '@computesdk/provider@2.1.54':
+    resolution: {integrity: sha512-fUlzY40ZlOwRDPAh5UMqW/2lHWz9KTt/zqNJToxFxCEYt+32V9zvKGwSLzPthqftIEnEPMckHvWn3sNPxWPtZA==}
 
   '@computesdk/quilt@1.0.45':
     resolution: {integrity: sha512-bxqHYSixf1CpUlbJW4qAWp5zr4wjphxu1MI3GBoX5SdoBPWw0ib5mSE5/0Mptf/iCdmjY4ssysdMOH7ZHPyoXA==}
@@ -3630,6 +3639,9 @@ packages:
 
   computesdk@4.2.2:
     resolution: {integrity: sha512-/JEt8GhWJJQn84jGBndjAKLY3MnNsGknoOmFrUlSSCRkAxerptm4Gv0CtpX/kcX9+y+0zcVnsNlN1yPfXG7Ykw==}
+
+  computesdk@4.2.7:
+    resolution: {integrity: sha512-DqaTxLfj7dZYLZxIzRPLNphTZvM1a9H6mji7rLSGohxxNvt5CCxpHMLgA9ityk/VD7dzinWIP5ECE+ZB6u0LOA==}
 
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
@@ -7524,6 +7536,11 @@ snapshots:
       '@computesdk/provider': 2.1.48
       computesdk: 4.2.1
 
+  '@computesdk/munito@1.0.4':
+    dependencies:
+      '@computesdk/provider': 2.1.54
+      computesdk: 4.2.7
+
   '@computesdk/namespace@1.6.68':
     dependencies:
       '@computesdk/provider': 2.1.48
@@ -7621,6 +7638,12 @@ snapshots:
     dependencies:
       '@computesdk/cmd': 0.4.3
       computesdk: 4.2.2
+      daemond: 0.1.12
+
+  '@computesdk/provider@2.1.54':
+    dependencies:
+      '@computesdk/cmd': 0.4.3
+      computesdk: 4.2.7
       daemond: 0.1.12
 
   '@computesdk/quilt@1.0.45':
@@ -10243,6 +10266,13 @@ snapshots:
       undici: 7.30.5
 
   computesdk@4.2.2:
+    dependencies:
+      '@benchsdk/cli': 0.9.5
+      '@computesdk/cmd': 0.4.3
+      daemond: 0.1.12
+      undici: 7.30.5
+
+  computesdk@4.2.7:
     dependencies:
       '@benchsdk/cli': 0.9.5
       '@computesdk/cmd': 0.4.3

@@ -85,6 +85,7 @@ const SANDBOX_PROVIDERS = [
   'corevelos',
   'pcplace',
   'floo',
+  'munito',
 ] as const;
 
 // Browser-only providers — benchmarks/stealth/browser/concurrent-providers.ts (and the
