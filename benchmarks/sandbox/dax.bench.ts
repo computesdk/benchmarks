@@ -307,6 +307,10 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // lives floo's full 24h regardless of `timeout`, so opt out of persistence;
   // non-persistent makes the 15-minute timeout a real TTL backstop.
   floo:         { cpu: 8, memoryMiB: 16384, timeout: 900_000, experimentalPersistent: false },
+  // Munito's sm/md/lg/xl shapes are 1/2048, 2/4096, 4/8192 and 8/16384
+  // (vCPU/MiB), so xlarge uses native vcpus + memory_mib. 20 GiB disk for the
+  // build; 15-minute timeout is the TTL backstop.
+  munito:       { vcpus: 8, memory_mib: 16384, disk_gib: 20, timeout: 900_000 },
 };
 
 // Provider-factory overrides for settings the SDK reads only from provider

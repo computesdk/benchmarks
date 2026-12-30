@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import test from 'node:test';
-import { getVolumeAdapter, MOUNT_PATH } from './volumes-adapters.js';
+import { createDaytonaBucketVolume, getVolumeAdapter, MOUNT_PATH } from './volumes-adapters.js';
 import {
   ensureSuperserveVolumeTemplate,
   SUPERSERVE_VOLUME_TEMPLATE_NAME,
@@ -54,6 +54,24 @@ test('Superserve mounts the same bounded volume on replacement guests', async (t
   assert.deepEqual(deleted, ['volume-id']);
 });
 
+test('Daytona creates a bucket volume', async () => {
+  const volumeCreates: unknown[] = [];
+  let created = { id: 'volume-id', name: 'fixture-volume', status: 'ready', rawStatus: 'ready' };
+  const volumes = {
+    create: async (options: unknown) => {
+      volumeCreates.push(options);
+      return created;
+    },
+  } as unknown as Parameters<typeof createDaytonaBucketVolume>[0];
+  const volume = await createDaytonaBucketVolume(volumes, 'fixture-volume');
+  assert.deepEqual(volumeCreates, [{ name: 'fixture-volume', type: 'bucket' }]);
+  assert.deepEqual(volume, { id: 'volume-id', name: 'fixture-volume', native: created });
+  assert.equal(getVolumeAdapter('daytona')?.storageClass, 'object');
+
+  created = { ...created, status: 'error', rawStatus: 'error' };
+  await assert.rejects(createDaytonaBucketVolume(volumes, 'fixture-volume'), /not mountable \(status: error\)/);
+});
+
 test('Amber mounts a block volume at create, with the handle the SDK returned', async () => {
   const volumeCreates: unknown[] = [];
   const creates: unknown[] = [];
@@ -90,6 +108,41 @@ test('Amber mounts a block volume at create, with the handle the SDK returned', 
   assert.deepEqual(options, { timeout: 600_000 });
   await adapter.destroyVolume(volume, compute);
   assert.deepEqual(deleted, ['vol_aaaaaaaaaaaaaaaa']);
+});
+
+test('Mosaic mounts an object volume at create, with the handle the SDK returned', async () => {
+  const volumeCreates: unknown[] = [];
+  const creates: unknown[] = [];
+  const deleted: unknown[] = [];
+  const compute = {
+    volume: {
+      create: async (options: unknown) => {
+        volumeCreates.push(options);
+        return { id: 'vol_mosaic_fixture', name: 'fixture-volume', native: { backend: 'object' } };
+      },
+      delete: async (id: string) => { deleted.push(id); },
+    },
+    sandbox: {
+      create: async (options: unknown) => {
+        creates.push(options);
+        return { attachVolume: async () => { throw new Error('Mosaic mounts at create, never at runtime'); } };
+      },
+    },
+  };
+  const adapter = getVolumeAdapter('mosaic');
+  assert.ok(adapter);
+  assert.equal(adapter.storageClass, 'object');
+  assert.equal(adapter.mountStyle, 'create');
+  const volume = await adapter.createVolume('fixture-volume', MOUNT_PATH, compute);
+  assert.deepEqual(volumeCreates, [{ name: 'fixture-volume' }]);
+  const options = { timeout: 600_000 };
+  const first = await adapter.createMounted({ compute, sandboxOptions: options, volume, mountPath: MOUNT_PATH });
+  assert.equal(first.mountMs, 0);
+  const mount = { volume: { id: 'vol_mosaic_fixture', name: 'fixture-volume', native: { backend: 'object' } }, mountPath: MOUNT_PATH };
+  assert.deepEqual(creates, [{ timeout: 600_000, volumes: [mount] }]);
+  assert.deepEqual(options, { timeout: 600_000 });
+  await adapter.destroyVolume(volume, compute);
+  assert.deepEqual(deleted, ['vol_mosaic_fixture']);
 });
 
 test('Tangle mounts its volume at create on each replacement sandbox, by the handle the SDK returned', async () => {
