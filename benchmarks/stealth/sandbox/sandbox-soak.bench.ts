@@ -166,8 +166,6 @@ export const config = defineBenchmarkConfig({
  *   the TTL.
  *   The task re-derives it from the SDK's declared `lifetime.maxMs` when
  *   present (the compute only exists inside the task).
- * - miosa's default SOMA runtime kills detached processes when the exec
- *   returns; firecracker keeps them.
  * - Superserve sizes at the template, so the 24/7 box uses the smallest
  *   node-22 template (provisioned by build-superserve-soak-template.ts).
  */
@@ -184,7 +182,6 @@ function soakParticipant(p: ProviderConfig): ProviderConfig {
     opts.ttl = secs;
     opts.hardTtl = secs;
   }
-  if (p.name === 'miosa') opts.runtime = 'firecracker';
   // Runtime pauses a sandbox after 60 s with no call, process output or open
   // connection, which freezes the writer between shifts; the soak's box never pauses.
   if (p.name === 'runtime') opts.idlePauseSeconds = 0;
