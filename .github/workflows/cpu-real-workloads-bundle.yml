@@ -1,0 +1,166 @@
+name: Build CPU Real-Workloads Bundles
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag for the pre-built toolchain and workload bundles'
+        required: true
+        default: 'cpu-real-workloads-v1'
+        type: string
+      publish_release:
+        description: 'Upload built tarballs and SHA256SUMS.txt to a GitHub Release for this tag'
+        required: true
+        default: true
+        type: boolean
+
+concurrency:
+  group: cpu-real-workloads-bundle-${{ github.event.inputs.tag || 'cpu-real-workloads-v1' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: linux-x64
+            runner: ubuntu-24.04
+          - arch: linux-arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate tag input
+        env:
+          BUNDLE_TAG: ${{ github.event.inputs.tag || 'cpu-real-workloads-v1' }}
+        run: |
+          if [[ ! "$BUNDLE_TAG" =~ ^[a-zA-Z0-9._-]+$ ]]; then
+            echo "Invalid tag input: ${BUNDLE_TAG}" >&2
+            exit 1
+          fi
+
+      - name: Build and verify bundle
+        env:
+          BUNDLE_TAG: ${{ github.event.inputs.tag || 'cpu-real-workloads-v1' }}
+        run: |
+          bash benchmarks/stealth/scripts/build-cpu-real-workloads-bundle.sh \
+            --tag "$BUNDLE_TAG" \
+            --out-dir dist/bundles
+
+      - name: Offline smoke test in isolated container
+        env:
+          BUNDLE_TAG: ${{ github.event.inputs.tag || 'cpu-real-workloads-v1' }}
+          BUNDLE_ARCH: ${{ matrix.arch }}
+        run: |
+          BUNDLE_NAME="${BUNDLE_TAG}-${BUNDLE_ARCH}.tar.gz"
+          BUNDLE_SHA="$(awk '{print $1}' "dist/bundles/${BUNDLE_NAME}.sha256")"
+          docker run --rm --network=none --cpus=2 \
+            -v "$PWD/dist/bundles:/bundles:ro" \
+            -v "$PWD/benchmarks/stealth/scripts/cpu-real-workloads.sh:/bench.sh:ro" \
+            -e "BENCH_BUNDLE_FILE=/bundles/${BUNDLE_NAME}" \
+            -e "BENCH_BUNDLE_SHA256=${BUNDLE_SHA}" \
+            -e "BENCH_BUNDLE_TAG=${BUNDLE_TAG}" \
+            -e "BENCH_TIER_VCPUS=2" \
+            -e "BENCH_ITERATIONS=1" \
+            -e "BENCH_WORK_DIR=/tmp/smoke-reloc" \
+            debian:bookworm-slim \
+            bash /bench.sh
+
+      - name: Upload bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpu-real-workloads-${{ matrix.arch }}
+          path: dist/bundles/${{ github.event.inputs.tag || 'cpu-real-workloads-v1' }}-*
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download bundle artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist/bundles
+          pattern: cpu-real-workloads-*
+          merge-multiple: true
+
+      - name: Verify checksums and summarize manifest
+        env:
+          BUNDLE_TAG: ${{ github.event.inputs.tag || 'cpu-real-workloads-v1' }}
+          REPO: ${{ github.repository }}
+        run: |
+          cd dist/bundles
+          cat ./*.sha256 | sort -k2 > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+
+          X64_NAME="${BUNDLE_TAG}-linux-x64.tar.gz"
+          ARM64_NAME="${BUNDLE_TAG}-linux-arm64.tar.gz"
+          X64_SHA="$(awk '{print $1}' "${X64_NAME}.sha256")"
+          ARM64_SHA="$(awk '{print $1}' "${ARM64_NAME}.sha256")"
+          X64_BYTES="$(wc -c < "${X64_NAME}" | tr -d ' ')"
+          ARM64_BYTES="$(wc -c < "${ARM64_NAME}" | tr -d ' ')"
+
+          {
+            echo "### CPU Real-Workloads Bundles (\`${BUNDLE_TAG}\`)"
+            echo ""
+            echo "Update \`benchmarks/stealth/sandbox/cpu-real-workloads-bundles.json\` with:"
+            echo ""
+            echo '```json'
+            jq -n \
+              --arg tag "$BUNDLE_TAG" \
+              --arg baseUrl "https://github.com/${REPO}/releases/download/${BUNDLE_TAG}" \
+              --arg x64Name "$X64_NAME" \
+              --arg x64Sha "$X64_SHA" \
+              --argjson x64Bytes "$X64_BYTES" \
+              --arg arm64Name "$ARM64_NAME" \
+              --arg arm64Sha "$ARM64_SHA" \
+              --argjson arm64Bytes "$ARM64_BYTES" \
+              '{
+                tag: $tag,
+                baseUrl: $baseUrl,
+                bundles: {
+                  "linux-x64": { filename: $x64Name, sha256: $x64Sha, sizeBytes: $x64Bytes },
+                  "linux-arm64": { filename: $arm64Name, sha256: $arm64Sha, sizeBytes: $arm64Bytes }
+                }
+              }'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_STEP_SUMMARY"
+
+      - name: Create or update GitHub Release
+        if: ${{ github.event.inputs.publish_release == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUNDLE_TAG: ${{ github.event.inputs.tag || 'cpu-real-workloads-v1' }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [[ ! "$BUNDLE_TAG" =~ ^[a-zA-Z0-9._-]+$ ]]; then
+            echo "Invalid tag input: ${BUNDLE_TAG}" >&2
+            exit 1
+          fi
+          ASSETS=(
+            "dist/bundles/${BUNDLE_TAG}-linux-x64.tar.gz"
+            "dist/bundles/${BUNDLE_TAG}-linux-x64.tar.gz.sha256"
+            "dist/bundles/${BUNDLE_TAG}-linux-arm64.tar.gz"
+            "dist/bundles/${BUNDLE_TAG}-linux-arm64.tar.gz.sha256"
+            "dist/bundles/SHA256SUMS.txt"
+          )
+          if gh release view "$BUNDLE_TAG" -R "$REPO" >/dev/null 2>&1; then
+            gh release upload "$BUNDLE_TAG" "${ASSETS[@]}" -R "$REPO" --clobber
+          else
+            gh release create "$BUNDLE_TAG" "${ASSETS[@]}" -R "$REPO" \
+              --title "CPU Real-Workloads Bundles (${BUNDLE_TAG})" \
+              --notes "Pre-built, SHA-256-verified toolchain and workload bundles for the sandbox-cpu-real-workloads suite (linux-x64 and linux-arm64). Built by cpu-real-workloads-bundle.yml from ${GITHUB_SHA}."
+          fi
