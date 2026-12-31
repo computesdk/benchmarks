@@ -5,6 +5,7 @@ import type { ProviderConfig } from './types.js';
 import { getCiSandboxOptions } from './resource-options.js';
 import { PROVIDER_SIZE_OPTIONS } from './sizes.js';
 import { config as pauseConfig, task } from './sandbox-pause-resume.bench.js';
+import { config as soakConfig } from './sandbox-soak.bench.js';
 import { task as cpuBurstTask } from './sandbox-cpu-burst.bench.js';
 import { providers as publicProviders } from '../../sandbox/providers.js';
 import { providers as compositeProviders } from '../composite/providers.js';
@@ -624,5 +625,11 @@ const munitoOciReason = ociUnsupportedReason('munito', {});
 assert.equal(typeof munitoOciReason, 'string');
 assert.ok(munitoOciReason!.startsWith('unsupported'));
 assert.equal(getVolumeAdapter('munito'), undefined);
+
+// MIOSA runs sandbox soak on its default SOMA runtime (no legacy firecracker
+// pin) with the 24h epoch timeout.
+const miosaSoak = soakConfig.participants.find((p) => p.name === 'miosa');
+assert.ok(miosaSoak, 'miosa soak participant must be registered');
+assert.deepEqual(miosaSoak.sandboxOptions, { timeout: 24 * 3_600_000 });
 
 console.log('shared benchmark setup tests passed');
