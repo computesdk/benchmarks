@@ -269,6 +269,9 @@ export const providers: ProviderConfig[] = [
       apiKey: process.env.GETROLLOUTS_API_KEY!,
       timeout: 900_000,
       sizeTemplates: { sm: 'size-1c2g', md: 'size-2c4g', lg: 'size-4c8g', xl: 'size-8c16g' },
+      // The benchmark account is a paid account (24 h sessions); without lifetimePlan the adapter
+      // declares the 1 h trial cap and sandbox-soak would size its 24 h box down to an hour.
+      lifetimePlan: 'paid',
     }),
   },
   {
