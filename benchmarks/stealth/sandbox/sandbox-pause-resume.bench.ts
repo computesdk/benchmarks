@@ -66,7 +66,6 @@ import {
  * Other pause-only overrides put each provider in its pausable mode:
  * - upstash `ephemeral: true` boxes cannot pause.
  * - tensorlake only suspends NAMED sandboxes.
- * - miosa's default SOMA runtime has no pause; firecracker does.
  * - modal needs a persistent Sandbox to pause and resume.
  */
 function pauseParticipant(p: ProviderConfig): ProviderConfig {
@@ -74,9 +73,16 @@ function pauseParticipant(p: ProviderConfig): ProviderConfig {
   if (p.name === 'vercel') opts.persistent = true;
   if (p.name === 'upstash' || p.name === 'microsandbox') opts.ephemeral = false;
   if (p.name === 'tensorlake') opts.name ??= `bench-pause-${newRunId()}`;
-  if (p.name === 'miosa') opts.runtime = 'firecracker';
   if (p.name === 'modal') opts.experimentalPersistent = true;
   return { ...p, sandboxOptions: opts };
+}
+
+function pauseCreateOptions(compute: Compute, p: ProviderConfig): Record<string, any> | undefined {
+  // MIOSA's snapshot.capabilities.createOptions sets { runnerMode: false }
+  // because snapshots run on the account API; pause/resume runs natively on
+  // the default regional SOMA runner without snapshot createOptions.
+  if (p.name === 'miosa') return p.sandboxOptions;
+  return withSnapshotCreateOptions(compute, p.sandboxOptions);
 }
 
 const participants: ProviderConfig[] = providers.map(pauseParticipant);
@@ -275,7 +281,7 @@ export const task = defineTask<ProviderConfig>(async (ctx) => {
     const createStart = performance.now();
     sandbox = await step('create', () =>
       withTimeout(
-        compute.sandbox.create(withSnapshotCreateOptions(compute, p.sandboxOptions)),
+        compute.sandbox.create(pauseCreateOptions(compute, p)),
         createTimeout,
         'Sandbox creation timed out',
         (box) => box.destroy(),

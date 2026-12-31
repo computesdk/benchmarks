@@ -138,7 +138,7 @@ assert.deepEqual(burstOptions!.resources, { cpu: 0.5, memory: 2, disk: 20 });
 assert.equal(burstOptions!.templateId, DAYTONA_IMAGE_NAME);
 assert.equal('image' in burstOptions!, false);
 
-async function pauseFixture(snapshotWorkdir?: string, capabilityPath?: string, mode: 'shared' | 'modal' = 'shared') {
+async function pauseFixture(snapshotWorkdir?: string, capabilityPath?: string, mode: 'shared' | 'modal' | 'miosa' = 'shared') {
   const files = new Map<string, string>();
   const directories: string[] = [];
   const calls: string[] = [];
@@ -148,6 +148,10 @@ async function pauseFixture(snapshotWorkdir?: string, capabilityPath?: string, m
   const native = {
     experimentalPause: async () => { calls.push('pause'); paused = true; },
     experimentalResume: async () => { calls.push('resume'); paused = false; },
+  };
+  const miosaNative = {
+    pause: async () => { calls.push('pause'); paused = true; },
+    resume: async () => { calls.push('resume'); paused = false; },
   };
   const variant = mode === 'modal'
     ? {
@@ -159,18 +163,28 @@ async function pauseFixture(snapshotWorkdir?: string, capabilityPath?: string, m
       expectedCreated: { experimentalPersistent: true },
       expectedPauseVia: 'native.experimentalPause',
     }
-    : {
-      name: 'setup-fixture',
-      sandboxId: 'setup-fixture-id',
-      lifecycle: {
-        pause: async () => { calls.push('pause'); paused = true; },
-        resume: async () => { calls.push('resume'); paused = false; },
-      },
-      sandboxOptions: { image: 'base' },
-      snapshot: { snapshot: { capabilities: { path: capabilityPath, createOptions: { snapshotVolume: true } } } },
-      expectedCreated: { image: 'base', snapshotVolume: true },
-      expectedPauseVia: 'shared.pause',
-    };
+    : mode === 'miosa'
+      ? {
+        name: 'miosa',
+        sandboxId: 'sx-miosa-fixture',
+        lifecycle: { getInstance: () => ({ instance: miosaNative }) },
+        sandboxOptions: pauseConfig.participants.find((p) => p.name === 'miosa')!.sandboxOptions,
+        snapshot: { snapshot: { capabilities: { createOptions: { runnerMode: false } } } },
+        expectedCreated: {},
+        expectedPauseVia: 'native.pause',
+      }
+      : {
+        name: 'setup-fixture',
+        sandboxId: 'setup-fixture-id',
+        lifecycle: {
+          pause: async () => { calls.push('pause'); paused = true; },
+          resume: async () => { calls.push('resume'); paused = false; },
+        },
+        sandboxOptions: { image: 'base' },
+        snapshot: { snapshot: { capabilities: { path: capabilityPath, createOptions: { snapshotVolume: true } } } },
+        expectedCreated: { image: 'base', snapshotVolume: true },
+        expectedPauseVia: 'shared.pause',
+      };
   const sandbox = {
     sandboxId: variant.sandboxId,
     ...variant.lifecycle,
@@ -218,6 +232,7 @@ await pauseFixture('/workspace');
 await pauseFixture('/ignored', '/volume');
 await pauseFixture();
 await pauseFixture(undefined, undefined, 'modal');
+await pauseFixture('/workspace', undefined, 'miosa');
 for (const registry of [stealthProviders, reliabilityProviders]) {
   const amberProvider = registry.find((p) => p.name === 'amber')!;
   assert.equal(amberProvider.supportsCreateNameOption, true);
