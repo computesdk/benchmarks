@@ -27,10 +27,30 @@ if (SCOPE !== 'compatible' && SCOPE !== 'breaking') throw new Error(`Unknown BUM
 const path = 'package.json';
 const pkg = JSON.parse(readFileSync(path, 'utf8'));
 
+const MIN_RELEASE_AGE_MINUTES = (() => {
+  try {
+    const match = readFileSync('pnpm-workspace.yaml', 'utf8').match(/^minimumReleaseAge:\s*(\d+)/m);
+    return match ? Number(match[1]) : 0;
+  } catch {
+    return 0;
+  }
+})();
+
 async function latestVersion(name) {
   const res = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}/latest`, { signal: AbortSignal.timeout(15_000) });
   if (!res.ok) throw new Error(`npm registry ${res.status} for ${name}`);
   return (await res.json()).version;
+}
+
+async function isTooNew(name, version) {
+  if (!MIN_RELEASE_AGE_MINUTES) return false;
+  const res = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}`, { signal: AbortSignal.timeout(15_000) });
+  if (!res.ok) throw new Error(`npm registry ${res.status} for ${name}`);
+  const published = (await res.json()).time?.[version];
+  if (!published) return false;
+  const publishedAt = Date.parse(published);
+  if (Number.isNaN(publishedAt)) return false;
+  return publishedAt > Date.now() - MIN_RELEASE_AGE_MINUTES * 60_000;
 }
 
 function isCompatible(spec, version) {
@@ -65,8 +85,12 @@ for (const [name, spec] of Object.entries(pkg.dependencies ?? {})) {
   const latest = await latestVersion(name);
   const next = bumpSpec(spec, latest);
   if (next !== spec && inScope(spec, latest)) {
-    pkg.dependencies[name] = next;
-    changes.push({ name, from: spec, to: next });
+    if (await isTooNew(name, latest)) {
+      skipped.push(`${name}@${latest} (published <${MIN_RELEASE_AGE_MINUTES} min ago)`);
+    } else {
+      pkg.dependencies[name] = next;
+      changes.push({ name, from: spec, to: next });
+    }
   }
 }
 
@@ -75,8 +99,12 @@ for (const [name, spec] of Object.entries(pkg.pnpm?.overrides ?? {})) {
   const latest = await latestVersion(name);
   const next = bumpSpec(spec, latest);
   if (next !== spec && inScope(spec, latest)) {
-    pkg.pnpm.overrides[name] = next;
-    changes.push({ name: `pnpm override ${name}`, from: spec, to: next });
+    if (await isTooNew(name, latest)) {
+      skipped.push(`${name}@${latest} (published <${MIN_RELEASE_AGE_MINUTES} min ago)`);
+    } else {
+      pkg.pnpm.overrides[name] = next;
+      changes.push({ name: `pnpm override ${name}`, from: spec, to: next });
+    }
   }
 }
 

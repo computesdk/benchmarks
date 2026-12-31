@@ -7,5 +7,7 @@ packages:
   - packages/benchsdk-cli
 
 # Skip versions published in the last 60 minutes: npm can list a new version before its tarball
-# downloads, and scheduled stealth runs (`pnpm update -r`) then fail with ERR_PNPM_FETCH_404.
+# downloads, which can cause ERR_PNPM_FETCH_404 during non-frozen resolution (the daily
+# dependency-bump workflow and contributor installs). Scheduled stealth runs install from the
+# committed lockfile and do not resolve new versions.
 minimumReleaseAge: 60
