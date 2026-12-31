@@ -48,8 +48,9 @@ jobs:
         if: matrix.scope == 'breaking'
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ matrix.branch }}
         run: |
-          count=$(gh pr list --head '${{ matrix.branch }}' --state open --json isCrossRepository --jq 'map(select(.isCrossRepository | not)) | length')
+          count=$(node benchmarks/scripts/github-pr.mjs count-open "$BRANCH")
           echo "count=$count" >> "$GITHUB_OUTPUT"
 
       - name: Bump package.json specifiers
@@ -81,4 +82,5 @@ jobs:
         if: matrix.auto_merge && steps.cpr.outputs.pull-request-number
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
-        run: gh pr merge --auto --squash "${{ steps.cpr.outputs.pull-request-number }}"
+          PR_NUMBER: ${{ steps.cpr.outputs.pull-request-number }}
+        run: node benchmarks/scripts/github-pr.mjs enable-auto-merge "$PR_NUMBER"

@@ -134,12 +134,7 @@ jobs:
         if: env.SHOULD_RUN == 'true'
       - name: Install dependencies
         if: env.SHOULD_RUN == 'true'
-        run: |
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            pnpm update -r --ignore-scripts
-          else
-            pnpm install --frozen-lockfile --ignore-scripts
-          fi
+        run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Build workspace packages
         if: env.SHOULD_RUN == 'true'
         run: pnpm -r --filter './packages/**' run build
