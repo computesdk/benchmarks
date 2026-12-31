@@ -223,6 +223,9 @@ export const providers: ProviderConfig[] = [
     name: 'getrollouts',
     requiredEnvVars: ['GETROLLOUTS_API_KEY'],
     createCompute: () => getrollouts({ apiKey: process.env.GETROLLOUTS_API_KEY! }),
+    // TTI runs on base-small (2 vCPU / 512 MiB) instead of the default base
+    // (4 vCPU / 8 GiB). DAX overrides templateId with computesdk-8c16g.
+    sandboxOptions: { templateId: 'base-small' },
   },
   {
     name: 'sfcompute',
