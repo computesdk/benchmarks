@@ -148,6 +148,7 @@ export const providers: ProviderConfig[] = [
     createCompute: () => archil({
       apiKey: process.env.ARCHIL_API_KEY!,
       region: process.env.ARCHIL_REGION!,
+      lifetimePlan: 'team',
       execution: process.env.ARCHIL_EXECUTION === 'persistent' ? 'persistent' : 'exec',
     }),
     sandboxOptions: process.env.ARCHIL_EXECUTION === 'persistent'

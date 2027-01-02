@@ -9,6 +9,7 @@ import { task as cpuBurstTask } from './sandbox-cpu-burst.bench.js';
 import { providers as publicProviders } from '../../sandbox/providers.js';
 import { providers as compositeProviders } from '../composite/providers.js';
 import { providers as stealthProviders } from './providers.js';
+import { declaredLifetime, soakLifetime } from './sandbox-soak.js';
 import { providers as reliabilityProviders } from './sandbox-reliability.providers.js';
 import { getSandboxOptionsWithResources } from './sizes.js';
 import { OCI_PARTICIPANTS, REFERENCE_IMAGE, ociUnsupportedReason, resolveOciParticipants } from './oci-tti.js';
@@ -102,6 +103,10 @@ assert.deepEqual(
   buildRestoreOptions({ timeout: lease }, 'snap-mac', 'offstage', 900_000),
   { timeout: lease, snapshotId: 'snap-mac', restoreTimeoutMs: 900_000 },
 );
+
+const archil = stealthProviders.find((p) => p.name === 'archil')!.createCompute();
+const dayMs = 24 * 3_600_000;
+assert.equal(soakLifetime('archil', dayMs, declaredLifetime(archil)).lifetimeMs, dayMs);
 
 const soakDaytona = daytonaSoakSandboxOptions(daytonaOptions);
 assert.equal(soakDaytona.cpuType, 'zen3');
