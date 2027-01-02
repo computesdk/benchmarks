@@ -60,6 +60,15 @@ assert.deepEqual(OCI_PARTICIPANTS.offbox.resolve({ artifacts: {} }), {
 assert.equal(ociUnsupportedReason('offbox', {}), undefined);
 assert.equal(getVolumeAdapter('offbox'), undefined);
 
+for (const registry of [publicProviders, stealthProviders, reliabilityProviders]) {
+  const options = registry.find((p) => p.name === 'archil')!.sandboxOptions!;
+  assert.equal(options.baseImage, undefined);
+  assert.equal(options.image, undefined);
+  assert.equal(options.sandbox?.imageId, undefined);
+}
+const archilOci = resolveOciParticipants(stealthProviders, {}).find((p) => p.name === 'archil')!;
+assert.equal(archilOci.sandboxOptions!.image, REFERENCE_IMAGE);
+
 // Exercise the registered Daytona options: a dependency bump must not leave
 // any suite pointing at a v0 snapshot, or let long workloads pause after 5m.
 for (const registry of [publicProviders, stealthProviders, reliabilityProviders]) {

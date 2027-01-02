@@ -376,13 +376,6 @@ jobs:
         run: |
           . benchmarks/scripts/load-vault-secrets.sh "^($(paste -sd'|' /tmp/oss-vault-keys))="
           npx tsx benchmarks/scripts/find-northflank-plan.ts
-      - name: Build Archil image
-        if: matrix.kind == 'sandbox' && matrix.provider == 'archil'
-        # Without ARCHIL_IMAGE_ID the bench boots the image by tag instead.
-        continue-on-error: true
-        run: |
-          . benchmarks/scripts/load-vault-secrets.sh "^($(paste -sd'|' /tmp/oss-vault-keys))="
-          npx tsx benchmarks/scripts/build-archil-image.ts
       - name: Run benchmark
         env:
           PROVIDER: ${{ matrix.provider }}
