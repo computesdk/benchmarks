@@ -233,7 +233,7 @@ const DAX_RESOURCE_OPTIONS: Record<string, Record<string, any>> = {
   // lifetime is below the 10-min build deadline, so raise it (same backstop as blaxel/novita).
   kubi:         { timeout: 900_000 },
   // LithosBox sizeClass xl is exactly 8 vCPU / 16 GiB. It sets no lifetime unless asked.
-  lithosbox:    { sizeClass: 'xl', image: 'lithos/base-exact' },
+  lithosbox:    { sizeClass: 'xl', runtime: 'vm', image: 'lithos/base-exact' },
   // Offbox sizeClass xl is exactly 8 vCPU / 16 GiB; 15-minute TTL backstop.
   offbox:       { sizeClass: 'xl', timeout: 900_000 },
   // Offstage has one fixed shape (a macOS user account on an Apple silicon Mac;
