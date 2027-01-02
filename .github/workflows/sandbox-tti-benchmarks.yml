@@ -269,13 +269,6 @@ jobs:
             pnpm install --frozen-lockfile --ignore-scripts
           fi
           pnpm -r --filter './packages/**' run build
-      - name: Build Archil image
-        if: matrix.provider == 'archil'
-        # Without ARCHIL_IMAGE_ID the bench boots the image by tag instead.
-        continue-on-error: true
-        run: |
-          . benchmarks/scripts/load-vault-secrets.sh '^(ARCHIL_API_KEY|ARCHIL_REGION)'
-          npx tsx benchmarks/scripts/build-archil-image.ts
       - name: Run benchmark
         env:
           # Sandbox family: dedicated VM per create() instead of shared-disk exec.
